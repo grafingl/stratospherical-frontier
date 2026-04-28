@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(DripstoneUtils.class)
 public class DripstoneUtilsMixin {
-    @Inject(at = @At("RETURN"), method = "isEmptyOrWaterOrLava(Lnet/minecraft/world/level/block/state/BlockState;)Z", cancellable = true)
-    private static void strato_isEmptyOrWaterOrLava(BlockState p_159667_, CallbackInfoReturnable ci) {
+    @Inject(at = @At("RETURN"), method = "isEmptyOrWaterOrLava(Lnet/minecraft/world/level/block/state/BlockState;)Z", cancellable = true, remap = false)
+    private static void strato_isEmptyOrWaterOrLava(BlockState p_159667_, CallbackInfoReturnable<Boolean> ci) {
         if (p_159667_.is(Blocks.FROSTED_ICE)) {
             ci.setReturnValue(true);
         }

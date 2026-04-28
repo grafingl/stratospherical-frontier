@@ -59,10 +59,8 @@
                       "weight": 2,
                       "data": {
                         "type": "minecraft:uniform",
-                        "value": {
-                          "min_inclusive": 0,
-                          "max_inclusive": 4
-                        }
+                        "min_inclusive": 0,
+                        "max_inclusive": 4
                       }
                     },
                     {
@@ -123,10 +121,8 @@
                       "weight": 2,
                       "data": {
                         "type": "minecraft:uniform",
-                        "value": {
-                          "min_inclusive": 0,
-                          "max_inclusive": 4
-                        }
+                        "min_inclusive": 0,
+                        "max_inclusive": 4
                       }
                     },
                     {
@@ -187,10 +183,8 @@
                       "weight": 2,
                       "data": {
                         "type": "minecraft:uniform",
-                        "value": {
-                          "min_inclusive": 0,
-                          "max_inclusive": 4
-                        }
+                        "min_inclusive": 0,
+                        "max_inclusive": 4
                       }
                     },
                     {
@@ -251,10 +245,8 @@
                       "weight": 2,
                       "data": {
                         "type": "minecraft:uniform",
-                        "value": {
-                          "min_inclusive": 0,
-                          "max_inclusive": 4
-                        }
+                        "min_inclusive": 0,
+                        "max_inclusive": 4
                       }
                     },
                     {

@@ -3,6 +3,7 @@ package com.Apothic0n.StratosphericalExpansion.core.objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
@@ -20,7 +21,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
-import java.util.Random;
 
 public class GlowingAmethystBlock extends AmethystBlock implements SimpleWaterloggedBlock {
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -45,7 +45,7 @@ public class GlowingAmethystBlock extends AmethystBlock implements SimpleWaterlo
 
     public boolean isRandomlyTicking(BlockState pState) {return true;}
 
-    public void randomTick(BlockState pState, ServerLevel pLevel, BlockPos pPos, Random pRandom) {
+    protected void randomTick(BlockState pState, ServerLevel pLevel, BlockPos pPos, RandomSource pRandom) {
         float f = 25; //growthSpeed
         if (pLevel.getBlockState(pPos.above()) == Blocks.BUDDING_AMETHYST.defaultBlockState() && pRandom.nextInt((int)(25.0F / f) + 1) == 0) {
             pLevel.setBlock(pPos, StratoBlocks.AMETHYST_VINES.get().defaultBlockState(), 2);

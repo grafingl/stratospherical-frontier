@@ -20,7 +20,7 @@
       "noise": {
         "min_y": -64,
         "height": 320,
-        "size_horizontal": 1,
+        "size_horizontal": 2,
         "size_vertical": 1
       },
       "noise_router": {
@@ -62,7 +62,7 @@
                 "type": "minecraft:blend_density",
                 "argument": {
                   "type": "minecraft:add",
-                  "argument1": -0.234375,
+                  "argument1": -0.32,
                   "argument2": {
                     "type": "minecraft:mul",
                     "argument1": {

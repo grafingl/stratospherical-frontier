@@ -32,7 +32,7 @@ public class LargeHoneycombPillarFeature extends Feature<LargeDripstoneConfigura
         RandomSource random = pContext.random();
         LargeDripstoneConfiguration config = pContext.config();
 
-        if (!DripstoneUtils.isEmptyOrWaterOrLava(worldgenlevel, blockpos)) {
+        if (!StratoDripstoneUtils.isEmptyOrWaterOrLava(worldgenlevel, blockpos)) {
             return false;
         } else {
             Optional<Column> optional = Column.scan(worldgenlevel, blockpos, config.floorToCeilingSearchRange, DripstoneUtils::isEmptyOrWater, DripstoneUtils::isDripstoneBaseOrLava);
@@ -111,7 +111,7 @@ public class LargeHoneycombPillarFeature extends Feature<LargeDripstoneConfigura
                         return false;
                     }
 
-                    if (DripstoneUtils.isCircleMostlyEmbeddedInStone(pLevel, pWindOffsetter.offset(blockpos$mutableblockpos), this.radius)) {
+                    if (StratoDripstoneUtils.isCircleMostlyEmbeddedInStone(pLevel, pWindOffsetter.offset(blockpos$mutableblockpos), this.radius)) {
                         this.root = blockpos$mutableblockpos;
                         return true;
                     }
@@ -126,7 +126,7 @@ public class LargeHoneycombPillarFeature extends Feature<LargeDripstoneConfigura
         }
 
         private int getHeightAtRadius(float pRadius) {
-            return (int)DripstoneUtils.getDripstoneHeight((double)pRadius, (double)this.radius, this.scale, this.bluntness);
+            return (int)StratoDripstoneUtils.getDripstoneHeight((double)pRadius, (double)this.radius, this.scale, this.bluntness);
         }
 
         void placeBlocks(WorldGenLevel pLevel, RandomSource pRandom, WindOffsetter pWindOffsetter) {
@@ -146,7 +146,7 @@ public class LargeHoneycombPillarFeature extends Feature<LargeDripstoneConfigura
 
                             for(int i1 = 0; i1 < k && blockpos$mutableblockpos.getY() < l; ++i1) {
                                 BlockPos blockpos = pWindOffsetter.offset(blockpos$mutableblockpos);
-                                if (DripstoneUtils.isEmptyOrWaterOrLava(pLevel, blockpos)) {
+                                if (StratoDripstoneUtils.isEmptyOrWaterOrLava(pLevel, blockpos)) {
                                     flag = true;
                                     Block block = Blocks.HONEYCOMB_BLOCK;
                                     pLevel.setBlock(blockpos, block.defaultBlockState(), 2);

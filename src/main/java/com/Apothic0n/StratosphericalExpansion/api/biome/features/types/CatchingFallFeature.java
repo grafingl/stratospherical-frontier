@@ -7,6 +7,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.material.FluidState;
 
 public class CatchingFallFeature extends Feature<CatchingFallConfiguration> {
     public CatchingFallFeature(Codec<CatchingFallConfiguration> pContext) {
@@ -17,13 +18,13 @@ public class CatchingFallFeature extends Feature<CatchingFallConfiguration> {
         CatchingFallConfiguration springconfiguration = pContext.config();
         WorldGenLevel worldgenlevel = pContext.level();
         BlockPos blockpos = pContext.origin();
-        if (!springconfiguration.validBlocks.contains(worldgenlevel.getBlockState(blockpos.above()).getBlock().defaultBlockState())) {
+        if (!springconfiguration.validBlocks.contains(worldgenlevel.getBlockState(blockpos.above()).getBlock())) {
             return false;
         } else if (springconfiguration.requiresBlockBelow && !springconfiguration.validBlocks.contains(worldgenlevel.getBlockState(blockpos.below()).getBlock())) {
             return false;
         } else {
             BlockState blockstate = worldgenlevel.getBlockState(blockpos);
-            if (!blockstate.isAir() && !blockstate.is(springconfiguration.state.createLegacyBlock().getBlock()) && !springconfiguration.validBlocks.contains(blockstate.getBlock())) {
+            if (!blockstate.isAir() && !blockstate.is(springconfiguration.state.getBlock()) && !springconfiguration.validBlocks.contains(blockstate.getBlock())) {
                 return false;
             } else {
                 int i = 0;
@@ -90,16 +91,11 @@ public class CatchingFallFeature extends Feature<CatchingFallConfiguration> {
 
                             if (springconfiguration.validBlocks.contains(blockBelow.getBlock())) {
                                 blockpos1 = blockpos1.below();
-                                worldgenlevel.setBlock(blockpos1, springconfiguration.state.createLegacyBlock(), 2);
-                                worldgenlevel.scheduleTick(blockpos1, springconfiguration.state.getType(), 0);
-                                worldgenlevel.setBlock(blockpos1.north(), springconfiguration.state.createLegacyBlock(), 2);
-                                worldgenlevel.scheduleTick(blockpos1.north(), springconfiguration.state.getType(), 0);
-                                worldgenlevel.setBlock(blockpos1.east(), springconfiguration.state.createLegacyBlock(), 2);
-                                worldgenlevel.scheduleTick(blockpos1.east(), springconfiguration.state.getType(), 0);
-                                worldgenlevel.setBlock(blockpos1.south(), springconfiguration.state.createLegacyBlock(), 2);
-                                worldgenlevel.scheduleTick(blockpos1.south(), springconfiguration.state.getType(), 0);
-                                worldgenlevel.setBlock(blockpos1.west(), springconfiguration.state.createLegacyBlock(), 2);
-                                worldgenlevel.scheduleTick(blockpos1.west(), springconfiguration.state.getType(), 0);
+                                placeState(worldgenlevel, blockpos1, springconfiguration.state);
+                                placeState(worldgenlevel, blockpos1.north(), springconfiguration.state);
+                                placeState(worldgenlevel, blockpos1.east(), springconfiguration.state);
+                                placeState(worldgenlevel, blockpos1.south(), springconfiguration.state);
+                                placeState(worldgenlevel, blockpos1.west(), springconfiguration.state);
 
                                 worldgenlevel.setBlock(blockpos1.south().south(), springconfiguration.basinMaterial.defaultBlockState(), 2);
                                 worldgenlevel.setBlock(blockpos1.south().south().south(), springconfiguration.basinMaterial.defaultBlockState(), 2);
@@ -145,14 +141,21 @@ public class CatchingFallFeature extends Feature<CatchingFallConfiguration> {
                             }
                         }
                         if (shouldGenerate) {
-                            worldgenlevel.setBlock(blockpos, springconfiguration.state.createLegacyBlock(), 2);
-                            worldgenlevel.scheduleTick(blockpos, springconfiguration.state.getType(), 0);
+                            placeState(worldgenlevel, blockpos, springconfiguration.state);
                         }
                     }
                     ++i;
                 }
                 return i > 0;
             }
+        }
+    }
+
+    private static void placeState(WorldGenLevel level, BlockPos pos, BlockState state) {
+        level.setBlock(pos, state, 2);
+        FluidState fluidState = state.getFluidState();
+        if (!fluidState.isEmpty()) {
+            level.scheduleTick(pos, fluidState.getType(), 0);
         }
     }
 }
