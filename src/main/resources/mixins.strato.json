@@ -1,7 +1,6 @@
 {
   "compatibilityLevel": "JAVA_21",
   "package": "com.Apothic0n.StratosphericalExpansion.mixin",
-  "refmap": "mixins.strato.refmap.json",
   "required": true,
   "injectors": {
     "defaultRequire": 1
