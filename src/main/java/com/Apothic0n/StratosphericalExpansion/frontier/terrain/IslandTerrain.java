@@ -37,6 +37,46 @@ public final class IslandTerrain {
     private static final double SHRINK_REFERENCE = 3000;
     private static final double INTERIOR_SATURATION = 1.1;
 
+    // Noise scales in blocks: roughly the size of one bump of each noise.
+    private static final double WARP_SCALE = 900;
+    private static final double VARIATION_SCALE = 3200;
+    private static final double RARE_SCALE = 2800;
+    private static final double EDGE_SCALE = 26;
+    private static final double ISLET_SCALE = 70;
+    private static final double HEIGHT_SCALE = 2200;
+    private static final double NEIGHBOUR_HEIGHT_SCALE = 520;
+    private static final double EXTREME_HEIGHT_SCALE = 1100;
+    private static final double THICKNESS_SCALE = 420;
+    private static final double MOUNTAIN_SCALE = 650;
+    private static final double HILL_SCALE = 110;
+    private static final double UNDERSIDE_SCALE = 60;
+    private static final double DETAIL_SCALE_XZ = 40;
+    private static final double DETAIL_SCALE_Y = 28;
+
+    /** Island size varies by up to this many doublings from region to region. */
+    private static final double SIZE_VARIATION = 0.6;
+    /** Rare large islands far away get at least this share of the spawn island size. */
+    private static final double RARE_ISLAND_SIZE = 0.8;
+    /** Fragmentation adds islands this many times smaller than the local island size. */
+    private static final double FRAGMENT_SIZE_RATIO = 3;
+    private static final double FRAGMENT_WEIGHT = 0.8;
+    private static final double EDGE_WEIGHT = 0.2;
+    private static final double MIN_COVERAGE = 0.04;
+    private static final double MAX_COVERAGE = 0.95;
+    /** Extra island field at the start island and in the start zone, in standard deviations of the field. */
+    private static final double START_ISLAND_BOOST = 1.8;
+    private static final double START_ZONE_BOOST = 0.8;
+    private static final double MIN_LAND_PRESENCE = 0.9;
+    private static final double ISLET_WEIGHT = 0.6;
+    private static final double ISLET_THICKNESS = 0.35;
+    /** How strongly the start zone pulls island heights to the average height. */
+    private static final double START_FLATTENING = 0.7;
+    private static final double MIN_THICKNESS_FACTOR = 0.55;
+    private static final double MAX_THICKNESS_FACTOR = 1.3;
+    private static final double MOUNTAIN_HEIGHT = 70;
+    private static final double MOUNTAIN_SHARPNESS = 1.6;
+    private static final double HILL_HEIGHT = 12;
+
     private final TerrainNoises noises;
 
     private final double spawnSize, minSize, maxSize, farSize, largeZone, shrinkLength, fragmentation;
@@ -98,8 +138,6 @@ public final class IslandTerrain {
         /** 0 at an island edge, 1 in its interior. */
         public double interior;
         public double baseHeight, top, bottom, detailAmount;
-        /** Local island size in blocks, for statistics and the preview. */
-        public double islandSize;
 
         public boolean isLand() {
             return presence > 0 && top - bottom > 1;
@@ -123,43 +161,42 @@ public final class IslandTerrain {
         double wx = x;
         double wz = z;
         if (warpAmount > 0) {
-            wx += warpAmount * noises.sample2d(Key.WARP_X, x / 900, z / 900);
-            wz += warpAmount * noises.sample2d(Key.WARP_Z, x / 900, z / 900);
+            wx += warpAmount * noises.sample2d(Key.WARP_X, x / WARP_SCALE, z / WARP_SCALE);
+            wz += warpAmount * noises.sample2d(Key.WARP_Z, x / WARP_SCALE, z / WARP_SCALE);
         }
 
         double size = Mth.lerp(sizeProgress, spawnSize, farSize);
-        size *= Math.pow(2, 0.6 * noises.sample2d(Key.VARIATION, x / 3200, z / 3200));
+        size *= Math.pow(2, SIZE_VARIATION * noises.sample2d(Key.VARIATION, x / VARIATION_SCALE, z / VARIATION_SCALE));
         if (largeChance > 0) {
-            double rare = noises.sample2d(Key.RARE, x / 2800, z / 2800);
+            double rare = noises.sample2d(Key.RARE, x / RARE_SCALE, z / RARE_SCALE);
             double rareWeight = smoothstep(rareThreshold - 0.25, rareThreshold + 0.25, rare) * sizeProgress;
-            size = Mth.lerp(rareWeight, size, Math.max(size, spawnSize * 0.8));
+            size = Mth.lerp(rareWeight, size, Math.max(size, spawnSize * RARE_ISLAND_SIZE));
         }
         size = Mth.clamp(size, minSize, maxSize);
-        c.islandSize = size;
 
         double field = layeredField(wx, wz, size);
         double frag = fragmentation * (1 - solidity * startWeight);
         if (frag > 0) {
-            double detail = layeredField(wx, wz, size / 3);
-            field = (field + 0.8 * frag * detail) / Math.sqrt(1 + 0.64 * frag * frag);
+            double detail = layeredField(wx, wz, size / FRAGMENT_SIZE_RATIO);
+            field = (field + FRAGMENT_WEIGHT * frag * detail) / Math.sqrt(1 + FRAGMENT_WEIGHT * FRAGMENT_WEIGHT * frag * frag);
         }
-        field += edgeRoughness * 0.2 * noises.sample2d(Key.TINY, wx / 26, wz / 26);
+        field += edgeRoughness * EDGE_WEIGHT * noises.sample2d(Key.TINY, wx / EDGE_SCALE, wz / EDGE_SCALE);
 
         double coverage = Mth.lerp(spacingProgress, SPAWN_COVERAGE, FAR_COVERAGE / spacing) * islandFrequency;
-        coverage = Mth.clamp(coverage, 0.04, 0.95);
+        coverage = Mth.clamp(coverage, MIN_COVERAGE, MAX_COVERAGE);
         double presence = field - inverseNormal(1 - coverage);
 
         double startCore = 1 - smoothstep(startIsland * 0.7, startIsland * 1.2, distance);
-        presence += 1.8 * startCore * (0.5 + 0.5 * solidity) + 0.8 * solidity * startWeight;
+        presence += START_ISLAND_BOOST * startCore * (0.5 + 0.5 * solidity) + START_ZONE_BOOST * solidity * startWeight;
         if (distance < minLandRadius) {
             double inner = 1 - Math.pow(distance / minLandRadius, 4);
-            presence = Math.max(presence, 0.9 * inner);
+            presence = Math.max(presence, MIN_LAND_PRESENCE * inner);
         }
 
         double islet = 0;
         if (helperIslands > 0) {
-            double isletField = noises.sample2d(Key.ISLET, wx / 70, wz / 70);
-            islet = (isletField - isletThreshold) * 0.6 * (1 - startWeight);
+            double isletField = noises.sample2d(Key.ISLET, wx / ISLET_SCALE, wz / ISLET_SCALE);
+            islet = (isletField - isletThreshold) * ISLET_WEIGHT * (1 - startWeight);
         }
         boolean isletWins = islet > presence;
         presence = Math.max(presence, islet);
@@ -168,28 +205,28 @@ public final class IslandTerrain {
         double interior = smoothstep(0, INTERIOR_SATURATION, presence);
         c.interior = interior;
 
-        double height = meanHeight + spread * noises.sample2d(Key.HEIGHT, x / 2200, z / 2200);
+        double height = meanHeight + spread * noises.sample2d(Key.HEIGHT, x / HEIGHT_SCALE, z / HEIGHT_SCALE);
         double midAmount = Math.max(0, neighborDiff - 0.25 * spread) * 0.5 * (0.5 + highLow);
-        height += midAmount * noises.sample2d(Key.HEIGHT_MID, x / 520, z / 520);
-        double extreme = noises.sample2d(Key.HEIGHT_EXTREME, x / 1100, z / 1100);
+        height += midAmount * noises.sample2d(Key.HEIGHT_MID, x / NEIGHBOUR_HEIGHT_SCALE, z / NEIGHBOUR_HEIGHT_SCALE);
+        double extreme = noises.sample2d(Key.HEIGHT_EXTREME, x / EXTREME_HEIGHT_SCALE, z / EXTREME_HEIGHT_SCALE);
         height += Math.signum(extreme) * smoothstep(1.6 - highLow, 2.4 - highLow, Math.abs(extreme)) * (spread + neighborDiff) * highLow * 1.5;
         height = softClamp(height, minHeight, maxHeight);
-        height = Mth.lerp(0.7 * startWeight, height, meanHeight);
+        height = Mth.lerp(START_FLATTENING * startWeight, height, meanHeight);
         c.baseHeight = height;
 
-        double thick = thickness * Mth.clamp(0.9 + 0.25 * noises.sample2d(Key.THICKNESS, x / 420, z / 420), 0.55, 1.3);
+        double thick = thickness * Mth.clamp(0.9 + 0.25 * noises.sample2d(Key.THICKNESS, x / THICKNESS_SCALE, z / THICKNESS_SCALE), MIN_THICKNESS_FACTOR, MAX_THICKNESS_FACTOR);
         if (isletWins) {
-            thick *= 0.35;
+            thick *= ISLET_THICKNESS;
         }
         double calm = 1 - 0.6 * startWeight * safety;
         double rise = (4 + 0.12 * thick) * Math.sqrt(interior);
-        double ridge = Math.max(0, noises.sample2d(Key.MOUNTAINS, x / 650, z / 650));
-        double mountain = mountains * 70 * Math.pow(ridge, 1.6) * interior * interior * calm;
-        double hills = roughness * 12 * noises.sample2d(Key.RELIEF, x / 110, z / 110) * (1 - 0.75 * smoothing) * interior * calm;
+        double ridge = Math.max(0, noises.sample2d(Key.MOUNTAINS, x / MOUNTAIN_SCALE, z / MOUNTAIN_SCALE));
+        double mountain = mountains * MOUNTAIN_HEIGHT * Math.pow(ridge, MOUNTAIN_SHARPNESS) * interior * interior * calm;
+        double hills = roughness * HILL_HEIGHT * noises.sample2d(Key.RELIEF, x / HILL_SCALE, z / HILL_SCALE) * (1 - 0.75 * smoothing) * interior * calm;
         double edgeProfile = Math.pow(interior, 0.25 + 1.5 * (1 - steepness));
         c.top = height + (rise + mountain + hills) * edgeProfile;
 
-        double hang = Math.min(2, Math.abs(noises.sample2d(Key.UNDERSIDE, x / 60, z / 60)));
+        double hang = Math.min(2, Math.abs(noises.sample2d(Key.UNDERSIDE, x / UNDERSIDE_SCALE, z / UNDERSIDE_SCALE)));
         c.bottom = height - thick * Math.pow(interior, 0.5 + 2.5 * underside) - hang * thick * 0.2 * underside * interior;
 
         double detail = (3 + 14 * erosion) * (1 - 0.5 * smoothing) * (0.6 + 0.8 * steepness);
@@ -206,7 +243,7 @@ public final class IslandTerrain {
             // The roughness fades out away from the surface, so the density stays continuous.
             double fade = 1 - Math.abs(blocks) / (3 * c.detailAmount + 4);
             if (fade > 0) {
-                blocks += c.detailAmount * fade * noises.sample3d(Key.DETAIL, c.x / 40, y / 28, c.z / 40);
+                blocks += c.detailAmount * fade * noises.sample3d(Key.DETAIL, c.x / DETAIL_SCALE_XZ, y / DETAIL_SCALE_Y, c.z / DETAIL_SCALE_XZ);
             }
         }
         if (y > WORLD_TOP_MARGIN) {
