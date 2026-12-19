@@ -74,6 +74,8 @@ jobs:
           curl -sSfL -o mods-extra/BiomesOPlenty.jar https://maven.minecraftforge.net/com/github/glitchfiend/BiomesOPlenty-neoforge/1.21.1-21.1.0.14/BiomesOPlenty-neoforge-1.21.1-21.1.0.14.jar
           mkdir -p mods-terralith mods-ru
           curl -sSfL -o mods-terralith/Terralith.jar https://cdn.modrinth.com/data/8oi3bsk5/versions/IY93YaEe/Terralith_1.21.1_v2.6.2_Neoforge.jar
+          curl -sSfL -o mods-terralith/Lithostitched.jar https://cdn.modrinth.com/data/XaDC71GB/versions/cZu4cHY3/lithostitched-1.8.1-neoforge-21.1.jar
+          cp mods-terralith/Lithostitched.jar mods-ru/
           curl -sSfL -o mods-ru/RegionsUnexplored.jar https://cdn.modrinth.com/data/Tkikq67H/versions/M9SMxdTX/regions-unexplored-0.6.3-neoforge-21.1.jar
           run_world_with_mods() {
             rm -rf run-worldtest && mkdir -p run-worldtest/mods && cp "$4"/*.jar run-worldtest/mods/
@@ -84,6 +86,7 @@ jobs:
           run_world_with_mods 42 balanced terralith-balanced-42 mods-terralith
           run_world_with_mods 42 original terralith-original-42 mods-terralith
           run_world_with_mods 42 balanced ru-balanced-42 mods-ru
+          run_world_with_mods 42 original ru-original-42 mods-ru
           cat out/report-*.txt
 
       - name: Publish the reports to the ci-output branch
