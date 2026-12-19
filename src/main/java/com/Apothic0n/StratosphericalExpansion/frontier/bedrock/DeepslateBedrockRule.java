@@ -25,7 +25,7 @@ import java.util.Set;
  * chunks generate in.
  */
 public final class DeepslateBedrockRule implements SurfaceRules.RuleSource {
-    private static final ResourceLocation RANDOM_NAME = ResourceLocation.fromNamespaceAndPath(StratosphericalExpansion.MODID, "island_bedrock");
+    public static final ResourceLocation RANDOM_NAME = ResourceLocation.fromNamespaceAndPath(StratosphericalExpansion.MODID, "island_bedrock");
     private static final BlockState BEDROCK = Blocks.BEDROCK.defaultBlockState();
 
     /** Below this height the overworld rules always make deepslate. */

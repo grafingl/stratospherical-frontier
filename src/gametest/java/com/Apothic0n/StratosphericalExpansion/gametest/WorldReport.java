@@ -12,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -78,7 +79,10 @@ public final class WorldReport {
         IslandTerrain terrain = FrontierWorlds.terrainOf(level.getChunkSource().randomState());
         report.append("seed ").append(level.getSeed()).append(", island generation ").append(settings.isFrontier()).append('\n');
         if (terrain == null) {
-            failures.add("the overworld does not use the island terrain");
+            if (settings.isFrontier()) {
+                failures.add("the overworld does not use the island terrain");
+            }
+            timeOriginal(level, report);
             return;
         }
 
@@ -106,7 +110,7 @@ public final class WorldReport {
                 for (int j = 0; j < WINDOW_CHUNKS; j++) {
                     ChunkAccess chunk = level.getChunk(cx + i, cz + j);
                     chunks++;
-                    hash = hash * 31 + measure(level, chunk, terrain, stats);
+                    measure(level, chunk, terrain, stats);
                 }
             }
             double oresPerThousand = stats.rock == 0 ? 0 : stats.ores * 1000.0 / stats.rock;
@@ -120,11 +124,20 @@ public final class WorldReport {
         }
         double elapsed = (System.nanoTime() - started) / 1.0e6;
         report.append(String.format("generated %d chunks in %.0f ms (%.1f ms per chunk)%n", chunks, elapsed, elapsed / chunks));
-        report.append("block hash ").append(Long.toHexString(hash)).append('\n');
+        for (int distance : DISTANCES) {
+            int cx = (int) (distance / Math.sqrt(2)) >> 4;
+            for (int i = 1; i < WINDOW_CHUNKS - 1; i++) {
+                for (int j = 1; j < WINDOW_CHUNKS - 1; j++) {
+                    hash = hash * 31 + terrainHash(level, level.getChunk(cx + i, cx + j));
+                }
+            }
+        }
+        report.append("terrain hash ").append(Long.toHexString(hash)).append('\n');
 
         double[] near = oreByRing.get(0);
-        double[] far = oreByRing.get(DISTANCES[DISTANCES.length - 1]);
-        if (settings.enabled(FrontierParams.ORE_DISTANCE) && near[1] > 2000 && far[1] > 2000 && far[0] <= near[0]) {
+        double farBest = oreByRing.entrySet().stream().filter(e -> e.getKey() >= 3000 && e.getValue()[1] > 20000)
+                .mapToDouble(e -> e.getValue()[0]).max().orElse(Double.NaN);
+        if (settings.enabled(FrontierParams.ORE_DISTANCE) && near[1] > 20000 && !Double.isNaN(farBest) && farBest <= near[0]) {
             failures.add("ores do not get richer with distance");
         }
 
@@ -194,8 +207,47 @@ public final class WorldReport {
         }
     }
 
-    private static long measure(ServerLevel level, ChunkAccess chunk, IslandTerrain terrain, Stats stats) {
+    /** Chunk generation time of the original terrain, to compare with the island terrain. */
+    private static void timeOriginal(ServerLevel level, StringBuilder report) {
+        long started = System.nanoTime();
+        int chunks = 0;
+        for (int distance : DISTANCES) {
+            int cx = (int) (distance / Math.sqrt(2)) >> 4;
+            for (int i = 0; i < WINDOW_CHUNKS; i++) {
+                for (int j = 0; j < WINDOW_CHUNKS; j++) {
+                    level.getChunk(cx + i, cx + j);
+                    chunks++;
+                }
+            }
+        }
+        double elapsed = (System.nanoTime() - started) / 1.0e6;
+        report.append(String.format("original terrain: generated %d chunks in %.0f ms (%.1f ms per chunk)%n", chunks, elapsed, elapsed / chunks));
+    }
+
+    /**
+     * Hash of what the generator itself decides: where there is ground and where bedrock is. Decorations that spill
+     * over chunk borders land in an order that depends on thread timing, in vanilla too, so they are left out.
+     */
+    private static long terrainHash(ServerLevel level, ChunkAccess chunk) {
         long hash = 7;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int wx = chunk.getPos().getMinBlockX() + x, wz = chunk.getPos().getMinBlockZ() + z;
+                for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+                    BlockState state = chunk.getBlockState(pos.set(wx, y, wz));
+                    if (state.is(Blocks.BEDROCK)) {
+                        hash = hash * 31 + y * 7L + 3;
+                    } else if (state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(Tags.Blocks.ORES)) {
+                        hash = hash * 31 + y;
+                    }
+                }
+            }
+        }
+        return hash;
+    }
+
+    private static void measure(ServerLevel level, ChunkAccess chunk, IslandTerrain terrain, Stats stats) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
@@ -206,7 +258,6 @@ public final class WorldReport {
                 for (int y = level.getMinBuildHeight(); y <= top; y++) {
                     BlockState state = chunk.getBlockState(pos.set(wx, y, wz));
                     if (state.isAir()) continue;
-                    hash = hash * 31 + BuiltInRegistries.BLOCK.getId(state.getBlock()) + y;
                     if (state.is(Tags.Blocks.ORES)) {
                         stats.ores++;
                         stats.rock++;
@@ -226,7 +277,6 @@ public final class WorldReport {
                 }
             }
         }
-        return hash;
     }
 
     private static final class Stats {

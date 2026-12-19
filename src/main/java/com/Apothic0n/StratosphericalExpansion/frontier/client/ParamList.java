@@ -1,0 +1,330 @@
+package com.Apothic0n.StratosphericalExpansion.frontier.client;
+
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParam;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+/**
+ * A scrolling list of parameters. Each row has the name, a slider showing the value with its unit, a field for an
+ * exact value and a button that puts the value back; on/off parameters get a switch instead.
+ */
+public final class ParamList extends ContainerObjectSelectionList<ParamList.Row> {
+    private static final int ROW_HEIGHT = 24;
+    private static final int FIELD_WIDTH = 40;
+    private static final int RESET_WIDTH = 16;
+    private static final int GAP = 3;
+    private static final int VALID_COLOR = 0xE0E0E0;
+    private static final int INVALID_COLOR = 0xFF5555;
+
+    /** What the rows need from the screen. */
+    public interface Host {
+        double value(FrontierParam param);
+
+        double resetValue(FrontierParam param);
+
+        void setValue(FrontierParam param, double value);
+
+        void focusParam(FrontierParam param);
+
+        Component label(FrontierParam param);
+
+        Component description(FrontierParam param);
+    }
+
+    private final Host host;
+
+    public ParamList(Minecraft minecraft, Host host, int width, int height, int y) {
+        super(minecraft, width, height, y, ROW_HEIGHT);
+        this.host = host;
+    }
+
+    public void addParam(FrontierParam param) {
+        addEntry(param.kind() == FrontierParam.Kind.TOGGLE ? new ToggleRow(param) : new SliderRow(param));
+    }
+
+    public void addHeader(Component title) {
+        addEntry(new HeaderRow(title));
+    }
+
+    public void clear() {
+        clearEntries();
+        setScrollAmount(0);
+    }
+
+    /** Brings every row back in line with the settings, after a preset or reset changed many values at once. */
+    public void syncAll() {
+        children().forEach(Row::sync);
+    }
+
+    @Nullable
+    public FrontierParam hoveredParam(double mouseX, double mouseY) {
+        Row row = getEntryAtPosition(mouseX, mouseY);
+        return row == null ? null : row.param();
+    }
+
+    @Override
+    public int getRowWidth() {
+        return width - 14;
+    }
+
+    @Override
+    protected int getScrollbarPosition() {
+        return getX() + width - 6;
+    }
+
+    public abstract static class Row extends ContainerObjectSelectionList.Entry<Row> {
+        @Nullable
+        abstract FrontierParam param();
+
+        void sync() {}
+    }
+
+    private final class HeaderRow extends Row {
+        private final Component title;
+
+        HeaderRow(Component title) {
+            this.title = title.copy().withStyle(ChatFormatting.BOLD);
+        }
+
+        @Override
+        FrontierParam param() {
+            return null;
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float partialTick) {
+            Font font = minecraft.font;
+            graphics.drawString(font, title, left + 2, top + (height - font.lineHeight) / 2 + 1, 0xFFFFD84A);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of();
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of();
+        }
+    }
+
+    private abstract class ParamRow extends Row {
+        final FrontierParam param;
+        final Component label;
+        final Button reset;
+
+        ParamRow(FrontierParam param) {
+            this.param = param;
+            this.label = host.label(param);
+            this.reset = Button.builder(Component.literal("\u21BA"), button -> {
+                        host.setValue(param, host.resetValue(param));
+                        sync();
+                    })
+                    .size(RESET_WIDTH, 20)
+                    .tooltip(Tooltip.create(Component.translatable("strato.button.reset_param")))
+                    .build();
+        }
+
+        @Override
+        FrontierParam param() {
+            return param;
+        }
+
+        Tooltip tooltip() {
+            return Tooltip.create(Component.empty().append(label.copy().withStyle(ChatFormatting.YELLOW)).append("\n")
+                    .append(host.description(param))
+                    .append("\n").append(Component.translatable("strato.tooltip.range",
+                            ValueFormat.withUnit(param, param.min()), ValueFormat.withUnit(param, param.max())).withStyle(ChatFormatting.GRAY)));
+        }
+
+        void layout(AbstractWidget widget, int x, int top, int width) {
+            widget.setX(x);
+            widget.setY(top + 2);
+            widget.setWidth(width);
+        }
+
+        void renderLabel(GuiGraphics graphics, int left, int top, int labelWidth, int height, int mouseX, int mouseY) {
+            Font font = minecraft.font;
+            boolean changed = Math.abs(host.value(param) - host.resetValue(param)) > 1.0E-9;
+            Component shown = font.width(label) > labelWidth
+                    ? Component.literal(font.plainSubstrByWidth(label.getString(), labelWidth - font.width("\u2026")) + "\u2026")
+                    : label;
+            graphics.drawString(font, shown, left + 2, top + (height - font.lineHeight) / 2 + 1, changed ? 0xFFFFFFA0 : 0xFFFFFFFF);
+            if (mouseX >= left && mouseX < left + labelWidth && mouseY >= top && mouseY < top + height) {
+                host.focusParam(param);
+            }
+        }
+    }
+
+    private final class SliderRow extends ParamRow {
+        private final ParamSlider slider;
+        private final EditBox field;
+        private boolean syncing;
+        private boolean invalid;
+
+        SliderRow(FrontierParam param) {
+            super(param);
+            slider = new ParamSlider(param);
+            slider.setTooltip(tooltip());
+            field = new EditBox(minecraft.font, 0, 0, FIELD_WIDTH, 20, label);
+            field.setMaxLength(9);
+            field.setTooltip(Tooltip.create(Component.translatable("strato.tooltip.exact_value",
+                    ValueFormat.withUnit(param, param.min()), ValueFormat.withUnit(param, param.max()))));
+            field.setValue(ValueFormat.number(param, host.value(param)));
+            field.setResponder(this::typed);
+        }
+
+        private void typed(String text) {
+            if (syncing) {
+                return;
+            }
+            double value = ValueFormat.parse(text);
+            boolean valid = param.isValid(value);
+            invalid = !valid;
+            field.setTextColor(valid ? VALID_COLOR : INVALID_COLOR);
+            if (valid) {
+                host.setValue(param, value);
+                host.focusParam(param);
+                syncing = true;
+                slider.show(host.value(param));
+                syncing = false;
+            }
+        }
+
+        @Override
+        void sync() {
+            syncing = true;
+            double value = host.value(param);
+            slider.show(value);
+            if (!field.isFocused()) {
+                field.setValue(ValueFormat.number(param, value));
+                field.setTextColor(VALID_COLOR);
+                invalid = false;
+            }
+            syncing = false;
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float partialTick) {
+            int controls = width - RESET_WIDTH - FIELD_WIDTH - 2 * GAP;
+            int labelWidth = Math.max(40, (int) (controls * 0.45));
+            int sliderWidth = controls - labelWidth - GAP;
+            renderLabel(graphics, left, top, labelWidth, height, mouseX, mouseY);
+            layout(slider, left + labelWidth + GAP, top, sliderWidth);
+            layout(field, left + labelWidth + GAP + sliderWidth + GAP, top, FIELD_WIDTH);
+            field.setY(top + 2);
+            layout(reset, left + width - RESET_WIDTH, top, RESET_WIDTH);
+            if (invalid && !field.isFocused()) {
+                sync();
+            }
+            slider.render(graphics, mouseX, mouseY, partialTick);
+            field.render(graphics, mouseX, mouseY, partialTick);
+            reset.render(graphics, mouseX, mouseY, partialTick);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of(slider, field, reset);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of(slider, field, reset);
+        }
+
+        /** Slider over the parameter range in its own steps. */
+        private final class ParamSlider extends AbstractSliderButton {
+            private final FrontierParam param;
+
+            ParamSlider(FrontierParam param) {
+                super(0, 0, 100, 20, Component.empty(), 0);
+                this.param = param;
+                show(host.value(param));
+            }
+
+            void show(double value) {
+                this.value = Mth.clamp((value - param.min()) / (param.max() - param.min()), 0, 1);
+                updateMessage();
+            }
+
+            private double current() {
+                return param.clamp(param.min() + value * (param.max() - param.min()));
+            }
+
+            @Override
+            protected void updateMessage() {
+                setMessage(ValueFormat.withUnit(param, current()));
+            }
+
+            @Override
+            protected void applyValue() {
+                if (syncing) {
+                    return;
+                }
+                host.setValue(param, current());
+                host.focusParam(param);
+                syncing = true;
+                field.setValue(ValueFormat.number(param, host.value(param)));
+                field.setTextColor(VALID_COLOR);
+                invalid = false;
+                syncing = false;
+            }
+        }
+    }
+
+    private final class ToggleRow extends ParamRow {
+        private final CycleButton<Boolean> toggle;
+
+        ToggleRow(FrontierParam param) {
+            super(param);
+            toggle = CycleButton.onOffBuilder(host.value(param) >= 0.5).displayOnlyValue()
+                    .create(0, 0, 100, 20, label, (button, on) -> {
+                        host.setValue(param, on ? 1 : 0);
+                        host.focusParam(param);
+                    });
+            toggle.setTooltip(tooltip());
+        }
+
+        @Override
+        void sync() {
+            toggle.setValue(host.value(param) >= 0.5);
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float partialTick) {
+            int controls = width - RESET_WIDTH - GAP;
+            int labelWidth = Math.max(40, (int) ((controls - FIELD_WIDTH - GAP) * 0.45));
+            renderLabel(graphics, left, top, labelWidth, height, mouseX, mouseY);
+            layout(toggle, left + labelWidth + GAP, top, controls - labelWidth - GAP);
+            layout(reset, left + width - RESET_WIDTH, top, RESET_WIDTH);
+            toggle.render(graphics, mouseX, mouseY, partialTick);
+            reset.render(graphics, mouseX, mouseY, partialTick);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of(toggle, reset);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of(toggle, reset);
+        }
+    }
+}

@@ -9,7 +9,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -29,6 +31,7 @@ import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierP
  */
 public final class OreScaling {
     private static final ThreadLocal<Boolean> PLACING = ThreadLocal.withInitial(() -> false);
+    private static final int ROCK_SEARCH = 12;
 
     private OreScaling() {}
 
@@ -76,12 +79,37 @@ public final class OreScaling {
                 if (rule.hasHeightRange()) {
                     pos = pos.atY(rule.sampleY(random));
                 }
+                pos = intoRock(context.level(), pos, size);
                 placed |= feature.place(new FeaturePlaceContext<>(Optional.empty(), context.level(), context.chunkGenerator(), random, pos, scaled));
             }
         } finally {
             PLACING.set(false);
         }
         return placed;
+    }
+
+    /**
+     * Moves a vein that starts in rock away from the rock's upper and lower faces, so it is not cut off by the sky.
+     * A vein starting in the air stays where it is and fails as usual, so the chance to hit rock still follows how
+     * much rock there is, while thin far islands keep whole veins.
+     */
+    private static BlockPos intoRock(WorldGenLevel level, BlockPos pos, int size) {
+        if (!level.getBlockState(pos).is(BlockTags.BASE_STONE_OVERWORLD)) {
+            return pos;
+        }
+        int margin = Mth.ceil(size / 16.0f) + 2;
+        int top = pos.getY();
+        while (top - pos.getY() < ROCK_SEARCH && level.getBlockState(pos.atY(top + 1)).is(BlockTags.BASE_STONE_OVERWORLD)) {
+            top++;
+        }
+        int bottom = pos.getY();
+        while (pos.getY() - bottom < ROCK_SEARCH && level.getBlockState(pos.atY(bottom - 1)).is(BlockTags.BASE_STONE_OVERWORLD)) {
+            bottom--;
+        }
+        if (top - bottom < 2 * margin) {
+            return pos.atY((top + bottom) / 2);
+        }
+        return pos.atY(Mth.clamp(pos.getY(), bottom + margin, top - margin));
     }
 
     /** Vein count multiplier at a horizontal distance from the world origin, capped by the maximum multiplier. */

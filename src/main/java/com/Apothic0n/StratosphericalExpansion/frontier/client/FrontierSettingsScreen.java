@@ -1,0 +1,609 @@
+package com.Apothic0n.StratosphericalExpansion.frontier.client;
+
+import com.Apothic0n.StratosphericalExpansion.frontier.client.preview.PreviewMode;
+import com.Apothic0n.StratosphericalExpansion.frontier.client.preview.PreviewPanel;
+import com.Apothic0n.StratosphericalExpansion.frontier.client.preview.PreviewWorld;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParam;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierPresets;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.SettingsFiles;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineLabel;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.tabs.Tab;
+import net.minecraft.client.gui.components.tabs.TabManager;
+import net.minecraft.client.gui.components.tabs.TabNavigationBar;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.WorldOptions;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalLong;
+import java.util.function.Consumer;
+
+/**
+ * "Island generation settings": opened with the Customize button of the world type on the world creation screen.
+ * Presets, one tab per group of parameters with a picture and a live preview of the hovered parameter, and an
+ * interactive preview of the whole world. The chosen settings go to the world when it is created.
+ */
+public final class FrontierSettingsScreen extends Screen implements ParamList.Host {
+    private static final int PANEL_MIN_WIDTH = 150;
+    private static final int LIST_MIN_WIDTH = 230;
+    private static final long PREVIEW_DELAY_MS = 250;
+
+    private final CreateWorldScreen parent;
+    private final WorldCreationContext context;
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    private final TabManager tabManager = new TabManager(this::addRenderableWidget, this::removeWidget);
+    private final List<ParamTab> paramTabs = new ArrayList<>();
+    @Nullable
+    private TabNavigationBar tabBar;
+    @Nullable
+    private PreviewTab previewTab;
+    @Nullable
+    private PreviewWorld previewWorld;
+
+    private FrontierSettings settings;
+    private FrontierSettings base;
+    private String presetName;
+    private boolean advanced;
+    @Nullable
+    private FrontierParam focused;
+    private final long seed;
+    private final boolean seedChosen;
+    private long settingsChangedAt;
+    private boolean worldDirty = true;
+    @Nullable
+    private Component status;
+    private long statusUntil;
+
+    public FrontierSettingsScreen(CreateWorldScreen parent, WorldCreationContext context) {
+        super(Component.translatable("strato.screen.title"));
+        this.parent = parent;
+        this.context = context;
+        FrontierSettings pending = ActiveSettings.pendingNewWorld();
+        this.settings = pending != null ? pending : SettingsFiles.newWorldDefaults();
+        this.base = settings;
+        this.presetName = FrontierPresets.matching(settings).map(FrontierPresets.Preset::id).orElse("custom");
+        OptionalLong typed = WorldOptions.parseSeed(parent.getUiState().getSeed());
+        this.seedChosen = typed.isPresent();
+        this.seed = typed.orElseGet(() -> context.options().seed());
+        FrontierClient.rememberCreationScreen(parent);
+    }
+
+    @Override
+    protected void init() {
+        paramTabs.clear();
+        PresetsTab presets = new PresetsTab();
+        PreviewTab preview = new PreviewTab();
+        previewTab = preview;
+        List<Tab> tabs = new ArrayList<>();
+        tabs.add(presets);
+        for (FrontierParam.Category category : FrontierParam.Category.values()) {
+            ParamTab tab = new ParamTab(category);
+            paramTabs.add(tab);
+            tabs.add(tab);
+        }
+        tabs.add(preview);
+        tabBar = TabNavigationBar.builder(tabManager, width).addTabs(tabs.toArray(Tab[]::new)).build();
+        addRenderableWidget(tabBar);
+
+        LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(6));
+        int buttonWidth = Mth.clamp((width - 40) / 4, 70, 150);
+        footer.addChild(CycleButton.onOffBuilder(advanced)
+                .create(0, 0, buttonWidth, 20, Component.translatable("strato.button.advanced"), (button, value) -> {
+                    advanced = value;
+                    paramTabs.forEach(ParamTab::rebuild);
+                }));
+        footer.addChild(Button.builder(Component.translatable("strato.button.reset_all"), button -> applySettings(base, presetName))
+                .width(buttonWidth).tooltip(Tooltip.create(Component.translatable("strato.button.reset_all.desc"))).build());
+        footer.addChild(Button.builder(Component.translatable("gui.done"), button -> done()).width(buttonWidth).build());
+        footer.addChild(Button.builder(Component.translatable("gui.cancel"), button -> onClose()).width(buttonWidth).build());
+        layout.visitWidgets(widget -> {
+            widget.setTabOrderGroup(1);
+            addRenderableWidget(widget);
+        });
+        tabBar.selectTab(0, false);
+        repositionElements();
+    }
+
+    @Override
+    protected void repositionElements() {
+        if (tabBar == null) {
+            return;
+        }
+        tabBar.setWidth(width);
+        tabBar.arrangeElements();
+        int top = tabBar.getRectangle().bottom();
+        tabManager.setTabArea(new ScreenRectangle(0, top, width, height - layout.getFooterHeight() - top));
+        layout.setHeaderHeight(top);
+        layout.arrangeElements();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (worldDirty && Util.getMillis() - settingsChangedAt >= PREVIEW_DELAY_MS) {
+            worldDirty = false;
+            previewWorld = PreviewWorld.create(context, seed, settings);
+            if (tabManager.getCurrentTab() instanceof ParamTab tab) {
+                tab.preview.setWorld(previewWorld);
+            } else if (tabManager.getCurrentTab() instanceof PreviewTab tab) {
+                tab.panel.setWorld(previewWorld);
+            }
+        }
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        RenderSystem.enableBlend();
+        graphics.blit(Screen.FOOTER_SEPARATOR, 0, height - layout.getFooterHeight() - 2, 0.0f, 0.0f, width, 2, 32, 2);
+        RenderSystem.disableBlend();
+        if (tabManager.getCurrentTab() instanceof ParamTab tab) {
+            tab.renderInfo(graphics, mouseX, mouseY);
+        } else if (tabManager.getCurrentTab() instanceof PresetsTab tab) {
+            tab.renderInfo(graphics);
+        }
+        if (status != null && Util.getMillis() < statusUntil) {
+            graphics.drawCenteredString(font, status, width / 2, height - layout.getFooterHeight() - 12, 0xFFFFFF55);
+        }
+    }
+
+    @Override
+    protected void renderMenuBackground(GuiGraphics graphics) {
+        graphics.blit(CreateWorldScreen.TAB_HEADER_BACKGROUND, 0, 0, 0.0f, 0.0f, width, layout.getHeaderHeight(), 16, 16);
+        renderMenuBackground(graphics, 0, layout.getHeaderHeight(), width, height);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        return (tabBar != null && tabBar.keyPressed(key)) || super.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public void onClose() {
+        closePreviews();
+        minecraft.setScreen(parent);
+    }
+
+    private void done() {
+        ActiveSettings.setPendingNewWorld(settings);
+        FrontierClient.rememberCreationScreen(parent);
+        onClose();
+    }
+
+    private void closePreviews() {
+        paramTabs.forEach(tab -> tab.preview.close());
+        if (previewTab != null) {
+            previewTab.panel.close();
+        }
+    }
+
+    private void showStatus(Component message) {
+        status = message;
+        statusUntil = Util.getMillis() + 3000;
+    }
+
+    private void applySettings(FrontierSettings next, String name) {
+        settings = next;
+        base = next;
+        presetName = name;
+        paramTabs.forEach(tab -> tab.list.syncAll());
+        settingsChanged();
+    }
+
+    private void settingsChanged() {
+        settingsChangedAt = Util.getMillis();
+        worldDirty = true;
+    }
+
+    // ParamList.Host
+
+    @Override
+    public double value(FrontierParam param) {
+        return settings.get(param);
+    }
+
+    @Override
+    public double resetValue(FrontierParam param) {
+        return base.get(param);
+    }
+
+    @Override
+    public void setValue(FrontierParam param, double value) {
+        if (settings.get(param) == param.clamp(value)) {
+            return;
+        }
+        settings = settings.with(param, value);
+        presetName = FrontierPresets.matching(settings).map(FrontierPresets.Preset::id).orElse("custom");
+        settingsChanged();
+    }
+
+    @Override
+    public void focusParam(FrontierParam param) {
+        focused = param;
+    }
+
+    @Override
+    public Component label(FrontierParam param) {
+        if (param.id().startsWith(FrontierParams.MOD_ORE_PREFIX)) {
+            ResourceLocation block = ResourceLocation.parse(FrontierParams.modOreKey(param.id()));
+            Component name = BuiltInRegistries.BLOCK.get(block).getName();
+            return Component.translatable(param.id().endsWith(".frequency") ? "strato.param.mod_ore.frequency" : "strato.param.mod_ore.size", name);
+        }
+        return Component.translatable(param.translationKey());
+    }
+
+    @Override
+    public Component description(FrontierParam param) {
+        return Component.translatable(param.id().startsWith(FrontierParams.MOD_ORE_PREFIX) ? "strato.param.mod_ore.desc" : param.descriptionKey());
+    }
+
+    private Component presetTitle(String id) {
+        return Component.translatable(id.startsWith("user:") ? "strato.preset.user" : "strato.preset." + id, id.startsWith("user:") ? id.substring(5) : "");
+    }
+
+    /** Picture, description and live preview of a parameter, drawn to the right of a parameter list. */
+    private void renderParamInfo(GuiGraphics graphics, ScreenRectangle area, @Nullable FrontierParam param, PreviewPanel preview) {
+        if (area.width() < PANEL_MIN_WIDTH || param == null) {
+            return;
+        }
+        int x = area.left(), y = area.top() + 4, w = area.width() - 8;
+        graphics.drawString(font, label(param).copy().withStyle(ChatFormatting.BOLD), x, y, 0xFFFFFFFF);
+        y += 12;
+        ResourceLocation picture = Illustrations.forParam(param, settings.get(param));
+        if (picture != null) {
+            int ph = w * Illustrations.HEIGHT / Illustrations.WIDTH;
+            graphics.blit(picture, x, y, w, ph, 0, 0, Illustrations.WIDTH, Illustrations.HEIGHT, Illustrations.WIDTH, Illustrations.HEIGHT);
+            graphics.renderOutline(x - 1, y - 1, w + 2, ph + 2, 0xFF000000);
+            y += ph + 4;
+        }
+        int previewTop = preview.getY();
+        MultiLineLabel text = MultiLineLabel.create(font, description(param), w);
+        int lines = Math.max(0, (previewTop - 4 - y) / font.lineHeight);
+        renderLines(graphics, text, x, y, lines);
+    }
+
+    private void renderLines(GuiGraphics graphics, MultiLineLabel text, int x, int y, int maxLines) {
+        if (maxLines <= 0) {
+            return;
+        }
+        graphics.enableScissor(x, y, x + 1000, y + maxLines * font.lineHeight);
+        text.renderLeftAligned(graphics, x, y, font.lineHeight, 0xFFC8C8C8);
+        graphics.disableScissor();
+    }
+
+    /** One group of parameters with its picture panel and a small live preview. */
+    private final class ParamTab implements Tab {
+        final FrontierParam.Category category;
+        final ParamList list;
+        final PreviewPanel preview;
+        ScreenRectangle panelArea = ScreenRectangle.empty();
+
+        ParamTab(FrontierParam.Category category) {
+            this.category = category;
+            this.list = new ParamList(minecraft, FrontierSettingsScreen.this, 200, 100, 0);
+            this.preview = new PreviewPanel(0, 0, 100, 60);
+            preview.setMode(switch (category) {
+                case HEIGHT -> PreviewMode.SIDE;
+                case BEDROCK, ORES -> PreviewMode.SECTION;
+                default -> PreviewMode.TOP;
+            });
+            rebuild();
+        }
+
+        void rebuild() {
+            list.clear();
+            if (category == FrontierParam.Category.ORES) {
+                FrontierParams.all().stream().filter(p -> p.category() == category && !p.id().startsWith("ore.")).filter(this::shown).forEach(list::addParam);
+                for (FrontierParams.OreParams ore : FrontierParams.VANILLA_ORES) {
+                    list.addHeader(Component.translatable("strato.ore." + ore.ore()));
+                    for (FrontierParam param : List.of(ore.frequency(), ore.size(), ore.minY(), ore.maxY())) {
+                        if (shown(param)) list.addParam(param);
+                    }
+                }
+                List<ResourceLocation> modOres = FrontierClient.modOreBlocks();
+                if (!modOres.isEmpty()) {
+                    list.addHeader(Component.translatable("strato.ore.mods"));
+                    for (ResourceLocation block : modOres) {
+                        list.addParam(FrontierParams.modOreParam(FrontierParams.modOreId(block.toString(), "frequency")));
+                        if (advanced) list.addParam(FrontierParams.modOreParam(FrontierParams.modOreId(block.toString(), "size")));
+                    }
+                }
+            } else {
+                FrontierParams.all().stream().filter(p -> p.category() == category && p != FrontierParams.MODE).filter(this::shown).forEach(list::addParam);
+            }
+        }
+
+        private boolean shown(FrontierParam param) {
+            return advanced || !param.advanced();
+        }
+
+        @Override
+        public Component getTabTitle() {
+            return Component.translatable("strato.tab." + category.name().toLowerCase());
+        }
+
+        @Override
+        public void visitChildren(Consumer<AbstractWidget> consumer) {
+            preview.setWorld(previewWorld);
+            consumer.accept(list);
+            consumer.accept(preview);
+        }
+
+        @Override
+        public void doLayout(ScreenRectangle area) {
+            int panelWidth = area.width() - LIST_MIN_WIDTH >= PANEL_MIN_WIDTH ? Math.min(area.width() * 2 / 5, 300) : 0;
+            int listWidth = area.width() - panelWidth;
+            list.updateSizeAndPosition(listWidth, area.height(), area.top());
+            list.setX(area.left());
+            panelArea = new ScreenRectangle(area.left() + listWidth + 4, area.top(), panelWidth - 4, area.height());
+            int previewHeight = Math.min(area.height() / 3, (panelWidth - 8) * 9 / 16);
+            preview.visible = panelWidth > 0;
+            preview.setRectangle(Math.max(1, panelWidth - 12), Math.max(1, previewHeight), panelArea.left(), area.bottom() - previewHeight - 4);
+        }
+
+        void renderInfo(GuiGraphics graphics, int mouseX, int mouseY) {
+            FrontierParam hovered = list.hoveredParam(mouseX, mouseY);
+            FrontierParam param = hovered != null ? hovered : focused != null && focused.category() == category ? focused : null;
+            if (param == null) {
+                param = FrontierParams.all().stream().filter(p -> p.category() == category && p != FrontierParams.MODE).findFirst().orElse(null);
+            }
+            renderParamInfo(graphics, panelArea, param, preview);
+        }
+    }
+
+    /** Built-in and saved presets, with import, export and saving of the current settings. */
+    private final class PresetsTab implements Tab {
+        private final List<AbstractWidget> widgets = new ArrayList<>();
+        private final Map<String, FrontierSettings> presets = new LinkedHashMap<>();
+        private final List<Button> presetButtons = new ArrayList<>();
+        private final EditBox nameField;
+        private final Button importButton, exportButton, saveButton, deleteButton, seedButton;
+        private ScreenRectangle infoArea = ScreenRectangle.empty();
+
+        PresetsTab() {
+            nameField = new EditBox(font, 0, 0, 100, 20, Component.translatable("strato.preset.name"));
+            nameField.setHint(Component.translatable("strato.preset.name").withStyle(ChatFormatting.DARK_GRAY));
+            nameField.setMaxLength(40);
+            importButton = Button.builder(Component.translatable("strato.button.import"), b -> importSettings())
+                    .tooltip(Tooltip.create(Component.translatable("strato.button.import.desc"))).build();
+            exportButton = Button.builder(Component.translatable("strato.button.export"), b -> exportSettings())
+                    .tooltip(Tooltip.create(Component.translatable("strato.button.export.desc"))).build();
+            saveButton = Button.builder(Component.translatable("strato.button.save_preset"), b -> savePreset())
+                    .tooltip(Tooltip.create(Component.translatable("strato.button.save_preset.desc"))).build();
+            deleteButton = Button.builder(Component.translatable("strato.button.delete_preset"), b -> deletePreset())
+                    .tooltip(Tooltip.create(Component.translatable("strato.button.delete_preset.desc"))).build();
+            seedButton = Button.builder(Component.translatable("strato.button.use_seed"), b -> {
+                        parent.getUiState().setSeed(Long.toString(seed));
+                        showStatus(Component.translatable("strato.status.seed_set", seed));
+                        b.visible = false;
+                    })
+                    .tooltip(Tooltip.create(Component.translatable("strato.button.use_seed.desc", seed))).build();
+            seedButton.visible = !seedChosen;
+            reloadPresets();
+        }
+
+        private void reloadPresets() {
+            presets.clear();
+            FrontierPresets.BUILT_IN.forEach(preset -> presets.put(preset.id(), preset.settings()));
+            SettingsFiles.userPresets().forEach((name, value) -> presets.put("user:" + name, value));
+            presetButtons.clear();
+            for (Map.Entry<String, FrontierSettings> entry : presets.entrySet()) {
+                String id = entry.getKey();
+                Button button = Button.builder(presetTitle(id), b -> applySettings(entry.getValue(), id))
+                        .tooltip(Tooltip.create(Component.translatable(id.startsWith("user:") ? "strato.preset.user.desc" : "strato.preset." + id + ".desc")))
+                        .build();
+                presetButtons.add(button);
+            }
+            widgets.clear();
+            widgets.addAll(presetButtons);
+            widgets.addAll(List.of(nameField, saveButton, deleteButton, importButton, exportButton, seedButton));
+        }
+
+        private void refreshWidgets() {
+            List<AbstractWidget> old = new ArrayList<>(widgets);
+            old.forEach(FrontierSettingsScreen.this::removeWidget);
+            reloadPresets();
+            widgets.forEach(FrontierSettingsScreen.this::addRenderableWidget);
+            repositionElements();
+        }
+
+        private void importSettings() {
+            FrontierSettings.fromJson(minecraft.keyboardHandler.getClipboard()).ifPresentOrElse(imported -> {
+                applySettings(imported, FrontierPresets.matching(imported).map(FrontierPresets.Preset::id).orElse("custom"));
+                showStatus(Component.translatable("strato.status.imported"));
+            }, () -> showStatus(Component.translatable("strato.status.import_failed")));
+        }
+
+        private void exportSettings() {
+            minecraft.keyboardHandler.setClipboard(settings.toJson());
+            showStatus(Component.translatable("strato.status.exported"));
+        }
+
+        private void savePreset() {
+            String name = nameField.getValue().trim();
+            if (name.isEmpty()) {
+                showStatus(Component.translatable("strato.status.name_needed"));
+                return;
+            }
+            SettingsFiles.saveUserPreset(name, settings);
+            presetName = "user:" + SettingsFiles.safeFileName(name);
+            base = settings;
+            showStatus(Component.translatable("strato.status.saved", name));
+            refreshWidgets();
+        }
+
+        private void deletePreset() {
+            if (!presetName.startsWith("user:")) {
+                showStatus(Component.translatable("strato.status.delete_builtin"));
+                return;
+            }
+            SettingsFiles.deleteUserPreset(presetName.substring(5));
+            showStatus(Component.translatable("strato.status.deleted", presetName.substring(5)));
+            presetName = "custom";
+            refreshWidgets();
+        }
+
+        @Override
+        public Component getTabTitle() {
+            return Component.translatable("strato.tab.presets");
+        }
+
+        @Override
+        public void visitChildren(Consumer<AbstractWidget> consumer) {
+            widgets.forEach(consumer);
+        }
+
+        @Override
+        public void doLayout(ScreenRectangle area) {
+            int left = area.left() + 6;
+            int columnWidth = Mth.clamp(area.width() / 3, 110, 170);
+            int y = area.top() + 4;
+            int rowHeight = Math.min(22, Math.max(16, (area.height() - 52) / Math.max(1, presetButtons.size())));
+            for (Button button : presetButtons) {
+                button.setRectangle(columnWidth, rowHeight - 2, left, y);
+                y += rowHeight;
+            }
+            int bottom = area.bottom() - 4;
+            int half = (columnWidth - 2) / 2;
+            importButton.setRectangle(half, 20, left, bottom - 20);
+            exportButton.setRectangle(half, 20, left + half + 2, bottom - 20);
+            nameField.setRectangle(columnWidth, 18, left, bottom - 43);
+            int infoLeft = left + columnWidth + 8;
+            int infoWidth = area.right() - infoLeft - 6;
+            saveButton.setRectangle(half, 20, infoLeft, bottom - 20);
+            deleteButton.setRectangle(half, 20, infoLeft + half + 2, bottom - 20);
+            seedButton.setRectangle(Math.min(infoWidth - 2 * half - 4, 150), 20, infoLeft + 2 * half + 4, bottom - 20);
+            infoArea = new ScreenRectangle(infoLeft, area.top() + 4, infoWidth, area.height() - 32);
+        }
+
+        void renderInfo(GuiGraphics graphics) {
+            int x = infoArea.left(), y = infoArea.top(), w = infoArea.width();
+            Component title = Component.translatable("strato.screen.current", presetTitle(presetName));
+            graphics.drawString(font, title.copy().withStyle(ChatFormatting.BOLD), x, y, 0xFFFFFFFF);
+            y += 12;
+            String pictureId = presetName.startsWith("user:") || presetName.equals("custom") ? "custom" : presetName;
+            int ph = Math.min(w * Illustrations.HEIGHT / Illustrations.WIDTH, infoArea.height() / 2);
+            int pw = ph * Illustrations.WIDTH / Illustrations.HEIGHT;
+            graphics.blit(Illustrations.forPreset(pictureId), x, y, pw, ph, 0, 0, Illustrations.WIDTH, Illustrations.HEIGHT, Illustrations.WIDTH, Illustrations.HEIGHT);
+            graphics.renderOutline(x - 1, y - 1, pw + 2, ph + 2, 0xFF000000);
+            y += ph + 4;
+            String descKey = presetName.startsWith("user:") ? "strato.preset.user.desc" : "strato.preset." + presetName + ".desc";
+            MultiLineLabel text = MultiLineLabel.create(font, w,
+                    Component.translatable(descKey),
+                    Component.translatable(seedChosen ? "strato.screen.seed" : "strato.screen.seed_random", seed).withStyle(ChatFormatting.GRAY),
+                    Component.translatable("strato.screen.existing_worlds").withStyle(ChatFormatting.GOLD));
+            renderLines(graphics, text, x, y, (infoArea.bottom() - y) / font.lineHeight);
+        }
+    }
+
+    /** The full interactive preview with its controls. */
+    private final class PreviewTab implements Tab {
+        final PreviewPanel panel = new PreviewPanel(0, 0, 100, 100);
+        private final List<Button> modeButtons = new ArrayList<>();
+        private final AbstractSliderButton distanceSlider;
+        private final CycleButton<Boolean> autoButton;
+        private final Button refreshButton;
+        private final CycleButton<FrontierPresets.Preset> presetButton;
+        private final List<AbstractWidget> widgets = new ArrayList<>();
+
+        PreviewTab() {
+            for (PreviewMode mode : PreviewMode.values()) {
+                Button button = Button.builder(Component.translatable(mode.translationKey()), b -> {
+                    panel.setMode(mode);
+                    updateModeButtons();
+                }).tooltip(Tooltip.create(Component.translatable(mode.translationKey() + ".desc"))).build();
+                modeButtons.add(button);
+            }
+            distanceSlider = new AbstractSliderButton(0, 0, 100, 20, Component.empty(), panel.distance() / 20000.0) {
+                {
+                    updateMessage();
+                }
+
+                @Override
+                protected void updateMessage() {
+                    setMessage(Component.translatable("strato.preview.distance", Math.round(value * 200) * 100));
+                }
+
+                @Override
+                protected void applyValue() {
+                    panel.setDistance((int) (Math.round(value * 200) * 100));
+                }
+            };
+            distanceSlider.setTooltip(Tooltip.create(Component.translatable("strato.preview.distance.desc")));
+            autoButton = CycleButton.onOffBuilder(true).create(0, 0, 100, 20, Component.translatable("strato.preview.auto"),
+                    (b, value) -> panel.setAutoUpdate(value));
+            autoButton.setTooltip(Tooltip.create(Component.translatable("strato.preview.auto.desc")));
+            refreshButton = Button.builder(Component.translatable("strato.preview.refresh"), b -> {
+                worldDirty = true;
+                settingsChangedAt = 0;
+                panel.refresh();
+            }).build();
+            presetButton = CycleButton.<FrontierPresets.Preset>builder(preset -> Component.translatable(preset.translationKey()))
+                    .withValues(FrontierPresets.BUILT_IN)
+                    .withInitialValue(FrontierPresets.byId(presetName).orElse(FrontierPresets.BALANCED))
+                    .create(0, 0, 100, 20, Component.translatable("strato.preview.preset"), (b, preset) -> applySettings(preset.settings(), preset.id()));
+            widgets.addAll(modeButtons);
+            widgets.addAll(List.of(distanceSlider, autoButton, refreshButton, presetButton, panel));
+            updateModeButtons();
+        }
+
+        private void updateModeButtons() {
+            for (int i = 0; i < modeButtons.size(); i++) {
+                modeButtons.get(i).active = PreviewMode.values()[i] != panel.mode();
+            }
+        }
+
+        @Override
+        public Component getTabTitle() {
+            return Component.translatable("strato.tab.preview");
+        }
+
+        @Override
+        public void visitChildren(Consumer<AbstractWidget> consumer) {
+            panel.setWorld(previewWorld);
+            widgets.forEach(consumer);
+        }
+
+        @Override
+        public void doLayout(ScreenRectangle area) {
+            int left = area.left() + 4;
+            int full = area.width() - 8;
+            int modeWidth = (full - 3 * 2) / 4;
+            for (int i = 0; i < modeButtons.size(); i++) {
+                modeButtons.get(i).setRectangle(modeWidth, 20, left + i * (modeWidth + 2), area.top() + 2);
+            }
+            int controlWidth = (full - 3 * 2) / 4;
+            int row = area.top() + 24;
+            distanceSlider.setRectangle(controlWidth, 20, left, row);
+            presetButton.setRectangle(controlWidth, 20, left + controlWidth + 2, row);
+            autoButton.setRectangle(controlWidth, 20, left + 2 * (controlWidth + 2), row);
+            refreshButton.setRectangle(controlWidth, 20, left + 3 * (controlWidth + 2), row);
+            panel.setRectangle(full, area.bottom() - row - 26, left, row + 22);
+        }
+    }
+}

@@ -29,6 +29,11 @@ sourceSets {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
+    // Renders the settings screen pictures from the terrain code; not part of the mod.
+    illustrations {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
 }
 
 configurations {
@@ -39,6 +44,7 @@ neoForge {
     version = project.neo_version
     addModdingDependenciesTo sourceSets.gametest
     addModdingDependenciesTo sourceSets.test
+    addModdingDependenciesTo sourceSets.illustrations
 
     runs {
         client {
@@ -111,6 +117,12 @@ test {
         events "failed"
         exceptionFormat "full"
     }
+}
+
+tasks.register('renderIllustrations', JavaExec) {
+    classpath = sourceSets.illustrations.runtimeClasspath
+    mainClass = 'com.Apothic0n.StratosphericalExpansion.illustrations.RenderIllustrations'
+    args file('src/main/resources/assets/strato/textures/gui').absolutePath
 }
 
 // Copies everything the mod compiles against into one folder, so the code can be checked off the build server.
