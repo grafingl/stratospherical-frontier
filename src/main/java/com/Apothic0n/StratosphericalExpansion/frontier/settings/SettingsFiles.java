@@ -28,12 +28,15 @@ import java.util.stream.Stream;
  *     <li>{@code config/strato_frontier/new_world.json}: what a new world gets when no settings were picked on
  *     the creation screen, which is how dedicated servers are configured.</li>
  *     <li>{@code config/strato_frontier/presets/}: presets saved from the settings screen.</li>
+ *     <li>{@code config/strato_frontier/server/new_world.json}: settings exported from the screen to copy to a server.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = StratosphericalExpansion.MODID)
 public final class SettingsFiles {
     public static final String WORLD_FILE = "strato_frontier.json";
     private static final String NEW_WORLD_FILE = "new_world.json";
+    /** Where the settings screen puts a new_world.json for a server, relative to the game folder. */
+    public static final String SERVER_EXPORT_PATH = "config/strato_frontier/server/" + NEW_WORLD_FILE;
 
     private SettingsFiles() {}
 
@@ -82,6 +85,13 @@ public final class SettingsFiles {
         }
         return read(file).orElseThrow(() -> new IllegalStateException(
                 "Cannot read " + file + ". Fix the file or delete it to get the balanced preset back."));
+    }
+
+    /** Writes settings as the new world file of a server, under the game folder, and returns where it went. */
+    public static Path exportForServer(FrontierSettings settings) {
+        Path file = FMLPaths.GAMEDIR.get().resolve(SERVER_EXPORT_PATH);
+        write(file, settings);
+        return file;
     }
 
     public static Optional<FrontierSettings> read(Path file) {

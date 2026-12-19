@@ -36,6 +36,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.WorldOptions;
 
 import javax.annotation.Nullable;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -386,7 +387,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         private final Map<String, FrontierSettings> presets = new LinkedHashMap<>();
         private final List<Button> presetButtons = new ArrayList<>();
         private final EditBox nameField;
-        private final Button importButton, exportButton, saveButton, deleteButton, seedButton;
+        private final Button importButton, exportButton, serverFileButton, saveButton, deleteButton, seedButton;
         private ScreenRectangle infoArea = ScreenRectangle.empty();
 
         PresetsTab() {
@@ -397,6 +398,8 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                     .tooltip(Tooltip.create(Component.translatable("strato.button.import.desc"))).build();
             exportButton = Button.builder(Component.translatable("strato.button.export"), b -> exportSettings())
                     .tooltip(Tooltip.create(Component.translatable("strato.button.export.desc"))).build();
+            serverFileButton = Button.builder(Component.translatable("strato.button.server_file"), b -> exportServerFile())
+                    .tooltip(Tooltip.create(Component.translatable("strato.button.server_file.desc"))).build();
             saveButton = Button.builder(Component.translatable("strato.button.save_preset"), b -> savePreset())
                     .tooltip(Tooltip.create(Component.translatable("strato.button.save_preset.desc"))).build();
             deleteButton = Button.builder(Component.translatable("strato.button.delete_preset"), b -> deletePreset())
@@ -425,7 +428,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             }
             widgets.clear();
             widgets.addAll(presetButtons);
-            widgets.addAll(List.of(nameField, saveButton, deleteButton, importButton, exportButton, seedButton));
+            widgets.addAll(List.of(nameField, saveButton, deleteButton, importButton, exportButton, serverFileButton, seedButton));
         }
 
         private void refreshWidgets() {
@@ -446,6 +449,13 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         private void exportSettings() {
             minecraft.keyboardHandler.setClipboard(settings.toJson());
             showStatus(Component.translatable("strato.status.exported"));
+        }
+
+        /** Writes the settings as new_world.json and opens its folder, ready to copy into a server's config folder. */
+        private void exportServerFile() {
+            Path file = SettingsFiles.exportForServer(settings);
+            Util.getPlatform().openFile(file.getParent().toFile());
+            showStatus(Component.translatable("strato.status.server_file", SettingsFiles.SERVER_EXPORT_PATH));
         }
 
         private void savePreset() {
@@ -496,13 +506,15 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             int half = (columnWidth - 2) / 2;
             importButton.setRectangle(half, 20, left, bottom - 20);
             exportButton.setRectangle(half, 20, left + half + 2, bottom - 20);
-            nameField.setRectangle(columnWidth, 18, left, bottom - 43);
+            serverFileButton.setRectangle(columnWidth, 20, left, bottom - 42);
             int infoLeft = left + columnWidth + 8;
             int infoWidth = area.right() - infoLeft - 6;
-            saveButton.setRectangle(half, 20, infoLeft, bottom - 20);
-            deleteButton.setRectangle(half, 20, infoLeft + half + 2, bottom - 20);
-            seedButton.setRectangle(Math.min(infoWidth - 2 * half - 4, 150), 20, infoLeft + 2 * half + 4, bottom - 20);
-            infoArea = new ScreenRectangle(infoLeft, area.top() + 4, infoWidth, area.height() - 32);
+            int buttonWidth = Math.min(90, (infoWidth - 4) / 3);
+            nameField.setRectangle(infoWidth - 2 * buttonWidth - 4, 18, infoLeft, bottom - 19);
+            saveButton.setRectangle(buttonWidth, 20, area.right() - 6 - 2 * buttonWidth - 2, bottom - 20);
+            deleteButton.setRectangle(buttonWidth, 20, area.right() - 6 - buttonWidth, bottom - 20);
+            seedButton.setRectangle(Math.min(infoWidth, 150), 20, infoLeft, bottom - 42);
+            infoArea = new ScreenRectangle(infoLeft, area.top() + 4, infoWidth, area.height() - (seedButton.visible ? 54 : 32));
         }
 
         void renderInfo(GuiGraphics graphics) {
