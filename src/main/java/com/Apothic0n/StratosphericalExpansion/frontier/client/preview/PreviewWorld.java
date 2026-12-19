@@ -5,6 +5,7 @@ import com.Apothic0n.StratosphericalExpansion.frontier.bedrock.DeepslateBedrockR
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.TerrainNoises;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierDimension;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 
 import javax.annotation.Nullable;
@@ -42,14 +44,19 @@ public final class PreviewWorld {
                 : null;
     }
 
-    /** The preview of the overworld that the creation screen's data packs define, or null if it is not the island overworld. */
+    /** The preview of the overworld the creation screen would create, or null if it is not a noise overworld. */
     @Nullable
     public static PreviewWorld create(WorldCreationContext context, long seed, FrontierSettings settings) {
         LevelStem overworld = context.datapackDimensions().get(LevelStem.OVERWORLD);
+        if (overworld == null) {
+            overworld = context.selectedDimensions().dimensions().get(LevelStem.OVERWORLD);
+        }
         if (overworld == null || !(overworld.generator() instanceof NoiseBasedChunkGenerator generator)) {
             return null;
         }
-        RandomState randomState = RandomState.create(generator.generatorSettings().value(),
+        Holder<NoiseGeneratorSettings> terrain = FrontierDimension.islandSettings(generator.generatorSettings(),
+                context.worldgenLoadContext().lookupOrThrow(Registries.NOISE_SETTINGS));
+        RandomState randomState = RandomState.create(terrain.value(),
                 context.worldgenLoadContext().lookupOrThrow(Registries.NOISE), seed);
         return new PreviewWorld(randomState, generator.getBiomeSource(), settings);
     }

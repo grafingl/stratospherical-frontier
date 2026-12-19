@@ -9,6 +9,7 @@
     "CaveWorldCarverMixin",
     "ChunkGeneratorMixin",
     "DripstoneUtilsMixin",
+    "NoiseBasedChunkGeneratorAccessor",
     "NoiseBasedChunkGeneratorMixin",
     "OreFeatureMixin",
     "RandomSpreadStructurePlacementMixin"
