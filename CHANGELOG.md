@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- Biomes from data pack biome mods such as Terralith now appear on the islands: the mod keeps the overworld biome list of the data packs and only replaces the terrain.
+- Islands get surface biomes only, with any biome list.
+- One island_generation.json file carries settings from the creation screen to a server, optionally with the seed; the server checks it before creating the world. Settings live in config/stratospherical.
+- Import, export and settings folder buttons work with that file.
+
 ## 1.0.0 (Stratospherical Frontier)
 
 - New island generation: a huge continent at spawn, islands getting smaller and further apart with distance, calmer heights.

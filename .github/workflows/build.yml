@@ -35,7 +35,7 @@ jobs:
 
   worldtest:
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, screenshots]
     permissions:
       contents: write
     steps:
@@ -48,13 +48,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: server-file
+          path: server-file
+
       - name: Generate and measure fresh worlds
         timeout-minutes: 40
         run: |
           mkdir -p out
           run_world() {
             if [ "$4" != "keep" ]; then rm -rf run-worldtest; fi
-            mkdir -p run-worldtest/config/strato_frontier
+            mkdir -p run-worldtest/config/stratospherical
             echo "eula=true" > run-worldtest/eula.txt
             printf 'level-seed=%s\nonline-mode=false\nspawn-protection=0\n' "$1" > run-worldtest/server.properties
             STRATO_TEST_PRESET="$2" ./gradlew runWorldTest --stacktrace > "out/worldtest-$3.log" 2>&1 || true
@@ -87,7 +92,26 @@ jobs:
           run_world_with_mods 42 original terralith-original-42 mods-terralith
           run_world_with_mods 42 balanced ru-balanced-42 mods-ru
           run_world_with_mods 42 original ru-original-42 mods-ru
-          cat out/report-*.txt
+          # The file the settings screen exported (archipelago, seed 12345) on a clean dedicated server.
+          server_file_run() {
+            rm -rf run-worldtest && mkdir -p run-worldtest/config/stratospherical
+            cp "$2" run-worldtest/config/stratospherical/island_generation.json
+            run_world "$1" "" "$3" keep
+          }
+          server_file_run 12345 server-file/island_generation.json server-file-12345
+          server_file_run 999 server-file/island_generation.json server-file-wrong-seed
+          printf '{"format_version": 1, "overworld": {"settings": {"islands.spawn_size": 99999}}}' > out-of-range.json
+          server_file_run 12345 out-of-range.json server-file-out-of-range
+          printf '{"format_version": 1, "overworld": ' > broken.json
+          server_file_run 12345 broken.json server-file-broken
+          {
+            cp server-file/island_generation.json out/exported-island_generation.json
+            grep -q "preset archipelago" out/report-server-file-12345.txt && echo "PASS exported file applied on the server" || echo "FAIL exported file not applied"
+            grep -q "made for seed 12345 but the new world has seed 999" out/worldtest-server-file-wrong-seed.log && echo "PASS wrong seed stops the server" || echo "FAIL wrong seed not reported"
+            grep -q 'islands.spawn_size.*outside the allowed range' out/worldtest-server-file-out-of-range.log && echo "PASS out of range value reported" || echo "FAIL out of range value not reported"
+            grep -q "is not valid JSON" out/worldtest-server-file-broken.log && echo "PASS broken file reported" || echo "FAIL broken file not reported"
+          } > out/server-file-checks.txt
+          cat out/report-*.txt out/server-file-checks.txt
 
       - name: Publish the reports to the ci-output branch
         if: always()
@@ -124,7 +148,14 @@ jobs:
           cp run-screenshots/screenshot-run.txt out/ 2>/dev/null || true
           cp run-screenshots/logs/latest.log out/ 2>/dev/null || true
           cp build/libs/*.jar out/ 2>/dev/null || true
-          ls out
+          mkdir -p server-file
+          cp run-screenshots/config/stratospherical/export/island_generation.json server-file/ || true
+          ls out server-file
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-file
+          path: server-file
 
       - name: Publish the screenshots to the ci-output branch
         if: always()

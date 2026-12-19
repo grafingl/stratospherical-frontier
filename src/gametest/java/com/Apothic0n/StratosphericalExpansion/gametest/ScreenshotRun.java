@@ -148,12 +148,16 @@ public final class ScreenshotRun {
             then(mc -> selectTab(mc.screen, 0), 30);
             shot("17_presets_gui_scale_" + scale);
         }
+        // The archipelago as a file for a server; the world test starts a dedicated server from it.
         then(mc -> {
             mc.options.guiScale().set(3);
             mc.resizeDisplay();
             selectTab(mc.screen, 0);
-            clickButton(mc.screen, "strato.preset.balanced");
+            clickButton(mc.screen, "strato.preset.archipelago");
         }, 20);
+        then(mc -> clickButton(mc.screen, "strato.button.server_file"), 10);
+        shot("18_server_file");
+        then(mc -> clickButton(mc.screen, "strato.preset.balanced"), 20);
         then(mc -> clickButton(mc.screen, "gui.done"), 20);
         then(mc -> mc.screen instanceof CreateWorldScreen, mc -> clickButton(mc.screen, "selectWorld.create"), 40);
         then(mc -> {

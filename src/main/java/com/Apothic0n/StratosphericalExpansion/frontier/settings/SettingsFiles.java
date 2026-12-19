@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
@@ -25,23 +26,30 @@ import java.util.stream.Stream;
  * Where settings live on disk.
  * <ul>
  *     <li>{@code <world>/strato_frontier.json}: the settings of one world, written when it is created.</li>
- *     <li>{@code config/strato_frontier/new_world.json}: what a new world gets when no settings were picked on
- *     the creation screen, which is how dedicated servers are configured.</li>
- *     <li>{@code config/strato_frontier/presets/}: presets saved from the settings screen.</li>
- *     <li>{@code config/strato_frontier/server/new_world.json}: settings exported from the screen to copy to a server.</li>
+ *     <li>{@code config/stratospherical/island_generation.json}: what a new world gets when no settings were picked
+ *     on the creation screen, which is how dedicated servers are configured.</li>
+ *     <li>{@code config/stratospherical/presets/}: presets saved from the settings screen.</li>
+ *     <li>{@code config/stratospherical/export/island_generation.json}: settings exported from the screen to copy to
+ *     a server.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = StratosphericalExpansion.MODID)
 public final class SettingsFiles {
     public static final String WORLD_FILE = "strato_frontier.json";
-    private static final String NEW_WORLD_FILE = "new_world.json";
-    /** Where the settings screen puts a new_world.json for a server, relative to the game folder. */
-    public static final String SERVER_EXPORT_PATH = "config/strato_frontier/server/" + NEW_WORLD_FILE;
 
     private SettingsFiles() {}
 
     public static Path configDirectory() {
-        return FMLPaths.CONFIGDIR.get().resolve("strato_frontier");
+        return FMLPaths.CONFIGDIR.get().resolve("stratospherical");
+    }
+
+    /** The settings file of new worlds on this game or server. */
+    public static Path newWorldFile() {
+        return configDirectory().resolve(IslandGenerationFile.FILE_NAME);
+    }
+
+    public static Path exportDirectory() {
+        return configDirectory().resolve("export");
     }
 
     public static Path presetDirectory() {
@@ -67,7 +75,7 @@ public final class SettingsFiles {
         FrontierSettings settings;
         if (!server.getWorldData().overworldData().isInitialized()) {
             FrontierSettings picked = ActiveSettings.takePendingNewWorld();
-            settings = picked != null ? picked : newWorldDefaults();
+            settings = picked != null ? picked : newWorldDefaults(server.getWorldData().worldGenOptions().seed());
         } else {
             // A world made before this mod version: keep its terrain seamless.
             settings = FrontierPresets.ORIGINAL.settings();
@@ -76,21 +84,43 @@ public final class SettingsFiles {
         return settings;
     }
 
-    /** Settings for worlds created without the settings screen. The file is created with the balanced preset. */
-    public static FrontierSettings newWorldDefaults() {
-        Path file = configDirectory().resolve(NEW_WORLD_FILE);
+    /**
+     * Settings for a world created without the settings screen. The file is created with the balanced preset when it
+     * is missing. A file tuned on another seed stops the world from being created instead of giving different terrain.
+     */
+    private static FrontierSettings newWorldDefaults(long worldSeed) {
+        Path file = newWorldFile();
         if (!Files.exists(file)) {
-            write(file, FrontierPresets.BALANCED.settings());
+            new IslandGenerationFile(FrontierPresets.BALANCED.settings(), OptionalLong.empty()).write(file);
             return FrontierPresets.BALANCED.settings();
         }
-        return read(file).orElseThrow(() -> new IllegalStateException(
-                "Cannot read " + file + ". Fix the file or delete it to get the balanced preset back."));
+        IslandGenerationFile contents = IslandGenerationFile.read(file);
+        if (contents.seed().isPresent() && contents.seed().getAsLong() != worldSeed) {
+            throw new IslandGenerationFile.InvalidFileException(file, "seed", "the settings were made for seed "
+                    + contents.seed().getAsLong() + " but the new world has seed " + worldSeed
+                    + ". Put level-seed=" + contents.seed().getAsLong() + " into server.properties, delete the new world folder and start again,"
+                    + " or remove the seed line from the file.");
+        }
+        return contents.overworld();
     }
 
-    /** Writes settings as the new world file of a server, under the game folder, and returns where it went. */
-    public static Path exportForServer(FrontierSettings settings) {
-        Path file = FMLPaths.GAMEDIR.get().resolve(SERVER_EXPORT_PATH);
-        write(file, settings);
+    /** What the new world file asks for, as a starting point for the settings screen; balanced when it is unusable. */
+    public static FrontierSettings configuredNewWorldSettings() {
+        Path file = newWorldFile();
+        if (Files.exists(file)) {
+            try {
+                return IslandGenerationFile.read(file).overworld();
+            } catch (IslandGenerationFile.InvalidFileException ignored) {
+                // The server-side read reports the problem when a world is created from it.
+            }
+        }
+        return FrontierPresets.BALANCED.settings();
+    }
+
+    /** Writes the settings, and the seed if one was chosen, as a file for a server and returns where it went. */
+    public static Path exportForServer(FrontierSettings settings, OptionalLong seed) {
+        Path file = exportDirectory().resolve(IslandGenerationFile.FILE_NAME);
+        new IslandGenerationFile(settings, seed).write(file);
         return file;
     }
 

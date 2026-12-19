@@ -1,5 +1,10 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.client;
 
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.IslandGenerationFile;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
+import java.io.IOException;
+import java.nio.file.Files;
 import com.Apothic0n.StratosphericalExpansion.frontier.client.preview.PreviewMode;
 import com.Apothic0n.StratosphericalExpansion.frontier.client.preview.PreviewPanel;
 import com.Apothic0n.StratosphericalExpansion.frontier.client.preview.PreviewWorld;
@@ -85,7 +90,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         this.parent = parent;
         this.context = context;
         FrontierSettings pending = ActiveSettings.pendingNewWorld();
-        this.settings = pending != null ? pending : SettingsFiles.newWorldDefaults();
+        this.settings = pending != null ? pending : SettingsFiles.configuredNewWorldSettings();
         this.base = settings;
         this.presetName = FrontierPresets.matching(settings).map(FrontierPresets.Preset::id).orElse("custom");
         OptionalLong typed = WorldOptions.parseSeed(parent.getUiState().getSeed());
@@ -387,7 +392,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         private final Map<String, FrontierSettings> presets = new LinkedHashMap<>();
         private final List<Button> presetButtons = new ArrayList<>();
         private final EditBox nameField;
-        private final Button importButton, exportButton, serverFileButton, saveButton, deleteButton, seedButton;
+        private final Button importButton, exportButton, folderButton, serverFileButton, saveButton, deleteButton, seedButton;
         private ScreenRectangle infoArea = ScreenRectangle.empty();
 
         PresetsTab() {
@@ -398,6 +403,8 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                     .tooltip(Tooltip.create(Component.translatable("strato.button.import.desc"))).build();
             exportButton = Button.builder(Component.translatable("strato.button.export"), b -> exportSettings())
                     .tooltip(Tooltip.create(Component.translatable("strato.button.export.desc"))).build();
+            folderButton = Button.builder(Component.translatable("strato.button.folder"), b -> openSettingsFolder())
+                    .tooltip(Tooltip.create(Component.translatable("strato.button.folder.desc"))).build();
             serverFileButton = Button.builder(Component.translatable("strato.button.server_file"), b -> exportServerFile())
                     .tooltip(Tooltip.create(Component.translatable("strato.button.server_file.desc"))).build();
             saveButton = Button.builder(Component.translatable("strato.button.save_preset"), b -> savePreset())
@@ -428,7 +435,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             }
             widgets.clear();
             widgets.addAll(presetButtons);
-            widgets.addAll(List.of(nameField, saveButton, deleteButton, importButton, exportButton, serverFileButton, seedButton));
+            widgets.addAll(List.of(nameField, saveButton, deleteButton, importButton, exportButton, folderButton, serverFileButton, seedButton));
         }
 
         private void refreshWidgets() {
@@ -440,22 +447,54 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         }
 
         private void importSettings() {
-            FrontierSettings.fromJson(minecraft.keyboardHandler.getClipboard()).ifPresentOrElse(imported -> {
+            String chosen = TinyFileDialogs.tinyfd_openFileDialog(Component.translatable("strato.button.import").getString(),
+                    SettingsFiles.exportDirectory().resolve(IslandGenerationFile.FILE_NAME).toString(), null, null, false);
+            if (chosen == null) {
+                return;
+            }
+            try {
+                FrontierSettings imported = IslandGenerationFile.read(Path.of(chosen)).overworld();
                 applySettings(imported, FrontierPresets.matching(imported).map(FrontierPresets.Preset::id).orElse("custom"));
                 showStatus(Component.translatable("strato.status.imported"));
-            }, () -> showStatus(Component.translatable("strato.status.import_failed")));
+            } catch (IslandGenerationFile.InvalidFileException e) {
+                SystemToast.add(minecraft.getToasts(), SystemToast.SystemToastId.PACK_LOAD_FAILURE,
+                        Component.translatable("strato.status.import_failed"), Component.literal(e.getMessage()));
+            }
         }
 
         private void exportSettings() {
-            minecraft.keyboardHandler.setClipboard(settings.toJson());
-            showStatus(Component.translatable("strato.status.exported"));
+            Path suggested = SettingsFiles.exportDirectory().resolve(IslandGenerationFile.FILE_NAME);
+            String chosen = TinyFileDialogs.tinyfd_saveFileDialog(Component.translatable("strato.button.export").getString(),
+                    suggested.toString(), null, null);
+            if (chosen == null) {
+                return;
+            }
+            new IslandGenerationFile(settings, exportedSeed()).write(Path.of(chosen));
+            showStatus(Component.translatable("strato.status.exported", chosen));
         }
 
-        /** Writes the settings as new_world.json and opens its folder, ready to copy into a server's config folder. */
+        private void openSettingsFolder() {
+            Path folder = SettingsFiles.configDirectory();
+            try {
+                Files.createDirectories(folder);
+            } catch (IOException e) {
+                showStatus(Component.translatable("strato.status.folder_failed", folder.toString()));
+                return;
+            }
+            Util.getPlatform().openFile(folder.toFile());
+        }
+
+        /** Writes island_generation.json into the export folder and opens it, ready to copy into a server's config. */
         private void exportServerFile() {
-            Path file = SettingsFiles.exportForServer(settings);
+            Path file = SettingsFiles.exportForServer(settings, exportedSeed());
             Util.getPlatform().openFile(file.getParent().toFile());
-            showStatus(Component.translatable("strato.status.server_file", SettingsFiles.SERVER_EXPORT_PATH));
+            showStatus(Component.translatable(seedChosen ? "strato.status.server_file_seed" : "strato.status.server_file",
+                    file.toString(), seed));
+        }
+
+        /** The seed typed on the creation screen goes into exported files; a random one does not. */
+        private OptionalLong exportedSeed() {
+            return seedChosen ? OptionalLong.of(seed) : OptionalLong.empty();
         }
 
         private void savePreset() {
@@ -503,9 +542,10 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                 y += rowHeight;
             }
             int bottom = area.bottom() - 4;
-            int half = (columnWidth - 2) / 2;
-            importButton.setRectangle(half, 20, left, bottom - 20);
-            exportButton.setRectangle(half, 20, left + half + 2, bottom - 20);
+            int third = (columnWidth - 4) / 3;
+            importButton.setRectangle(third, 20, left, bottom - 20);
+            exportButton.setRectangle(third, 20, left + third + 2, bottom - 20);
+            folderButton.setRectangle(columnWidth - 2 * third - 4, 20, left + 2 * third + 4, bottom - 20);
             serverFileButton.setRectangle(columnWidth, 20, left, bottom - 42);
             int infoLeft = left + columnWidth + 8;
             int infoWidth = area.right() - infoLeft - 6;

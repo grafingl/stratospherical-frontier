@@ -4,14 +4,17 @@ import com.Apothic0n.StratosphericalExpansion.StratosphericalExpansion;
 import com.Apothic0n.StratosphericalExpansion.frontier.ore.OreScaling;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierPresets;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
 import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierWorlds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -80,7 +83,8 @@ public final class WorldReport {
         FrontierSettings settings = ActiveSettings.get();
         IslandTerrain terrain = FrontierWorlds.terrainOf(level.getChunkSource().randomState());
         report.append("seed ").append(level.getSeed()).append(", island generation ").append(settings.isFrontier())
-                .append(", settings hash ").append(Integer.toHexString(settings.hashCode())).append('\n');
+                .append(", settings hash ").append(Integer.toHexString(settings.hashCode()))
+                .append(", preset ").append(FrontierPresets.matching(settings).map(FrontierPresets.Preset::id).orElse("custom")).append('\n');
         biomes(level, terrain, report, failures);
         if (terrain == null) {
             if (settings.isFrontier()) {
@@ -221,18 +225,25 @@ public final class WorldReport {
     private static void biomes(ServerLevel level, IslandTerrain terrain, StringBuilder report, List<String> failures) {
         Map<String, Integer> byMod = new TreeMap<>();
         Map<String, Integer> byBiome = new TreeMap<>();
+        Map<String, Integer> underground = new TreeMap<>();
         for (int x = -BIOME_SURVEY_RADIUS; x <= BIOME_SURVEY_RADIUS; x += BIOME_SURVEY_STEP) {
             for (int z = -BIOME_SURVEY_RADIUS; z <= BIOME_SURVEY_RADIUS; z += BIOME_SURVEY_STEP) {
                 int y = terrain != null ? (int) terrain.column(x, z).top : 96;
-                String id = level.getChunkSource().getGenerator().getBiomeSource()
-                        .getNoiseBiome(x >> 2, y >> 2, z >> 2, level.getChunkSource().randomState().sampler())
-                        .unwrapKey().map(key -> key.location().toString()).orElse("unknown");
+                Holder<Biome> biome = level.getChunkSource().getGenerator().getBiomeSource()
+                        .getNoiseBiome(x >> 2, y >> 2, z >> 2, level.getChunkSource().randomState().sampler());
+                String id = biome.unwrapKey().map(key -> key.location().toString()).orElse("unknown");
+                if (biome.is(Tags.Biomes.IS_UNDERGROUND)) {
+                    underground.merge(id, 1, Integer::sum);
+                }
                 byMod.merge(id.substring(0, id.indexOf(':')), 1, Integer::sum);
                 byBiome.merge(id, 1, Integer::sum);
             }
         }
         report.append("surface biomes by mod: ").append(byMod).append('\n');
         report.append("surface biomes: ").append(byBiome).append('\n');
+        if (!underground.isEmpty()) {
+            failures.add("cave biomes on the surface: " + underground);
+        }
         for (String mod : List.of("biomesoplenty", "terralith", "regions_unexplored")) {
             if (ModList.get().isLoaded(mod) && !byMod.containsKey(mod)) {
                 failures.add("no biomes of " + mod + " on the surface");
