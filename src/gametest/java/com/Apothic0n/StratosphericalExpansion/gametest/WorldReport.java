@@ -12,7 +12,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -114,11 +113,12 @@ public final class WorldReport {
                 }
             }
             double oresPerThousand = stats.rock == 0 ? 0 : stats.ores * 1000.0 / stats.rock;
-            oreByRing.put(distance, new double[]{oresPerThousand, stats.rock});
-            report.append(String.format("distance %5d: land %4.1f%%, top mean %5.1f sd %4.1f, rock %7d, ore blocks per 1000 rock %5.2f (multiplier %.2f), preview top error median %.1f p90 %.1f%n",
-                    distance, 100.0 * stats.landColumns / stats.columns, stats.meanTop(), stats.sdTop(), stats.rock, oresPerThousand,
+            double coalIronPerThousand = stats.bandRock == 0 ? 0 : stats.bandOres * 1000.0 / stats.bandRock;
+            oreByRing.put(distance, new double[]{coalIronPerThousand, stats.bandRock});
+            report.append(String.format("distance %5d: land %4.1f%%, top mean %5.1f sd %4.1f, stone %7d, ore blocks per 1000 stone %5.2f, coal and iron per 1000 stone at y 40..200 %5.2f (multiplier %.2f), preview surface error median %.1f p90 %.1f%n",
+                    distance, 100.0 * stats.landColumns / stats.columns, stats.meanTop(), stats.sdTop(), stats.rock, oresPerThousand, coalIronPerThousand,
                     OreScaling.distanceMultiplier(settings, distance), stats.previewError(0.5), stats.previewError(0.9)));
-            if (stats.previewError(0.5) > 6) {
+            if (stats.previewError(0.5) > 3) {
                 failures.add("preview terrain differs from the chunks at " + distance);
             }
         }
@@ -137,7 +137,8 @@ public final class WorldReport {
         double[] near = oreByRing.get(0);
         double farBest = oreByRing.entrySet().stream().filter(e -> e.getKey() >= 3000 && e.getValue()[1] > 20000)
                 .mapToDouble(e -> e.getValue()[0]).max().orElse(Double.NaN);
-        if (settings.enabled(FrontierParams.ORE_DISTANCE) && near[1] > 20000 && !Double.isNaN(farBest) && farBest <= near[0]) {
+        if (settings.enabled(FrontierParams.ORE_DISTANCE) && settings.get(FrontierParams.ORE_MAX) > settings.get(FrontierParams.ORE_START)
+                && near[1] > 20000 && !Double.isNaN(farBest) && farBest <= near[0]) {
             failures.add("ores do not get richer with distance");
         }
 
@@ -225,26 +226,34 @@ public final class WorldReport {
     }
 
     /**
-     * Hash of what the generator itself decides: where there is ground and where bedrock is. Decorations that spill
-     * over chunk borders land in an order that depends on thread timing, in vanilla too, so they are left out.
+     * Hash of what the terrain generator itself decides, read from the generator's noise columns. Decorations that
+     * spill over chunk borders land in an order that depends on thread timing, in vanilla too, so they are left out.
      */
     private static long terrainHash(ServerLevel level, ChunkAccess chunk) {
         long hash = 7;
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int x = 0; x < 16; x++) {
-            for (int z = 0; z < 16; z++) {
-                int wx = chunk.getPos().getMinBlockX() + x, wz = chunk.getPos().getMinBlockZ() + z;
+        var generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        for (int x = 0; x < 16; x += 4) {
+            for (int z = 0; z < 16; z += 4) {
+                var column = generator.getBaseColumn(chunk.getPos().getMinBlockX() + x, chunk.getPos().getMinBlockZ() + z, level, randomState);
                 for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
-                    BlockState state = chunk.getBlockState(pos.set(wx, y, wz));
-                    if (state.is(Blocks.BEDROCK)) {
-                        hash = hash * 31 + y * 7L + 3;
-                    } else if (state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(Tags.Blocks.ORES)) {
+                    if (!column.getBlock(y).isAir()) {
                         hash = hash * 31 + y;
                     }
                 }
             }
         }
         return hash;
+    }
+
+    /** The highest solid height of a column by the terrain density, as the side view of the preview draws it. */
+    private static double previewSurface(IslandTerrain terrain, IslandTerrain.Column column) {
+        for (int y = (int) Math.ceil(column.top + column.detailAmount + 2); y > column.bottom - 4; y--) {
+            if (terrain.density(column, y) > 0) {
+                return y;
+            }
+        }
+        return column.top;
     }
 
     private static void measure(ServerLevel level, ChunkAccess chunk, IslandTerrain terrain, Stats stats) {
@@ -258,11 +267,17 @@ public final class WorldReport {
                 for (int y = level.getMinBuildHeight(); y <= top; y++) {
                     BlockState state = chunk.getBlockState(pos.set(wx, y, wz));
                     if (state.isAir()) continue;
-                    if (state.is(Tags.Blocks.ORES)) {
-                        stats.ores++;
+                    boolean ore = state.is(Tags.Blocks.ORES);
+                    if (ore || state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE)) {
                         stats.rock++;
-                    } else if (state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE) || state.is(Tags.Blocks.STONES)) {
-                        stats.rock++;
+                        if (ore) stats.ores++;
+                        // Coal and iron reach every island height from 40 to 200, so they show the distance effect alone.
+                        if (y >= 40 && y <= 200) {
+                            stats.bandRock++;
+                            if (state.is(Blocks.COAL_ORE) || state.is(Blocks.IRON_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE) || state.is(Blocks.DEEPSLATE_IRON_ORE)) {
+                                stats.bandOres++;
+                            }
+                        }
                     }
                     land = true;
                 }
@@ -272,7 +287,7 @@ public final class WorldReport {
                     if (column.isLand() && column.interior > 0.9) {
                         int surface = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
                         stats.tops.add((double) surface);
-                        stats.previewErrors.add(Math.abs(column.top - surface));
+                        stats.previewErrors.add(Math.abs(previewSurface(terrain, column) - surface));
                     }
                 }
             }
@@ -281,7 +296,7 @@ public final class WorldReport {
 
     private static final class Stats {
         int columns, landColumns;
-        long rock, ores;
+        long rock, ores, bandRock, bandOres;
         final List<Double> tops = new ArrayList<>();
         final List<Double> previewErrors = new ArrayList<>();
 

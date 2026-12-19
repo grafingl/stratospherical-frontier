@@ -112,8 +112,11 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
 
         LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(6));
         int buttonWidth = Mth.clamp((width - 40) / 4, 70, 150);
+        int advancedWidth = Math.max(buttonWidth, font.width(Component.translatable("strato.button.advanced").getString() + ": " + Component.translatable("options.off").getString()) + 12);
+        int otherWidth = Math.min(buttonWidth, (width - 24 - advancedWidth) / 3);
+        buttonWidth = otherWidth;
         footer.addChild(CycleButton.onOffBuilder(advanced)
-                .create(0, 0, buttonWidth, 20, Component.translatable("strato.button.advanced"), (button, value) -> {
+                .create(0, 0, advancedWidth, 20, Component.translatable("strato.button.advanced"), (button, value) -> {
                     advanced = value;
                     paramTabs.forEach(ParamTab::rebuild);
                 }));
@@ -272,8 +275,9 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             return;
         }
         int x = area.left(), y = area.top() + 4, w = area.width() - 8;
-        graphics.drawString(font, label(param).copy().withStyle(ChatFormatting.BOLD), x, y, 0xFFFFFFFF);
-        y += 12;
+        MultiLineLabel title = MultiLineLabel.create(font, label(param).copy().withStyle(ChatFormatting.BOLD), w);
+        title.renderLeftAligned(graphics, x, y, font.lineHeight, 0xFFFFFFFF);
+        y += title.getLineCount() * font.lineHeight + 3;
         ResourceLocation picture = Illustrations.forParam(param, settings.get(param));
         if (picture != null) {
             int ph = w * Illustrations.HEIGHT / Illustrations.WIDTH;
@@ -356,7 +360,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
 
         @Override
         public void doLayout(ScreenRectangle area) {
-            int panelWidth = area.width() - LIST_MIN_WIDTH >= PANEL_MIN_WIDTH ? Math.min(area.width() * 2 / 5, 300) : 0;
+            int panelWidth = area.width() - LIST_MIN_WIDTH >= PANEL_MIN_WIDTH ? Mth.clamp(area.width() * 9 / 25, PANEL_MIN_WIDTH, 300) : 0;
             int listWidth = area.width() - panelWidth;
             list.updateSizeAndPosition(listWidth, area.height(), area.top());
             list.setX(area.left());
@@ -565,8 +569,10 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             }).build();
             presetButton = CycleButton.<FrontierPresets.Preset>builder(preset -> Component.translatable(preset.translationKey()))
                     .withValues(FrontierPresets.BUILT_IN)
+                    .displayOnlyValue()
                     .withInitialValue(FrontierPresets.byId(presetName).orElse(FrontierPresets.BALANCED))
                     .create(0, 0, 100, 20, Component.translatable("strato.preview.preset"), (b, preset) -> applySettings(preset.settings(), preset.id()));
+            presetButton.setTooltip(Tooltip.create(Component.translatable("strato.preview.preset.desc")));
             widgets.addAll(modeButtons);
             widgets.addAll(List.of(distanceSlider, autoButton, refreshButton, presetButton, panel));
             updateModeButtons();

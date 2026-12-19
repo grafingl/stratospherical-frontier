@@ -29,6 +29,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
     private static final int FIELD_WIDTH = 40;
     private static final int RESET_WIDTH = 16;
     private static final int GAP = 3;
+    private static final int MIN_SLIDER_WIDTH = 64;
     private static final int VALID_COLOR = 0xE0E0E0;
     private static final int INVALID_COLOR = 0xFF5555;
 
@@ -132,7 +133,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
         ParamRow(FrontierParam param) {
             this.param = param;
             this.label = host.label(param);
-            this.reset = Button.builder(Component.literal("\u21BA"), button -> {
+            this.reset = Button.builder(Component.literal("\u00AB"), button -> {
                         host.setValue(param, host.resetValue(param));
                         sync();
                     })
@@ -223,8 +224,9 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
         @Override
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float partialTick) {
             int controls = width - RESET_WIDTH - FIELD_WIDTH - 2 * GAP;
-            int labelWidth = Math.max(40, (int) (controls * 0.45));
-            int sliderWidth = controls - labelWidth - GAP;
+            int sliderWidth = Math.max(MIN_SLIDER_WIDTH, controls - minecraft.font.width(label) - 2 * GAP - 4);
+            sliderWidth = Math.min(sliderWidth, (int) (controls * 0.6));
+            int labelWidth = controls - sliderWidth - GAP;
             renderLabel(graphics, left, top, labelWidth, height, mouseX, mouseY);
             layout(slider, left + labelWidth + GAP, top, sliderWidth);
             layout(field, left + labelWidth + GAP + sliderWidth + GAP, top, FIELD_WIDTH);
@@ -309,7 +311,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
         @Override
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float partialTick) {
             int controls = width - RESET_WIDTH - GAP;
-            int labelWidth = Math.max(40, (int) ((controls - FIELD_WIDTH - GAP) * 0.45));
+            int labelWidth = Math.max(40, Math.min(minecraft.font.width(label) + 6, (int) (controls * 0.55)));
             renderLabel(graphics, left, top, labelWidth, height, mouseX, mouseY);
             layout(toggle, left + labelWidth + GAP, top, controls - labelWidth - GAP);
             layout(reset, left + width - RESET_WIDTH, top, RESET_WIDTH);

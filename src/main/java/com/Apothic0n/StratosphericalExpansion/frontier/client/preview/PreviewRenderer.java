@@ -30,6 +30,9 @@ public final class PreviewRenderer {
     private static final int SNOW = 0xFFF0F6F8;
     /** Height where most biomes switch from deepslate to stone. */
     private static final int STONE_LINE = 32;
+    private static final int LAND_SEARCH = 2000;
+    private static final int CROP_MARGIN = 8;
+    private static final int MIN_CROP_ROWS = 64;
 
     /** Ores drawn in the cut, with roughly how many ore blocks per stone block a vanilla world has. */
     private static final OreLook[] ORES = {
@@ -45,12 +48,13 @@ public final class PreviewRenderer {
     /** The map seen from above: island tops coloured by biome and lit from the north-west. */
     public static PreviewImage top(PreviewWorld world, PreviewRequest request, BooleanSupplier cancelled) {
         IslandTerrain terrain = world.terrain();
-        int size = request.size();
-        int[] pixels = new int[size * size];
-        double[] tops = new double[size * size];
-        boolean[] land = new boolean[size * size];
+        int size = request.width();
+        int rows = request.height();
+        int[] pixels = new int[size * rows];
+        double[] tops = new double[size * rows];
+        boolean[] land = new boolean[size * rows];
         IslandTerrain.Column column = new IslandTerrain.Column();
-        for (int j = 0; j < size; j++) {
+        for (int j = 0; j < rows; j++) {
             if (cancelled.getAsBoolean()) return null;
             for (int i = 0; i < size; i++) {
                 terrain.fill(column, request.worldX(i), request.worldZ(j));
@@ -62,7 +66,7 @@ public final class PreviewRenderer {
                 }
             }
         }
-        for (int j = 0; j < size; j++) {
+        for (int j = 0; j < rows; j++) {
             for (int i = 0; i < size; i++) {
                 int index = j * size + i;
                 if (!land[index]) {
@@ -75,13 +79,13 @@ public final class PreviewRenderer {
                 pixels[index] = shade(pixels[index], light * (0.85 + tops[index] / 900));
             }
         }
-        return new PreviewImage(size, size, pixels, request);
+        return new PreviewImage(size, rows, pixels, request, 0);
     }
 
     /** A vertical slice along the x axis through the view centre, from the bottom to the top of the world. */
     public static PreviewImage side(PreviewWorld world, PreviewRequest request, BooleanSupplier cancelled) {
         IslandTerrain terrain = world.terrain();
-        int width = request.size();
+        int width = request.width();
         int height = WORLD_HEIGHT / 2;
         int[] pixels = new int[width * height];
         IslandTerrain.Column column = new IslandTerrain.Column();
@@ -101,7 +105,7 @@ public final class PreviewRenderer {
                 depth++;
             }
         }
-        return new PreviewImage(width, height, pixels, request);
+        return new PreviewImage(width, height, pixels, request, WORLD_BOTTOM + WORLD_HEIGHT - 1);
     }
 
     /**
@@ -109,23 +113,60 @@ public final class PreviewRenderer {
      * so ore concentration and bedrock can be compared. The ores are an estimate from the ore settings.
      */
     public static PreviewImage section(PreviewWorld world, PreviewRequest request, BooleanSupplier cancelled) {
-        int window = request.size() / 2;
+        int window = request.width() / 2;
         int width = window * 2;
         int[] pixels = new int[width * WORLD_HEIGHT];
-        drawSection(world, 0, request.centerZ(), window, pixels, width, 0, cancelled);
-        drawSection(world, request.sectionDistance(), request.centerZ(), window, pixels, width, window, cancelled);
+        double[] spawn = nearestLand(world.terrain(), 0, 0);
+        double[] far = nearestLand(world.terrain(), request.sectionDistance(), 0);
+        drawSection(world, spawn[0], spawn[1], window, pixels, width, 0, cancelled);
+        drawSection(world, far[0], far[1], window, pixels, width, window, cancelled);
         if (cancelled.getAsBoolean()) return null;
-        for (int y = 0; y < WORLD_HEIGHT; y++) {
-            pixels[y * width + window] = 0xFFFFFFFF;
+        int first = WORLD_HEIGHT, last = 0;
+        for (int row = 0; row < WORLD_HEIGHT; row++) {
+            for (int i = 0; i < width; i++) {
+                if (pixels[row * width + i] != SKY) {
+                    first = Math.min(first, row);
+                    last = Math.max(last, row);
+                    break;
+                }
+            }
         }
-        return new PreviewImage(width, WORLD_HEIGHT, pixels, request);
+        if (first > last) {
+            first = WORLD_HEIGHT / 3;
+            last = WORLD_HEIGHT * 2 / 3;
+        }
+        int top = Math.max(0, first - CROP_MARGIN);
+        int bottom = Math.min(WORLD_HEIGHT - 1, Math.max(last + CROP_MARGIN, top + MIN_CROP_ROWS));
+        int rows = bottom - top + 1;
+        int[] cropped = new int[width * rows];
+        System.arraycopy(pixels, top * width, cropped, 0, width * rows);
+        for (int y = 0; y < rows; y++) {
+            cropped[y * width + window] = 0xFFFFFFFF;
+        }
+        return new PreviewImage(width, rows, cropped, request, WORLD_BOTTOM + WORLD_HEIGHT - 1 - top);
+    }
+
+    /** The middle of the nearest island interior around a point, so a cut never falls into a gap. */
+    private static double[] nearestLand(IslandTerrain terrain, double x, double z) {
+        for (int r = 0; r <= LAND_SEARCH; r += 16) {
+            int points = Math.max(1, r / 8);
+            for (int i = 0; i < points; i++) {
+                double angle = 2 * Math.PI * i / points;
+                double px = x + r * Math.cos(angle), pz = z + r * Math.sin(angle);
+                IslandTerrain.Column column = terrain.column(px, pz);
+                if (column.isLand() && column.interior > 0.7) {
+                    return new double[]{px, pz};
+                }
+            }
+        }
+        return new double[]{x, z};
     }
 
     private static void drawSection(PreviewWorld world, double centerX, double z, int window, int[] pixels, int width, int offset, BooleanSupplier cancelled) {
         IslandTerrain terrain = world.terrain();
         FrontierSettings settings = world.settings();
         BedrockPattern bedrock = world.bedrock();
-        double oreMultiplier = OreScaling.distanceMultiplier(settings, Math.abs(centerX));
+        double oreMultiplier = OreScaling.distanceMultiplier(settings, Math.hypot(centerX, z));
         int bedrockTop = (int) settings.get(FrontierParams.BEDROCK_MAX_Y);
         IslandTerrain.Column column = new IslandTerrain.Column();
         boolean[] solid = new boolean[WORLD_HEIGHT];
@@ -192,7 +233,7 @@ public final class PreviewRenderer {
     /** Height field for the 3D view: one cell per sample, with its top, bottom and surface colour. */
     public static PreviewImage heightField(PreviewWorld world, PreviewRequest request, BooleanSupplier cancelled) {
         IslandTerrain terrain = world.terrain();
-        int size = request.size();
+        int size = request.width();
         int[] colors = new int[size * size];
         float[] tops = new float[size * size];
         float[] bottoms = new float[size * size];
@@ -211,7 +252,7 @@ public final class PreviewRenderer {
                 }
             }
         }
-        return new PreviewImage(size, size, colors, request, tops, bottoms);
+        return new PreviewImage(size, size, colors, request, 0, tops, bottoms);
     }
 
     private static int surfaceColor(PreviewWorld world, IslandTerrain.Column column) {

@@ -39,6 +39,7 @@ public final class PreviewPanel extends AbstractWidget {
     private static final int MESH_SIZE = 72;
     private static final double MIN_ZOOM = 0.5;
     private static final double MAX_ZOOM = 256;
+    private static final int SECTION_LABEL_MIN_WIDTH = 220;
     private static final int[] SCALE_STEPS = {10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000};
 
     private final PreviewGenerator generator = new PreviewGenerator();
@@ -113,12 +114,15 @@ public final class PreviewPanel extends AbstractWidget {
         if (world == null || world.terrain() == null) {
             return;
         }
-        int size = switch (mode) {
-            case TOP, SIDE -> MAP_SIZE;
+        double aspect = Mth.clamp(width / (double) Math.max(1, height), 0.5, 3);
+        int pictureWidth = switch (mode) {
+            case TOP -> (int) Math.round(MAP_SIZE * Math.max(1, aspect));
+            case SIDE -> (int) Math.round(MAP_SIZE * Math.max(1.5, aspect));
             case SECTION -> SECTION_SIZE;
             case VIEW_3D -> MESH_SIZE;
         };
-        generator.request(world, new PreviewRequest(mode, centerX, centerZ, blocksPerPixel, size, sectionDistance));
+        int pictureHeight = mode == PreviewMode.TOP ? (int) Math.round(MAP_SIZE * Math.min(1, aspect)) : pictureWidth;
+        generator.request(world, new PreviewRequest(mode, centerX, centerZ, blocksPerPixel, pictureWidth, pictureHeight, sectionDistance));
     }
 
     public void close() {
@@ -186,13 +190,16 @@ public final class PreviewPanel extends AbstractWidget {
         }
         Font font = Minecraft.getInstance().font;
         int imageWidth = shown.width(), imageHeight = shown.height();
-        double fit = Math.min(width / (double) imageWidth, height / (double) imageHeight);
-        int drawWidth = (int) (imageWidth * fit), drawHeight = (int) (imageHeight * fit);
+        double fitX = width / (double) imageWidth, fitY = height / (double) imageHeight;
+        if (mode == PreviewMode.TOP) {
+            fitX = fitY = Math.min(fitX, fitY);
+        }
+        int drawWidth = (int) (imageWidth * fitX), drawHeight = (int) (imageHeight * fitY);
         int left = getX() + (width - drawWidth) / 2, top = getY() + (height - drawHeight) / 2;
         graphics.blit(TEXTURE_ID, left, top, drawWidth, drawHeight, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
 
         PreviewRequest request = shown.request();
-        double pixelBlocks = request.blocksPerPixel() / fit;
+        double pixelBlocks = request.blocksPerPixel() / fitX;
         boolean inside = mouseX >= left && mouseX < left + drawWidth && mouseY >= top && mouseY < top + drawHeight;
         if (mode == PreviewMode.TOP) {
             FrontierSettings settings = world.settings();
@@ -213,18 +220,17 @@ public final class PreviewPanel extends AbstractWidget {
             scaleBar(graphics, left + 4, top + drawHeight - 14, pixelBlocks);
             if (inside) {
                 long x = Math.round(request.centerX() + (mouseX - left - drawWidth / 2.0) * pixelBlocks);
-                long y = Math.round(PreviewRenderer.WORLD_BOTTOM + PreviewRenderer.WORLD_HEIGHT - (mouseY - top) / (double) drawHeight * PreviewRenderer.WORLD_HEIGHT);
+                long y = Math.round(shown.topY() - (mouseY - top) / fitY * 2);
                 coordinates(graphics, Component.translatable("strato.preview.coordinates.xy", x, y));
             }
         } else if (mode == PreviewMode.SECTION) {
-            graphics.drawString(font, Component.translatable("strato.preview.section.spawn"), left + 3, top + 3, 0xFF202020, false);
-            graphics.drawString(font, Component.translatable("strato.preview.section.far", request.sectionDistance()), left + drawWidth / 2 + 3, top + 3, 0xFF202020, false);
+            if (drawWidth >= SECTION_LABEL_MIN_WIDTH) {
+                graphics.drawString(font, Component.translatable("strato.preview.section.spawn"), left + 3, top + 3, 0xFF202020, false);
+                graphics.drawString(font, Component.translatable("strato.preview.section.far", request.sectionDistance()), left + drawWidth / 2 + 3, top + 3, 0xFF202020, false);
+            }
             if (inside) {
-                boolean far = mouseX >= left + drawWidth / 2;
-                double column = (mouseX - left - (far ? drawWidth / 2.0 : 0)) / fit;
-                long x = Math.round((far ? request.sectionDistance() : 0) - SECTION_SIZE / 4.0 + column);
-                long y = Math.round(PreviewRenderer.WORLD_BOTTOM + PreviewRenderer.WORLD_HEIGHT - (mouseY - top) / fit);
-                coordinates(graphics, Component.translatable("strato.preview.coordinates.xy", x, y));
+                long y = Math.round(shown.topY() - (mouseY - top) / fitY);
+                coordinates(graphics, Component.translatable("strato.preview.coordinates.y", y));
             }
         }
     }
@@ -269,7 +275,7 @@ public final class PreviewPanel extends AbstractWidget {
         float[] bottoms = field.bottoms();
         int size = field.width();
         float cellBlocks = (float) field.request().blocksPerPixel();
-        float scale = Math.min(width, height) / (float) size * 0.75f;
+        float scale = Math.min(width, height) / (float) size * 1.05f;
         float heightScale = 1 / cellBlocks;
 
         graphics.enableScissor(getX(), getY(), getRight(), getBottom());
@@ -312,8 +318,10 @@ public final class PreviewPanel extends AbstractWidget {
         RenderSystem.enableCull();
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         graphics.disableScissor();
-        Component hint = Component.translatable("strato.preview.3d.hint");
-        graphics.drawString(Minecraft.getInstance().font, hint, getX() + 4, getY() + 4, 0xFFCCCCCC);
+        if (width >= SECTION_LABEL_MIN_WIDTH) {
+            Component hint = Component.translatable("strato.preview.3d.hint");
+            graphics.drawString(Minecraft.getInstance().font, hint, getX() + 4, getBottom() - 24, 0xFFCCCCCC);
+        }
         coordinates(graphics, Component.translatable("strato.preview.coordinates.xz", Math.round(centerX), Math.round(centerZ),
                 Math.round(Math.sqrt(centerX * centerX + centerZ * centerZ))));
     }

@@ -10,7 +10,8 @@
     "ChunkGeneratorMixin",
     "DripstoneUtilsMixin",
     "NoiseBasedChunkGeneratorMixin",
-    "OreFeatureMixin"
+    "OreFeatureMixin",
+    "RandomSpreadStructurePlacementMixin"
   ],
   "client": [
   ],

@@ -171,14 +171,16 @@ public final class ScreenshotRun {
             command(mc, "gamemode spectator " + PLAYER);
             note("settings of the new world: " + ActiveSettings.get().toJson().replace('\n', ' '));
         }, 400);
-        view("20_spawn", 0, 0, -70, 40, -70, -45, 22, 500);
-        view("21_spawn_wide", 0, 0, -260, 140, -260, -45, 30, 700);
-        view("22_at_1500_blocks", 1500, 0, -150, 60, -150, -45, 25, 700);
-        view("23_at_4000_blocks", 4000, 0, -150, 60, -150, -45, 25, 700);
-        view("24_at_8000_blocks", 8000, 0, -150, 60, -150, -45, 25, 700);
-        cut("30_cut_spawn", 40, 40, false);
-        cut("31_cut_far_8000", 8000, 0, false);
-        cut("32_cut_low_island_bedrock", 0, 0, true);
+        view("20_spawn", 0, 0, -90, 45, -90, -45, 20, 500);
+        view("21_spawn_wide", 0, 0, -300, 120, -300, -45, 22, 700);
+        view("22_at_1500_blocks", 1500, 0, -220, 70, -220, -45, 15, 700);
+        view("23_at_4000_blocks", 4000, 0, -220, 70, -220, -45, 15, 700);
+        view("24_at_8000_blocks", 8000, 0, -220, 70, -220, -45, 15, 700);
+        view("25_heights_side", 2500, 0, -20, 10, -260, 0, 2, 700);
+        cut("30_cut_spawn", 40, 40, false, false);
+        cut("31_cut_far_8000", 8000, 0, false, false);
+        cut("32_cut_low_island_bedrock", 0, 0, true, false);
+        cut("33_low_island_xray", 0, 0, true, true);
     }
 
     /** Looks from an offset at the land nearest to a point. */
@@ -197,7 +199,7 @@ public final class ScreenshotRun {
      * Cuts away the front half of an island near a point (or of the nearest very low island) and looks at the cut, to
      * show stone, deepslate, ores and bedrock inside.
      */
-    private static void cut(String name, int x, int z, boolean lowIsland) {
+    private static void cut(String name, int x, int z, boolean lowIsland, boolean xray) {
         then(mc -> onServer(mc, level -> {
             IslandTerrain terrain = FrontierWorlds.terrainOf(level.getChunkSource().randomState());
             BlockPos land = lowIsland ? nearestLowIsland(terrain) : nearestLand(terrain, x, z);
@@ -216,6 +218,14 @@ public final class ScreenshotRun {
             if (cutAt == null) return;
             for (int y = cutBottom; y <= cutTop; y += 8) {
                 command(mc, String.format("fill %d %d %d %d %d %d air", cutAt.getX() - 30, y, cutAt.getZ() - 40, cutAt.getX() + 30, Math.min(cutTop, y + 7), cutAt.getZ() - 1));
+            }
+            if (xray) {
+                // Take the rock away behind the cut so bedrock and ores show as they sit inside the island.
+                for (String rock : new String[]{"deepslate", "stone", "tuff", "granite", "diorite", "andesite", "calcite", "dirt", "grass_block", "gravel"}) {
+                    for (int y = cutBottom; y <= cutTop; y += 8) {
+                        command(mc, String.format("fill %d %d %d %d %d %d air replace minecraft:%s", cutAt.getX() - 30, y, cutAt.getZ(), cutAt.getX() + 30, Math.min(cutTop, y + 7), cutAt.getZ() + 14, rock));
+                    }
+                }
             }
         }, 100);
         shot(name);
