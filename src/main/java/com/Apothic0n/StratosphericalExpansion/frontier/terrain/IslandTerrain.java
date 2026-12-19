@@ -177,7 +177,7 @@ public final class IslandTerrain {
         height = Mth.lerp(0.7 * startWeight, height, meanHeight);
         c.baseHeight = height;
 
-        double thick = thickness * (0.8 + 0.3 * noises.sample2d(Key.THICKNESS, x / 420, z / 420));
+        double thick = thickness * Mth.clamp(0.9 + 0.25 * noises.sample2d(Key.THICKNESS, x / 420, z / 420), 0.55, 1.3);
         if (isletWins) {
             thick *= 0.35;
         }
@@ -189,8 +189,8 @@ public final class IslandTerrain {
         double edgeProfile = Math.pow(interior, 0.25 + 1.5 * (1 - steepness));
         c.top = height + (rise + mountain + hills) * edgeProfile;
 
-        double hang = noises.sample2d(Key.UNDERSIDE, x / 60, z / 60);
-        c.bottom = height - thick * Math.pow(interior, 0.5 + 2.5 * underside) - Math.abs(hang) * thick * 0.22 * interior;
+        double hang = Math.min(2, Math.abs(noises.sample2d(Key.UNDERSIDE, x / 60, z / 60)));
+        c.bottom = height - thick * Math.pow(interior, 0.5 + 2.5 * underside) - hang * thick * 0.2 * underside * interior;
 
         double detail = (3 + 14 * erosion) * (1 - 0.5 * smoothing) * (0.6 + 0.8 * steepness);
         c.detailAmount = detail * Mth.clamp(interior * 2.5, 0, 1) * calm;

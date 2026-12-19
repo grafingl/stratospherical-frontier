@@ -71,11 +71,11 @@ public class IslandTerrainTest {
         for (int i = 0; i < 2000; i++) {
             double x = i * 37.3 - 30000, z = i * 11.7 + 900;
             IslandTerrain.Column column = terrain.column(x, z);
-            IslandTerrain.Column side = terrain.column(x + 1, z);
+            IslandTerrain.Column side = terrain.column(x + 0.01, z + 0.01);
             for (int y = -60; y < 250; y += 7) {
                 double here = terrain.density(column, y);
-                assertTrue(Math.abs(terrain.density(column, y + 1) - here) < 0.6);
-                assertTrue(Math.abs(terrain.density(side, y) - here) < 0.6);
+                assertTrue(Math.abs(terrain.density(column, y + 0.01) - here) < 0.01);
+                assertTrue(Math.abs(terrain.density(side, y) - here) < 0.05);
             }
         }
     }
