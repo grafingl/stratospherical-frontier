@@ -40,3 +40,6 @@ repo/
 !**/src/**/repo/
 run-screenshots/
 /mcmodsrepo/
+run-worldtest/
+run-gametest/
+logs/

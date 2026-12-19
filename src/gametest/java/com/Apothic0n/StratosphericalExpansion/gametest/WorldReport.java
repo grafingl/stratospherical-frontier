@@ -1,0 +1,252 @@
+package com.Apothic0n.StratosphericalExpansion.gametest;
+
+import com.Apothic0n.StratosphericalExpansion.StratosphericalExpansion;
+import com.Apothic0n.StratosphericalExpansion.frontier.ore.OreScaling;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
+import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierWorlds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * Generates real chunks of a fresh world at several distances from spawn, measures them and writes a report:
+ * island cover and heights, ore concentration, bedrock placement, how closely the preview terrain matches the real
+ * chunks, chunk generation time and a hash of the blocks to compare runs. Runs only with -Dstrato.worldTest=true
+ * on a dedicated server, then stops it.
+ */
+@EventBusSubscriber(modid = StratosphericalExpansion.MODID)
+public final class WorldReport {
+    private static final boolean ENABLED = Boolean.getBoolean("strato.worldTest");
+    private static final int[] DISTANCES = {0, 1200, 3000, 6000, 10000};
+    private static final int WINDOW_CHUNKS = 6;
+
+    private WorldReport() {}
+
+    @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        if (!ENABLED) {
+            return;
+        }
+        MinecraftServer server = event.getServer();
+        List<String> failures = new ArrayList<>();
+        StringBuilder report = new StringBuilder();
+        try {
+            run(server, report, failures);
+        } catch (RuntimeException e) {
+            failures.add("crash: " + e);
+            report.append("CRASH ").append(e).append('\n');
+            for (StackTraceElement element : e.getStackTrace()) {
+                report.append("  at ").append(element).append('\n');
+            }
+        }
+        report.append(failures.isEmpty() ? "RESULT: PASS\n" : "RESULT: FAIL " + failures + "\n");
+        Path out = server.getServerDirectory().resolve("worldtest-report.txt");
+        try {
+            Files.writeString(out, report.toString(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        server.halt(false);
+    }
+
+    private static void run(MinecraftServer server, StringBuilder report, List<String> failures) {
+        ServerLevel level = server.overworld();
+        FrontierSettings settings = ActiveSettings.get();
+        IslandTerrain terrain = FrontierWorlds.terrainOf(level.getChunkSource().randomState());
+        report.append("seed ").append(level.getSeed()).append(", island generation ").append(settings.isFrontier()).append('\n');
+        if (terrain == null) {
+            failures.add("the overworld does not use the island terrain");
+            return;
+        }
+
+        BlockPos spawn = level.getSharedSpawnPos();
+        BlockState below = level.getBlockState(spawn.below());
+        report.append("spawn ").append(spawn.toShortString()).append(" standing on ").append(BuiltInRegistries.BLOCK.getKey(below.getBlock())).append('\n');
+        if (!below.isFaceSturdy(level, spawn.below(), Direction.UP) && !below.is(Tags.Blocks.STONES) && below.getFluidState().isEmpty() && below.isAir()) {
+            failures.add("spawn is not on solid ground");
+        }
+        if (!level.getBlockState(spawn).isAir() && level.getBlockState(spawn).isCollisionShapeFullBlock(level, spawn)) {
+            failures.add("spawn is inside a block");
+        }
+        IslandTerrain.Column spawnColumn = terrain.column(spawn.getX(), spawn.getZ());
+        report.append(String.format("spawn island interior %.2f, thickness %.0f%n", spawnColumn.interior, spawnColumn.top - spawnColumn.bottom));
+
+        long hash = 1;
+        long started = System.nanoTime();
+        int chunks = 0;
+        Map<Integer, double[]> oreByRing = new TreeMap<>();
+        for (int distance : DISTANCES) {
+            Stats stats = new Stats();
+            int cx = (int) (distance / Math.sqrt(2)) >> 4;
+            int cz = cx;
+            for (int i = 0; i < WINDOW_CHUNKS; i++) {
+                for (int j = 0; j < WINDOW_CHUNKS; j++) {
+                    ChunkAccess chunk = level.getChunk(cx + i, cz + j);
+                    chunks++;
+                    hash = hash * 31 + measure(level, chunk, terrain, stats);
+                }
+            }
+            double oresPerThousand = stats.rock == 0 ? 0 : stats.ores * 1000.0 / stats.rock;
+            oreByRing.put(distance, new double[]{oresPerThousand, stats.rock});
+            report.append(String.format("distance %5d: land %4.1f%%, top mean %5.1f sd %4.1f, rock %7d, ore blocks per 1000 rock %5.2f (multiplier %.2f), preview top error median %.1f p90 %.1f%n",
+                    distance, 100.0 * stats.landColumns / stats.columns, stats.meanTop(), stats.sdTop(), stats.rock, oresPerThousand,
+                    OreScaling.distanceMultiplier(settings, distance), stats.previewError(0.5), stats.previewError(0.9)));
+            if (stats.previewError(0.5) > 6) {
+                failures.add("preview terrain differs from the chunks at " + distance);
+            }
+        }
+        double elapsed = (System.nanoTime() - started) / 1.0e6;
+        report.append(String.format("generated %d chunks in %.0f ms (%.1f ms per chunk)%n", chunks, elapsed, elapsed / chunks));
+        report.append("block hash ").append(Long.toHexString(hash)).append('\n');
+
+        double[] near = oreByRing.get(0);
+        double[] far = oreByRing.get(DISTANCES[DISTANCES.length - 1]);
+        if (settings.enabled(FrontierParams.ORE_DISTANCE) && near[1] > 2000 && far[1] > 2000 && far[0] <= near[0]) {
+            failures.add("ores do not get richer with distance");
+        }
+
+        bedrock(level, terrain, settings, report, failures);
+    }
+
+    /** Finds a very low island, generates it and checks every bedrock block in it. */
+    private static void bedrock(ServerLevel level, IslandTerrain terrain, FrontierSettings settings, StringBuilder report, List<String> failures) {
+        int maxTop = (int) settings.get(FrontierParams.BEDROCK_MAX_Y);
+        BlockPos low = null;
+        search:
+        for (int r = 0; r < 20000; r += 48) {
+            for (int a = 0; a < 32; a++) {
+                double angle = 2 * Math.PI * a / 32;
+                int x = (int) (r * Math.cos(angle));
+                int z = (int) (r * Math.sin(angle));
+                IslandTerrain.Column column = terrain.column(x, z);
+                if (column.isLand() && column.interior > 0.8 && column.top < maxTop - 6 && column.top - column.bottom > 24) {
+                    low = new BlockPos(x, 0, z);
+                    break search;
+                }
+            }
+        }
+        if (low == null) {
+            report.append("bedrock: no very low island within 20000 blocks\n");
+            return;
+        }
+        int bedrock = 0, deepslate = 0, exposed = 0, touching = 0, aboveLimit = 0;
+        int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        int cx = low.getX() >> 4, cz = low.getZ() >> 4;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                ChunkAccess chunk = level.getChunk(cx + i, cz + j);
+                for (int x = 0; x < 16; x++) {
+                    for (int z = 0; z < 16; z++) {
+                        int wx = chunk.getPos().getMinBlockX() + x, wz = chunk.getPos().getMinBlockZ() + z;
+                        int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+                        for (int y = level.getMinBuildHeight(); y <= top; y++) {
+                            BlockState state = chunk.getBlockState(pos.set(wx, y, wz));
+                            if (state.is(Blocks.DEEPSLATE)) {
+                                deepslate++;
+                            } else if (state.is(Blocks.BEDROCK)) {
+                                bedrock++;
+                                minY = Math.min(minY, y);
+                                maxY = Math.max(maxY, y);
+                                if (top > maxTop + 8) aboveLimit++;
+                                for (Direction d : Direction.values()) {
+                                    BlockState next = level.getBlockState(pos.set(wx + d.getStepX(), y + d.getStepY(), wz + d.getStepZ()));
+                                    if (next.isAir()) exposed++;
+                                    if (next.is(Blocks.BEDROCK)) touching++;
+                                }
+                                pos.set(wx, y, wz);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        report.append(String.format("bedrock: low island at %s, %d bedrock, %d deepslate (one per %.1f), y %d..%d, %d faces open to air (caves), %d touching faces, %d in columns above the height limit%n",
+                low.toShortString(), bedrock, deepslate, bedrock == 0 ? 0 : (deepslate + bedrock) / (double) bedrock, minY, maxY, exposed, touching, aboveLimit));
+        if (settings.enabled(FrontierParams.BEDROCK_ENABLED) && bedrock == 0) {
+            failures.add("no bedrock in a very low island");
+        }
+        if (settings.get(FrontierParams.BEDROCK_CLUSTER) <= 1 && touching > 0) {
+            failures.add("bedrock blocks touch each other");
+        }
+    }
+
+    private static long measure(ServerLevel level, ChunkAccess chunk, IslandTerrain terrain, Stats stats) {
+        long hash = 7;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int wx = chunk.getPos().getMinBlockX() + x, wz = chunk.getPos().getMinBlockZ() + z;
+                stats.columns++;
+                int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+                boolean land = false;
+                for (int y = level.getMinBuildHeight(); y <= top; y++) {
+                    BlockState state = chunk.getBlockState(pos.set(wx, y, wz));
+                    if (state.isAir()) continue;
+                    hash = hash * 31 + BuiltInRegistries.BLOCK.getId(state.getBlock()) + y;
+                    if (state.is(Tags.Blocks.ORES)) {
+                        stats.ores++;
+                        stats.rock++;
+                    } else if (state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE) || state.is(Tags.Blocks.STONES)) {
+                        stats.rock++;
+                    }
+                    land = true;
+                }
+                if (land) {
+                    stats.landColumns++;
+                    IslandTerrain.Column column = terrain.column(wx, wz);
+                    if (column.isLand() && column.interior > 0.9) {
+                        int surface = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+                        stats.tops.add((double) surface);
+                        stats.previewErrors.add(Math.abs(column.top - surface));
+                    }
+                }
+            }
+        }
+        return hash;
+    }
+
+    private static final class Stats {
+        int columns, landColumns;
+        long rock, ores;
+        final List<Double> tops = new ArrayList<>();
+        final List<Double> previewErrors = new ArrayList<>();
+
+        double meanTop() {
+            return tops.stream().mapToDouble(Double::doubleValue).average().orElse(Double.NaN);
+        }
+
+        double sdTop() {
+            double mean = meanTop();
+            return Math.sqrt(tops.stream().mapToDouble(t -> (t - mean) * (t - mean)).average().orElse(Double.NaN));
+        }
+
+        double previewError(double quantile) {
+            double[] sorted = previewErrors.stream().mapToDouble(Double::doubleValue).sorted().toArray();
+            return sorted.length == 0 ? Double.NaN : sorted[(int) Math.min(sorted.length - 1, sorted.length * quantile)];
+        }
+    }
+}

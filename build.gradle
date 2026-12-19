@@ -55,6 +55,13 @@ neoForge {
             systemProperty 'strato.screenshotRun', 'true'
             programArguments.addAll '--width', '1280', '--height', '720', '--username', 'grafingl'
         }
+        worldTest {
+            server()
+            sourceSet = sourceSets.gametest
+            gameDirectory = project.file('run-worldtest')
+            systemProperty 'strato.worldTest', 'true'
+            programArgument '--nogui'
+        }
         gameTestServer {
             type = "gameTestServer"
             sourceSet = sourceSets.gametest

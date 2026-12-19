@@ -6,7 +6,11 @@
     "defaultRequire": 1
   },
   "mixins": [
-    "DripstoneUtilsMixin"
+    "CaveWorldCarverMixin",
+    "ChunkGeneratorMixin",
+    "DripstoneUtilsMixin",
+    "NoiseBasedChunkGeneratorMixin",
+    "OreFeatureMixin"
   ],
   "client": [
   ],

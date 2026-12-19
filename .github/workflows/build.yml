@@ -33,6 +33,47 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
+  worldtest:
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Generate and measure fresh worlds
+        timeout-minutes: 40
+        run: |
+          mkdir -p out
+          run_world() {
+            rm -rf run-worldtest && mkdir -p run-worldtest/config/strato_frontier
+            echo "eula=true" > run-worldtest/eula.txt
+            printf 'level-seed=%s\nonline-mode=false\nspawn-protection=0\n' "$1" > run-worldtest/server.properties
+            STRATO_TEST_PRESET="$2" ./gradlew runWorldTest --stacktrace > "out/worldtest-$3.log" 2>&1 || true
+            cp run-worldtest/worldtest-report.txt "out/report-$3.txt" || echo "no report" > "out/report-$3.txt"
+            cp run-worldtest/logs/latest.log "out/latest-$3.log" 2>/dev/null || true
+          }
+          run_world 12345 balanced balanced-12345
+          run_world 12345 balanced balanced-12345-again
+          run_world 42 balanced balanced-42
+          run_world 1 balanced balanced-1
+          run_world 42 original original-42
+          run_world 42 extreme extreme-42
+          cat out/report-*.txt
+
+      - name: Publish the reports to the ci-output branch
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/publish-ci-output.sh worldtest out
+
   deps:
     if: github.event_name == 'workflow_dispatch' && inputs.export_deps
     runs-on: ubuntu-latest

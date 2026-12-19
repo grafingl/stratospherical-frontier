@@ -1,0 +1,162 @@
+package com.Apothic0n.StratosphericalExpansion.frontier.settings;
+
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParam.Category;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParam.Kind;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParam.Unit;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Every parameter of the island generator. Default values describe the balanced world.
+ */
+public final class FrontierParams {
+    private static final Map<String, FrontierParam> BY_ID = new LinkedHashMap<>();
+
+    public static final FrontierParam MODE = toggle("mode", Category.ISLANDS, 1, false, "preset");
+
+    // Island sizes
+    public static final FrontierParam SPAWN_SIZE = slider("islands.spawn_size", Category.ISLANDS, Unit.BLOCKS, 200, 3000, 50, 1400, false, "island_size");
+    public static final FrontierParam MIN_SIZE = slider("islands.min_size", Category.ISLANDS, Unit.BLOCKS, 24, 600, 8, 48, true, "island_size");
+    public static final FrontierParam MAX_SIZE = slider("islands.max_size", Category.ISLANDS, Unit.BLOCKS, 300, 4000, 50, 2600, true, "island_size");
+    public static final FrontierParam LARGE_ZONE = slider("islands.large_zone_radius", Category.ISLANDS, Unit.BLOCKS, 0, 6000, 50, 1200, false, "distance_size");
+    public static final FrontierParam SHRINK_SPEED = slider("islands.shrink_speed", Category.ISLANDS, Unit.PERCENT, 10, 400, 5, 100, false, "distance_size");
+    public static final FrontierParam FAR_SIZE = slider("islands.far_size", Category.ISLANDS, Unit.BLOCKS, 24, 800, 8, 160, false, "island_size");
+    public static final FrontierParam FRAGMENTATION = slider("islands.fragmentation", Category.ISLANDS, Unit.PERCENT, 0, 100, 1, 45, false, "fragmentation");
+    public static final FrontierParam SPACING = slider("islands.spacing", Category.ISLANDS, Unit.PERCENT, 10, 300, 5, 100, false, "spacing");
+    public static final FrontierParam SPACING_GROWTH = slider("islands.spacing_growth", Category.ISLANDS, Unit.PERCENT, 0, 400, 5, 100, true, "spacing");
+    public static final FrontierParam LARGE_CHANCE = slider("islands.large_chance", Category.ISLANDS, Unit.PERCENT, 0, 50, 1, 8, true, "island_size");
+    public static final FrontierParam SHAPE = slider("islands.shape", Category.ISLANDS, Unit.PERCENT, 0, 100, 1, 35, true, "edges");
+    public static final FrontierParam EDGE_ROUGHNESS = slider("islands.edge_roughness", Category.ISLANDS, Unit.PERCENT, 0, 100, 1, 45, true, "edges");
+
+    // Height and relief
+    public static final FrontierParam MEAN_HEIGHT = slider("height.mean", Category.HEIGHT, Unit.HEIGHT, 0, 200, 1, 84, false, "height_diff");
+    public static final FrontierParam MIN_HEIGHT = slider("height.min", Category.HEIGHT, Unit.HEIGHT, -40, 160, 1, 8, true, "height_diff");
+    public static final FrontierParam MAX_HEIGHT = slider("height.max", Category.HEIGHT, Unit.HEIGHT, 40, 230, 1, 170, true, "height_diff");
+    public static final FrontierParam SPREAD = slider("height.spread", Category.HEIGHT, Unit.BLOCKS, 0, 140, 1, 30, false, "height_diff");
+    public static final FrontierParam NEIGHBOR_DIFF = slider("height.neighbor_diff", Category.HEIGHT, Unit.BLOCKS, 0, 200, 1, 24, false, "height_diff");
+    public static final FrontierParam THICKNESS = slider("height.thickness", Category.HEIGHT, Unit.BLOCKS, 8, 160, 1, 60, false, "thickness");
+    public static final FrontierParam ROUGHNESS = slider("height.surface_roughness", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 40, false, "relief");
+    public static final FrontierParam STEEPNESS = slider("height.slope_steepness", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 35, true, "slopes");
+    public static final FrontierParam MOUNTAINS = slider("height.mountains", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 45, false, "relief");
+    public static final FrontierParam SMOOTHING = slider("height.smoothing", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 60, true, "slopes");
+    public static final FrontierParam UNDERSIDE = slider("height.underside", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 55, true, "thickness");
+    public static final FrontierParam HIGH_LOW = slider("height.high_low_frequency", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 25, true, "height_diff");
+
+    // Start zone
+    public static final FrontierParam START_RADIUS = slider("start.zone_radius", Category.START, Unit.BLOCKS, 0, 3000, 25, 800, false, "distance_size");
+    public static final FrontierParam START_ISLAND = slider("start.island_size", Category.START, Unit.BLOCKS, 64, 2000, 16, 520, false, "island_size");
+    public static final FrontierParam START_SOLIDITY = slider("start.solidity", Category.START, Unit.PERCENT, 0, 100, 1, 85, false, "fragmentation");
+    public static final FrontierParam SPAWN_SAFETY = slider("start.spawn_safety", Category.START, Unit.PERCENT, 0, 100, 1, 80, true, "distance_size");
+    public static final FrontierParam TRANSITION = slider("start.transition", Category.START, Unit.PERCENT, 0, 100, 1, 60, true, "distance_size");
+    public static final FrontierParam MIN_LAND = slider("start.min_land", Category.START, Unit.AREA, 0, 800, 5, 80, true, "island_size");
+
+    // Bedrock
+    public static final FrontierParam BEDROCK_ENABLED = toggle("bedrock.enabled", Category.BEDROCK, 1, false, "bedrock");
+    public static final FrontierParam BEDROCK_MAX_Y = slider("bedrock.max_island_y", Category.BEDROCK, Unit.HEIGHT, -40, 128, 1, 32, false, "bedrock");
+    public static final FrontierParam BEDROCK_POSITION = slider("bedrock.position", Category.BEDROCK, Unit.PERCENT, 0, 100, 1, 50, false, "bedrock");
+    public static final FrontierParam BEDROCK_DENSITY = slider("bedrock.density", Category.BEDROCK, Unit.PERCENT, 0, 100, 1, 100, false, "bedrock");
+    public static final FrontierParam BEDROCK_INTERVAL_MIN = slider("bedrock.interval_min", Category.BEDROCK, Unit.COUNT, 7, 40, 1, 7, true, "bedrock");
+    public static final FrontierParam BEDROCK_INTERVAL_MAX = slider("bedrock.interval_max", Category.BEDROCK, Unit.COUNT, 7, 60, 1, 10, true, "bedrock");
+    public static final FrontierParam BEDROCK_CLUSTER = slider("bedrock.max_cluster", Category.BEDROCK, Unit.COUNT, 1, 3, 1, 1, true, "bedrock");
+
+    // Ores, shared
+    public static final FrontierParam ORE_DISTANCE = toggle("ores.distance_enabled", Category.ORES, 1, false, "ore_distance");
+    public static final FrontierParam ORE_START = slider("ores.start_multiplier", Category.ORES, Unit.MULTIPLIER, 0.25, 3, 0.05, 1, false, "ore_amount");
+    public static final FrontierParam ORE_MAX = slider("ores.max_multiplier", Category.ORES, Unit.MULTIPLIER, 1, 8, 0.05, 3, false, "ore_amount");
+    public static final FrontierParam ORE_GROWTH = slider("ores.growth_speed", Category.ORES, Unit.PERCENT, 25, 400, 5, 100, true, "ore_distance");
+    public static final FrontierParam ORE_MAX_DISTANCE = slider("ores.max_distance", Category.ORES, Unit.BLOCKS, 500, 20000, 100, 6000, false, "ore_distance");
+
+    // Other generation
+    public static final FrontierParam CAVE_DENSITY = slider("extra.cave_density", Category.EXTRA, Unit.PERCENT, 0, 300, 5, 100, false, "caves");
+    public static final FrontierParam CAVE_SIZE = slider("extra.cave_size", Category.EXTRA, Unit.PERCENT, 25, 250, 5, 100, false, "caves");
+    public static final FrontierParam HELPER_ISLANDS = slider("extra.helper_islands", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 30, false, "density");
+    public static final FrontierParam ISLAND_FREQUENCY = slider("extra.island_frequency", Category.EXTRA, Unit.PERCENT, 25, 200, 5, 100, false, "density");
+    public static final FrontierParam EROSION = slider("extra.erosion", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 40, true, "edges");
+    public static final FrontierParam VEGETATION = slider("extra.vegetation", Category.EXTRA, Unit.PERCENT, 0, 300, 5, 100, false, null);
+    public static final FrontierParam STRUCTURES = slider("extra.structures", Category.EXTRA, Unit.PERCENT, 25, 300, 5, 100, false, null);
+    public static final FrontierParam TREES = slider("extra.trees", Category.EXTRA, Unit.PERCENT, 0, 300, 5, 100, false, null);
+    public static final FrontierParam WATERFALLS = slider("extra.waterfalls", Category.EXTRA, Unit.PERCENT, 0, 300, 5, 100, true, null);
+
+    /** Per-ore settings of the vanilla ores, in the order the screen lists them. */
+    public static final List<OreParams> VANILLA_ORES = List.of(
+            vanillaOre("coal", 40, 240),
+            vanillaOre("iron", 0, 200),
+            vanillaOre("copper", 16, 150),
+            vanillaOre("gold", -16, 90),
+            vanillaOre("diamond", -64, 52),
+            vanillaOre("emerald", 96, 255),
+            vanillaOre("lapis", -24, 84),
+            vanillaOre("redstone", -64, 64));
+
+    private FrontierParams() {}
+
+    public record OreParams(String ore, FrontierParam frequency, FrontierParam size, FrontierParam minY, FrontierParam maxY) {}
+
+    public static List<FrontierParam> all() {
+        return Collections.unmodifiableList(new ArrayList<>(BY_ID.values()));
+    }
+
+    public static Optional<FrontierParam> byId(String id) {
+        FrontierParam param = BY_ID.get(id);
+        if (param == null && isModOreParam(id)) {
+            param = modOreParam(id);
+        }
+        return Optional.ofNullable(param);
+    }
+
+    public static Optional<OreParams> vanillaOre(String ore) {
+        return VANILLA_ORES.stream().filter(params -> params.ore().equals(ore)).findFirst();
+    }
+
+    // Ores from other mods: frequency and size per ore block, keyed as ore.mod.<namespace>.<path>.<field>.
+    public static final String MOD_ORE_PREFIX = "ore.mod.";
+
+    public static String modOreId(String oreKey, String field) {
+        return MOD_ORE_PREFIX + oreKey.replace(':', '.') + "." + field;
+    }
+
+    public static String modOreKey(String paramId) {
+        String rest = paramId.substring(MOD_ORE_PREFIX.length(), paramId.lastIndexOf('.'));
+        int split = rest.indexOf('.');
+        return rest.substring(0, split) + ":" + rest.substring(split + 1);
+    }
+
+    private static boolean isModOreParam(String id) {
+        return id.startsWith(MOD_ORE_PREFIX) && (id.endsWith(".frequency") || id.endsWith(".size"))
+                && id.substring(MOD_ORE_PREFIX.length()).chars().filter(c -> c == '.').count() >= 2;
+    }
+
+    public static FrontierParam modOreParam(String id) {
+        boolean frequency = id.endsWith(".frequency");
+        return new FrontierParam(id, Category.ORES, Kind.SLIDER, Unit.PERCENT,
+                frequency ? 0 : 25, frequency ? 400 : 300, 5, 100, true, frequency ? "ore_amount" : "ore_amount");
+    }
+
+    private static OreParams vanillaOre(String ore, double minY, double maxY) {
+        String base = "ore." + ore + ".";
+        return new OreParams(ore,
+                slider(base + "frequency", Category.ORES, Unit.PERCENT, 0, 400, 5, 100, false, "ore_amount"),
+                slider(base + "size", Category.ORES, Unit.PERCENT, 25, 300, 5, 100, true, "ore_amount"),
+                slider(base + "min_y", Category.ORES, Unit.HEIGHT, -64, 255, 1, minY, true, "ore_amount"),
+                slider(base + "max_y", Category.ORES, Unit.HEIGHT, -64, 255, 1, maxY, true, "ore_amount"));
+    }
+
+    private static FrontierParam slider(String id, Category category, Unit unit, double min, double max, double step,
+                                        double defaultValue, boolean advanced, String illustration) {
+        return register(new FrontierParam(id, category, Kind.SLIDER, unit, min, max, step, defaultValue, advanced, illustration));
+    }
+
+    private static FrontierParam toggle(String id, Category category, double defaultValue, boolean advanced, String illustration) {
+        return register(new FrontierParam(id, category, Kind.TOGGLE, Unit.NONE, 0, 1, 1, defaultValue, advanced, illustration));
+    }
+
+    private static FrontierParam register(FrontierParam param) {
+        BY_ID.put(param.id(), param);
+        return param;
+    }
+}

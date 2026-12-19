@@ -1,0 +1,131 @@
+package com.Apothic0n.StratosphericalExpansion.frontier.ore;
+
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParam;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.neoforged.neoforge.common.Tags;
+
+import javax.annotation.Nullable;
+import java.util.Optional;
+
+import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
+
+/**
+ * Scales every ore vein attempt in the island overworld: how many veins are placed grows with the distance to the
+ * world origin, and each ore has its own frequency, vein size and height range. Works on any ore made with the
+ * vanilla ore features, so ores of other mods follow the distance too.
+ */
+public final class OreScaling {
+    private static final ThreadLocal<Boolean> PLACING = ThreadLocal.withInitial(() -> false);
+
+    private OreScaling() {}
+
+    /** Places the scaled attempts for one vanilla attempt, or returns null to let the feature run unchanged. */
+    @Nullable
+    public static Boolean place(Feature<OreConfiguration> feature, FeaturePlaceContext<OreConfiguration> context) {
+        if (PLACING.get()) {
+            return null;
+        }
+        FrontierSettings settings = ActiveSettings.get();
+        if (!settings.isFrontier() || context.level().getLevel().dimension() != Level.OVERWORLD) {
+            return null;
+        }
+        OreConfiguration config = context.config();
+        if (config.targetStates.isEmpty()) {
+            return null;
+        }
+        BlockState ore = config.targetStates.get(0).state;
+        if (!ore.is(Tags.Blocks.ORES)) {
+            return null;
+        }
+        OreRule rule = OreRule.of(settings, ore.getBlock());
+        RandomSource random = context.random();
+        BlockPos origin = context.origin();
+
+        double amount = distanceMultiplier(settings, Math.sqrt((double) origin.getX() * origin.getX() + (double) origin.getZ() * origin.getZ())) * rule.frequency();
+        int attempts = Mth.floor(amount);
+        if (random.nextDouble() < amount - attempts) {
+            attempts++;
+        }
+        if (attempts == 0) {
+            return false;
+        }
+        int size = Math.max(1, Math.round(config.size * (float) rule.size()));
+        OreConfiguration scaled = size == config.size ? config : new OreConfiguration(config.targetStates, size, config.discardChanceOnAirExposure);
+
+        boolean placed = false;
+        PLACING.set(true);
+        try {
+            for (int i = 0; i < attempts; i++) {
+                BlockPos pos = origin;
+                if (i > 0) {
+                    pos = new BlockPos((origin.getX() & ~15) + random.nextInt(16), origin.getY(), (origin.getZ() & ~15) + random.nextInt(16));
+                }
+                if (rule.hasHeightRange()) {
+                    pos = pos.atY(rule.sampleY(random));
+                }
+                placed |= feature.place(new FeaturePlaceContext<>(Optional.empty(), context.level(), context.chunkGenerator(), random, pos, scaled));
+            }
+        } finally {
+            PLACING.set(false);
+        }
+        return placed;
+    }
+
+    /** Vein count multiplier at a horizontal distance from the world origin, capped by the maximum multiplier. */
+    public static double distanceMultiplier(FrontierSettings settings, double distance) {
+        if (!settings.enabled(ORE_DISTANCE)) {
+            return 1;
+        }
+        double start = settings.get(ORE_START);
+        double max = Math.max(start, settings.get(ORE_MAX));
+        double progress = Mth.clamp(distance / settings.get(ORE_MAX_DISTANCE), 0, 1);
+        return start + (max - start) * Math.pow(progress, 1 / settings.fraction(ORE_GROWTH));
+    }
+
+    /** Frequency, vein size and height range of one ore block. */
+    record OreRule(double frequency, double size, int minY, int maxY) {
+        static OreRule of(FrontierSettings settings, Block block) {
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+            Optional<FrontierParams.OreParams> vanilla = id.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)
+                    ? FrontierParams.vanillaOre(vanillaOreName(id.getPath())) : Optional.empty();
+            if (vanilla.isPresent()) {
+                FrontierParams.OreParams params = vanilla.get();
+                int low = (int) settings.get(params.minY());
+                int high = (int) settings.get(params.maxY());
+                return new OreRule(settings.fraction(params.frequency()), settings.fraction(params.size()), Math.min(low, high), Math.max(low, high));
+            }
+            String key = id.toString();
+            FrontierParam frequency = FrontierParams.modOreParam(FrontierParams.modOreId(key, "frequency"));
+            FrontierParam size = FrontierParams.modOreParam(FrontierParams.modOreId(key, "size"));
+            return new OreRule(settings.fraction(frequency), settings.fraction(size), 0, -1);
+        }
+
+        boolean hasHeightRange() {
+            return maxY >= minY;
+        }
+
+        /** A height in the range, more likely towards its middle, like the vanilla trapezoid ore spreads. */
+        int sampleY(RandomSource random) {
+            int span = maxY - minY;
+            return minY + Math.round((random.nextInt(span + 1) + random.nextInt(span + 1)) / 2.0f);
+        }
+
+        private static String vanillaOreName(String path) {
+            String name = path.startsWith("deepslate_") ? path.substring("deepslate_".length()) : path;
+            return name.endsWith("_ore") ? name.substring(0, name.length() - "_ore".length()) : name;
+        }
+    }
+}

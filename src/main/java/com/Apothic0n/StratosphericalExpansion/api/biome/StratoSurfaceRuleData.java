@@ -1,6 +1,9 @@
 package com.Apothic0n.StratosphericalExpansion.api.biome;
 
+import com.Apothic0n.StratosphericalExpansion.frontier.bedrock.DeepslateBedrockRule;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -9,7 +12,13 @@ import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.placement.CaveSurface;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 public class StratoSurfaceRuleData {
+    /** Height where the cliff rules switch from deepslate to stone: aboveBottom(96) of a world starting at -64. */
+    private static final int STONE_LINE_Y = 32;
+
     private static final SurfaceRules.RuleSource MYCELIUM = makeStateRule(Blocks.MYCELIUM);
     private static final SurfaceRules.RuleSource BLACKSTONE = makeStateRule(Blocks.BLACKSTONE);
     private static final SurfaceRules.RuleSource AMETHYST_BLOCK = makeStateRule(Blocks.AMETHYST_BLOCK);
@@ -175,46 +184,40 @@ public class StratoSurfaceRuleData {
                 SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.aboveBottom(64), 1), DEEPSLATE),
                 SurfaceRules.ifTrue(SurfaceRules.steep(), CALCITE));
 
-        return SurfaceRules.sequence(
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.FLOWER_FOREST), grassyGraniteCliffs), //Lush Oak
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.FOREST), grassyGraniteCliffs),
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.SUNFLOWER_PLAINS), grassyGraniteCliffs),
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.PLAINS), grassyGraniteCliffs), //Mushroom Plains
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.TAIGA), grassyGraniteCliffs),
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.OLD_GROWTH_PINE_TAIGA), grassyGraniteCliffs),
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.OLD_GROWTH_SPRUCE_TAIGA), grassyGraniteCliffs),
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.MEADOW), grassyGraniteCliffs),
+        Map<ResourceKey<Biome>, SurfaceRules.RuleSource> biomeRules = new LinkedHashMap<>();
+        biomeRules.put(Biomes.FLOWER_FOREST, grassyGraniteCliffs); //Lush Oak
+        biomeRules.put(Biomes.FOREST, grassyGraniteCliffs);
+        biomeRules.put(Biomes.SUNFLOWER_PLAINS, grassyGraniteCliffs);
+        biomeRules.put(Biomes.PLAINS, grassyGraniteCliffs); //Mushroom Plains
+        biomeRules.put(Biomes.TAIGA, grassyGraniteCliffs);
+        biomeRules.put(Biomes.OLD_GROWTH_PINE_TAIGA, grassyGraniteCliffs);
+        biomeRules.put(Biomes.OLD_GROWTH_SPRUCE_TAIGA, grassyGraniteCliffs);
+        biomeRules.put(Biomes.MEADOW, grassyGraniteCliffs);
+        biomeRules.put(Biomes.BAMBOO_JUNGLE, grassyMudCliffs);
+        biomeRules.put(Biomes.SPARSE_JUNGLE, grassyMudCliffs);
+        biomeRules.put(Biomes.JUNGLE, grassyMudCliffs); //Lush Jungle
+        biomeRules.put(Biomes.SWAMP, grassyMudCliffs); //Mega Swamp
+        biomeRules.put(Biomes.MANGROVE_SWAMP, grassyMudCliffs);
+        biomeRules.put(Biomes.DARK_FOREST, rootedCliffs); //Enriched Roofed Forest
+        biomeRules.put(Biomes.WINDSWEPT_FOREST, snowyGlacialCliffs); //Frozen Roofed Forest
+        biomeRules.put(Biomes.OLD_GROWTH_BIRCH_FOREST, mossyCalciteCliffs);
+        biomeRules.put(Biomes.BIRCH_FOREST, mossyCalciteCliffs); //Lush Birch
+        biomeRules.put(Biomes.CHERRY_GROVE, mossyCalciteCliffs);
+        biomeRules.put(Biomes.SNOWY_PLAINS, frozenGlacialCliffs); //Glacial Plains
+        biomeRules.put(Biomes.SAVANNA, grassyTerracottaMesa); //Mega Savanna
+        biomeRules.put(Biomes.SAVANNA_PLATEAU, grassyTerracottaMesa);
+        biomeRules.put(Biomes.WINDSWEPT_SAVANNA, grassyTerracottaMesa);
+        biomeRules.put(Biomes.MUSHROOM_FIELDS, myceliumBlackstoneCliffs); //Mushroom Grove
+        biomeRules.put(Biomes.DESERT, sandyTerracottaMesa); //Lush Desert
+        biomeRules.put(Biomes.ICE_SPIKES, snowyCalciteCliffs); //Icy Taiga
+        biomeRules.put(Biomes.GROVE, snowyCalciteCliffs);
+        biomeRules.put(Biomes.SNOWY_TAIGA, snowyDepths); //Oversnowed Taiga
 
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.BAMBOO_JUNGLE), grassyMudCliffs),
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.SPARSE_JUNGLE), grassyMudCliffs),
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.JUNGLE), grassyMudCliffs), //Lush Jungle
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.BAMBOO_JUNGLE), grassyMudCliffs),
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.SWAMP), grassyMudCliffs), //Mega Swamp
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.MANGROVE_SWAMP), grassyMudCliffs),
-
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.DARK_FOREST), rootedCliffs), //Enriched Roofed Forest
-
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.WINDSWEPT_FOREST), snowyGlacialCliffs), //Frozen Roofed Forest
-
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.OLD_GROWTH_BIRCH_FOREST), mossyCalciteCliffs),
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.BIRCH_FOREST), mossyCalciteCliffs), //Lush Birch
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.CHERRY_GROVE), mossyCalciteCliffs),
-
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.SNOWY_PLAINS), frozenGlacialCliffs), //Glacial Plains
-
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.SAVANNA), grassyTerracottaMesa), //Mega Savanna
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.SAVANNA_PLATEAU), grassyTerracottaMesa),
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.WINDSWEPT_SAVANNA), grassyTerracottaMesa),
-
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.MUSHROOM_FIELDS), myceliumBlackstoneCliffs), //Mushroom Grove
-
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.DESERT), sandyTerracottaMesa), //Lush Desert
-
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.ICE_SPIKES), snowyCalciteCliffs), //Icy Taiga
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.GROVE), snowyCalciteCliffs),
-
-                SurfaceRules.ifTrue(SurfaceRules.isBiome(Biomes.SNOWY_TAIGA), snowyDepths) //Oversnowed Taiga
-        );
+        SurfaceRules.RuleSource rules = SurfaceRules.sequence(biomeRules.entrySet().stream()
+                .map(entry -> SurfaceRules.ifTrue(SurfaceRules.isBiome(entry.getKey()), entry.getValue()))
+                .toArray(SurfaceRules.RuleSource[]::new));
+        // Every biome above keeps deepslate up to the stone line; the bedrock rule needs to know where it ends.
+        return new DeepslateBedrockRule(rules, biomeRules.keySet(), STONE_LINE_Y);
     }
 
     private static SurfaceRules.RuleSource makeStateRule(Block block) {

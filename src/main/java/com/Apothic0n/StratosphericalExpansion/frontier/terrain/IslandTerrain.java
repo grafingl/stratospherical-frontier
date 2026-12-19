@@ -1,0 +1,284 @@
+package com.Apothic0n.StratosphericalExpansion.frontier.terrain;
+
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
+import com.Apothic0n.StratosphericalExpansion.frontier.terrain.TerrainNoises.Key;
+import net.minecraft.util.Mth;
+
+import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
+
+/**
+ * The floating island shape. Islands are a horizontal field: wherever it rises above a threshold there is land.
+ * The field scale and threshold depend on the horizontal distance to the world origin, the fixed point the
+ * spawn is searched around, so island size and spacing change smoothly with distance and never depend on
+ * where the spawn ends up. Each column gets a top and a bottom from low-frequency height noise, and a
+ * three-dimensional noise roughens the shape near its surfaces.
+ */
+public final class IslandTerrain {
+    /** Density units per block: the noise router expects values around -1..1 near surfaces. */
+    private static final double DENSITY_PER_BLOCK = 1.0 / 20.0;
+    private static final double OUTSIDE_PENALTY = 60.0;
+    private static final int WORLD_TOP_MARGIN = 244;
+    private static final int WORLD_BOTTOM_MARGIN = -56;
+
+    /** Fixed scales of the island field layers, in blocks, from continents to islets. */
+    private static final double[] LAYER_SCALES = {2600, 900, 300, 100};
+    private static final Key[] LAYER_KEYS = {Key.LARGE, Key.MEDIUM, Key.SMALL, Key.TINY};
+    /** An island is roughly this fraction of a layer scale across. */
+    private static final double ISLAND_PER_SCALE = 0.55;
+    private static final double LAYER_BANDWIDTH = 1.4;
+
+    private static final double[] ACKLAM_A = {-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00};
+    private static final double[] ACKLAM_B = {-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01};
+    private static final double[] ACKLAM_C = {-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00};
+    private static final double[] ACKLAM_D = {7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00};
+
+    private static final double SPAWN_COVERAGE = 0.86;
+    private static final double FAR_COVERAGE = 0.28;
+    private static final double SHRINK_REFERENCE = 3000;
+    private static final double INTERIOR_SATURATION = 1.1;
+
+    private final TerrainNoises noises;
+
+    private final double spawnSize, minSize, maxSize, farSize, largeZone, shrinkLength, fragmentation;
+    private final double spacing, spacingLength, largeChance, warpAmount, edgeRoughness;
+    private final double meanHeight, minHeight, maxHeight, spread, neighborDiff, thickness, roughness;
+    private final double steepness, mountains, smoothing, underside, highLow;
+    private final double startRadius, startIsland, solidity, safety, transitionWidth, minLandRadius;
+    private final double helperIslands, islandFrequency, erosion;
+    private final double rareThreshold, isletThreshold;
+
+    public IslandTerrain(FrontierSettings settings, TerrainNoises noises) {
+        this.noises = noises;
+        spawnSize = settings.get(SPAWN_SIZE);
+        minSize = settings.get(MIN_SIZE);
+        maxSize = Math.max(minSize, settings.get(MAX_SIZE));
+        farSize = settings.get(FAR_SIZE);
+        largeZone = settings.get(LARGE_ZONE);
+        shrinkLength = SHRINK_REFERENCE / settings.fraction(SHRINK_SPEED);
+        fragmentation = settings.fraction(FRAGMENTATION);
+        spacing = settings.fraction(SPACING);
+        double growth = settings.fraction(SPACING_GROWTH);
+        spacingLength = growth > 0 ? SHRINK_REFERENCE / growth : Double.POSITIVE_INFINITY;
+        largeChance = settings.fraction(LARGE_CHANCE);
+        warpAmount = settings.fraction(SHAPE) * 320;
+        edgeRoughness = settings.fraction(EDGE_ROUGHNESS);
+
+        meanHeight = settings.get(MEAN_HEIGHT);
+        minHeight = settings.get(MIN_HEIGHT);
+        maxHeight = Math.max(minHeight + 8, settings.get(MAX_HEIGHT));
+        spread = settings.get(SPREAD);
+        neighborDiff = settings.get(NEIGHBOR_DIFF);
+        thickness = settings.get(THICKNESS);
+        roughness = settings.fraction(ROUGHNESS);
+        steepness = settings.fraction(STEEPNESS);
+        mountains = settings.fraction(MOUNTAINS);
+        smoothing = settings.fraction(SMOOTHING);
+        underside = settings.fraction(UNDERSIDE);
+        highLow = settings.fraction(HIGH_LOW);
+
+        startRadius = settings.get(START_RADIUS);
+        startIsland = settings.get(START_ISLAND);
+        solidity = settings.fraction(START_SOLIDITY);
+        safety = settings.fraction(SPAWN_SAFETY);
+        transitionWidth = 150 + 1850 * settings.fraction(TRANSITION);
+        minLandRadius = Math.sqrt(settings.get(MIN_LAND) * 1000.0 / Math.PI);
+
+        helperIslands = settings.fraction(HELPER_ISLANDS);
+        islandFrequency = settings.fraction(ISLAND_FREQUENCY);
+        erosion = settings.fraction(EROSION);
+        rareThreshold = inverseNormal(1 - largeChance);
+        isletThreshold = inverseNormal(1 - 0.12 * helperIslands);
+    }
+
+    /** Everything about a column that does not depend on height. */
+    public static final class Column {
+        public double x, z;
+        /** Signed distance into the island field: negative means open sky. */
+        public double presence;
+        /** 0 at an island edge, 1 in its interior. */
+        public double interior;
+        public double baseHeight, top, bottom, detailAmount;
+        /** Local island size in blocks, for statistics and the preview. */
+        public double islandSize;
+
+        public boolean isLand() {
+            return presence > 0 && top - bottom > 1;
+        }
+    }
+
+    public Column column(double x, double z) {
+        Column column = new Column();
+        fill(column, x, z);
+        return column;
+    }
+
+    public void fill(Column c, double x, double z) {
+        c.x = x;
+        c.z = z;
+        double distance = Math.sqrt(x * x + z * z);
+        double sizeProgress = progress(distance, shrinkLength);
+        double spacingProgress = progress(distance, spacingLength);
+        double startWeight = 1 - smoothstep(startRadius, startRadius + transitionWidth, distance);
+
+        double wx = x;
+        double wz = z;
+        if (warpAmount > 0) {
+            wx += warpAmount * noises.sample2d(Key.WARP_X, x / 900, z / 900);
+            wz += warpAmount * noises.sample2d(Key.WARP_Z, x / 900, z / 900);
+        }
+
+        double size = Mth.lerp(sizeProgress, spawnSize, farSize);
+        size *= Math.pow(2, 0.6 * noises.sample2d(Key.VARIATION, x / 3200, z / 3200));
+        if (largeChance > 0) {
+            double rare = noises.sample2d(Key.RARE, x / 2800, z / 2800);
+            double rareWeight = smoothstep(rareThreshold - 0.25, rareThreshold + 0.25, rare) * sizeProgress;
+            size = Mth.lerp(rareWeight, size, Math.max(size, spawnSize * 0.8));
+        }
+        size = Mth.clamp(size, minSize, maxSize);
+        c.islandSize = size;
+
+        double field = layeredField(wx, wz, size);
+        double frag = fragmentation * (1 - solidity * startWeight);
+        if (frag > 0) {
+            double detail = layeredField(wx, wz, size / 3);
+            field = (field + 0.8 * frag * detail) / Math.sqrt(1 + 0.64 * frag * frag);
+        }
+        field += edgeRoughness * 0.2 * noises.sample2d(Key.TINY, wx / 26, wz / 26);
+
+        double coverage = Mth.lerp(spacingProgress, SPAWN_COVERAGE, FAR_COVERAGE / spacing) * islandFrequency;
+        coverage = Mth.clamp(coverage, 0.04, 0.95);
+        double presence = field - inverseNormal(1 - coverage);
+
+        double startCore = 1 - smoothstep(startIsland * 0.7, startIsland * 1.2, distance);
+        presence += 1.8 * startCore * (0.5 + 0.5 * solidity) + 0.8 * solidity * startWeight;
+        if (distance < minLandRadius) {
+            double inner = 1 - Math.pow(distance / minLandRadius, 4);
+            presence = Math.max(presence, 0.9 * inner);
+        }
+
+        double islet = 0;
+        if (helperIslands > 0) {
+            double isletField = noises.sample2d(Key.ISLET, wx / 70, wz / 70);
+            islet = (isletField - isletThreshold) * 0.6 * (1 - startWeight);
+        }
+        boolean isletWins = islet > presence;
+        presence = Math.max(presence, islet);
+        c.presence = presence;
+
+        double interior = smoothstep(0, INTERIOR_SATURATION, presence);
+        c.interior = interior;
+
+        double height = meanHeight + spread * noises.sample2d(Key.HEIGHT, x / 2200, z / 2200);
+        double midAmount = Math.max(0, neighborDiff - 0.25 * spread) * 0.5 * (0.5 + highLow);
+        height += midAmount * noises.sample2d(Key.HEIGHT_MID, x / 520, z / 520);
+        double extreme = noises.sample2d(Key.HEIGHT_EXTREME, x / 1100, z / 1100);
+        height += Math.signum(extreme) * smoothstep(1.6 - highLow, 2.4 - highLow, Math.abs(extreme)) * (spread + neighborDiff) * highLow * 1.5;
+        height = softClamp(height, minHeight, maxHeight);
+        height = Mth.lerp(0.7 * startWeight, height, meanHeight);
+        c.baseHeight = height;
+
+        double thick = thickness * (0.8 + 0.3 * noises.sample2d(Key.THICKNESS, x / 420, z / 420));
+        if (isletWins) {
+            thick *= 0.35;
+        }
+        double calm = 1 - 0.6 * startWeight * safety;
+        double rise = (4 + 0.12 * thick) * Math.sqrt(interior);
+        double ridge = Math.max(0, noises.sample2d(Key.MOUNTAINS, x / 650, z / 650));
+        double mountain = mountains * 70 * Math.pow(ridge, 1.6) * interior * interior * calm;
+        double hills = roughness * 12 * noises.sample2d(Key.RELIEF, x / 110, z / 110) * (1 - 0.75 * smoothing) * interior * calm;
+        double edgeProfile = Math.pow(interior, 0.25 + 1.5 * (1 - steepness));
+        c.top = height + (rise + mountain + hills) * edgeProfile;
+
+        double hang = noises.sample2d(Key.UNDERSIDE, x / 60, z / 60);
+        c.bottom = height - thick * Math.pow(interior, 0.5 + 2.5 * underside) - Math.abs(hang) * thick * 0.22 * interior;
+
+        double detail = (3 + 14 * erosion) * (1 - 0.5 * smoothing) * (0.6 + 0.8 * steepness);
+        c.detailAmount = detail * Mth.clamp(interior * 2.5, 0, 1) * calm;
+    }
+
+    /** Density at a block position of a filled column; positive is solid. */
+    public double density(Column c, double y) {
+        double blocks = Math.min(c.top - y, y - c.bottom);
+        if (c.presence < 0) {
+            blocks += c.presence * OUTSIDE_PENALTY;
+        }
+        if (c.detailAmount > 0) {
+            // The roughness fades out away from the surface, so the density stays continuous.
+            double fade = 1 - Math.abs(blocks) / (3 * c.detailAmount + 4);
+            if (fade > 0) {
+                blocks += c.detailAmount * fade * noises.sample3d(Key.DETAIL, c.x / 40, y / 28, c.z / 40);
+            }
+        }
+        if (y > WORLD_TOP_MARGIN) {
+            blocks -= (y - WORLD_TOP_MARGIN) * 2;
+        } else if (y < WORLD_BOTTOM_MARGIN) {
+            blocks -= (WORLD_BOTTOM_MARGIN - y) * 2;
+        }
+        return blocks * DENSITY_PER_BLOCK;
+    }
+
+    /** Blend of the fixed-scale layers whose islands are closest to the wanted size, with a deviation of about 1. */
+    private double layeredField(double x, double z, double islandSize) {
+        double logSize = log2(islandSize);
+        double sum = 0;
+        double weights = 0;
+        for (int i = 0; i < LAYER_SCALES.length; i++) {
+            double weight = Math.max(0, 1 - Math.abs(logSize - log2(LAYER_SCALES[i] * ISLAND_PER_SCALE)) / LAYER_BANDWIDTH);
+            if (weight > 0) {
+                sum += weight * noises.sample2d(LAYER_KEYS[i], x / LAYER_SCALES[i], z / LAYER_SCALES[i]);
+                weights += weight * weight;
+            }
+        }
+        if (weights == 0) {
+            int nearest = logSize > log2(LAYER_SCALES[0] * ISLAND_PER_SCALE) ? 0 : LAYER_SCALES.length - 1;
+            return noises.sample2d(LAYER_KEYS[nearest], x / LAYER_SCALES[nearest], z / LAYER_SCALES[nearest]);
+        }
+        return sum / Math.sqrt(weights);
+    }
+
+    /** 0 inside the large island zone, rising smoothly towards 1 further out over the given length. */
+    private double progress(double distance, double length) {
+        if (distance <= largeZone || Double.isInfinite(length)) {
+            return 0;
+        }
+        double u = (distance - largeZone) / length;
+        return 1 - Math.exp(-u * u);
+    }
+
+    public static double smoothstep(double edge0, double edge1, double value) {
+        double t = Mth.clamp((value - edge0) / (edge1 - edge0), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    private static double softClamp(double value, double low, double high) {
+        double soft = Math.min(24, (high - low) / 4);
+        if (value > high - soft) {
+            return high - soft * Math.exp(-(value - (high - soft)) / soft);
+        }
+        if (value < low + soft) {
+            return low + soft * Math.exp(-((low + soft) - value) / soft);
+        }
+        return value;
+    }
+
+    private static double log2(double value) {
+        return Math.log(value) / Math.log(2);
+    }
+
+    /** Inverse of the standard normal distribution (Acklam's approximation). */
+    static double inverseNormal(double p) {
+        p = Mth.clamp(p, 1.0E-9, 1 - 1.0E-9);
+        double low = 0.02425;
+        if (p < low) {
+            double q = Math.sqrt(-2 * Math.log(p));
+            return (((((ACKLAM_C[0] * q + ACKLAM_C[1]) * q + ACKLAM_C[2]) * q + ACKLAM_C[3]) * q + ACKLAM_C[4]) * q + ACKLAM_C[5]) / ((((ACKLAM_D[0] * q + ACKLAM_D[1]) * q + ACKLAM_D[2]) * q + ACKLAM_D[3]) * q + 1);
+        }
+        if (p > 1 - low) {
+            double q = Math.sqrt(-2 * Math.log(1 - p));
+            return -(((((ACKLAM_C[0] * q + ACKLAM_C[1]) * q + ACKLAM_C[2]) * q + ACKLAM_C[3]) * q + ACKLAM_C[4]) * q + ACKLAM_C[5]) / ((((ACKLAM_D[0] * q + ACKLAM_D[1]) * q + ACKLAM_D[2]) * q + ACKLAM_D[3]) * q + 1);
+        }
+        double q = p - 0.5;
+        double r = q * q;
+        return (((((ACKLAM_A[0] * r + ACKLAM_A[1]) * r + ACKLAM_A[2]) * r + ACKLAM_A[3]) * r + ACKLAM_A[4]) * r + ACKLAM_A[5]) * q / (((((ACKLAM_B[0] * r + ACKLAM_B[1]) * r + ACKLAM_B[2]) * r + ACKLAM_B[3]) * r + ACKLAM_B[4]) * r + 1);
+    }
+}

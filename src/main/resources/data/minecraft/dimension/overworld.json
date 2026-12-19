@@ -61,40 +61,62 @@
               "argument": {
                 "type": "minecraft:blend_density",
                 "argument": {
-                  "type": "minecraft:add",
-                  "argument1": -0.32,
-                  "argument2": {
-                    "type": "minecraft:mul",
-                    "argument1": {
-                      "type": "minecraft:y_clamped_gradient",
-                      "from_y": -64,
-                      "to_y": -16,
-                      "from_value": 0,
-                      "to_value": 0.8
-                    },
+                  "type": "strato:frontier_terrain",
+                  "original": {
+                    "type": "minecraft:add",
+                    "argument1": -0.32,
                     "argument2": {
-                      "type": "minecraft:add",
-                      "argument1": 0.234375,
+                      "type": "minecraft:mul",
+                      "argument1": {
+                        "type": "minecraft:y_clamped_gradient",
+                        "from_y": -64,
+                        "to_y": -16,
+                        "from_value": 0,
+                        "to_value": 0.8
+                      },
                       "argument2": {
                         "type": "minecraft:add",
-                        "argument1": -23.457,
+                        "argument1": 0.234375,
                         "argument2": {
-                          "type": "minecraft:mul",
-                          "argument1": {
-                            "type": "minecraft:y_clamped_gradient",
-                            "from_y": 128,
-                            "to_y": 255,
-                            "from_value": 1,
-                            "to_value": 0.74
-                          },
+                          "type": "minecraft:add",
+                          "argument1": -23.457,
                           "argument2": {
-                            "type": "minecraft:add",
-                            "argument1": 23.4375,
-                            "argument2": "minecraft:end/base_3d_noise"
+                            "type": "minecraft:mul",
+                            "argument1": {
+                              "type": "minecraft:y_clamped_gradient",
+                              "from_y": 128,
+                              "to_y": 255,
+                              "from_value": 1,
+                              "to_value": 0.74
+                            },
+                            "argument2": {
+                              "type": "minecraft:add",
+                              "argument1": 23.4375,
+                              "argument2": "minecraft:end/base_3d_noise"
+                            }
                           }
                         }
                       }
                     }
+                  },
+                  "noises": {
+                    "large": "strato:frontier/large",
+                    "medium": "strato:frontier/medium",
+                    "small": "strato:frontier/small",
+                    "tiny": "strato:frontier/tiny",
+                    "islet": "strato:frontier/islet",
+                    "rare": "strato:frontier/rare",
+                    "variation": "strato:frontier/variation",
+                    "warp_x": "strato:frontier/warp_x",
+                    "warp_z": "strato:frontier/warp_z",
+                    "height": "strato:frontier/height",
+                    "height_mid": "strato:frontier/height_mid",
+                    "height_extreme": "strato:frontier/height_extreme",
+                    "relief": "strato:frontier/relief",
+                    "mountains": "strato:frontier/mountains",
+                    "thickness": "strato:frontier/thickness",
+                    "underside": "strato:frontier/underside",
+                    "detail": "strato:frontier/detail"
                   }
                 }
               }

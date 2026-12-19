@@ -3,6 +3,7 @@ package com.Apothic0n.StratosphericalExpansion;
 import com.Apothic0n.StratosphericalExpansion.api.biome.StratoSurfaceRuleData;
 import com.Apothic0n.StratosphericalExpansion.api.biome.features.StratoFeatureRegistry;
 import com.Apothic0n.StratosphericalExpansion.core.objects.StratoBlocks;
+import com.Apothic0n.StratosphericalExpansion.frontier.FrontierRegistry;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -19,6 +20,7 @@ public class StratosphericalExpansion {
 
         StratoFeatureRegistry.register(eventBus);
         StratoBlocks.BLOCKS.register(eventBus);
+        FrontierRegistry.register(eventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
