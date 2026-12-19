@@ -72,12 +72,18 @@ jobs:
           mkdir -p mods-extra
           curl -sSfL -o mods-extra/GlitchCore.jar https://maven.minecraftforge.net/com/github/glitchfiend/GlitchCore-neoforge/1.21.1-2.1.0.2/GlitchCore-neoforge-1.21.1-2.1.0.2.jar
           curl -sSfL -o mods-extra/BiomesOPlenty.jar https://maven.minecraftforge.net/com/github/glitchfiend/BiomesOPlenty-neoforge/1.21.1-21.1.0.14/BiomesOPlenty-neoforge-1.21.1-21.1.0.14.jar
+          mkdir -p mods-terralith mods-ru
+          curl -sSfL -o mods-terralith/Terralith.jar https://cdn.modrinth.com/data/8oi3bsk5/versions/IY93YaEe/Terralith_1.21.1_v2.6.2_Neoforge.jar
+          curl -sSfL -o mods-ru/RegionsUnexplored.jar https://cdn.modrinth.com/data/Tkikq67H/versions/M9SMxdTX/regions-unexplored-0.6.3-neoforge-21.1.jar
           run_world_with_mods() {
-            rm -rf run-worldtest && mkdir -p run-worldtest/mods && cp mods-extra/*.jar run-worldtest/mods/
+            rm -rf run-worldtest && mkdir -p run-worldtest/mods && cp "$4"/*.jar run-worldtest/mods/
             run_world "$1" "$2" "$3" keep
           }
-          run_world_with_mods 42 balanced bop-balanced-42
-          run_world_with_mods 42 original bop-original-42
+          run_world_with_mods 42 balanced bop-balanced-42 mods-extra
+          run_world_with_mods 42 original bop-original-42 mods-extra
+          run_world_with_mods 42 balanced terralith-balanced-42 mods-terralith
+          run_world_with_mods 42 original terralith-original-42 mods-terralith
+          run_world_with_mods 42 balanced ru-balanced-42 mods-ru
           cat out/report-*.txt
 
       - name: Publish the reports to the ci-output branch
