@@ -68,6 +68,16 @@ jobs:
           run_world 42 original original-42
           run_world 42 extreme extreme-42
           run_world 42 "" extreme-42-restarted keep
+          # Another biome mod next to this one: its biomes have to appear.
+          mkdir -p mods-extra
+          curl -sSfL -o mods-extra/GlitchCore.jar https://maven.minecraftforge.net/com/github/glitchfiend/GlitchCore-neoforge/1.21.1-2.1.0.2/GlitchCore-neoforge-1.21.1-2.1.0.2.jar
+          curl -sSfL -o mods-extra/BiomesOPlenty.jar https://maven.minecraftforge.net/com/github/glitchfiend/BiomesOPlenty-neoforge/1.21.1-21.1.0.14/BiomesOPlenty-neoforge-1.21.1-21.1.0.14.jar
+          run_world_with_mods() {
+            rm -rf run-worldtest && mkdir -p run-worldtest/mods && cp mods-extra/*.jar run-worldtest/mods/
+            run_world "$1" "$2" "$3" keep
+          }
+          run_world_with_mods 42 balanced bop-balanced-42
+          run_world_with_mods 42 original bop-original-42
           cat out/report-*.txt
 
       - name: Publish the reports to the ci-output branch

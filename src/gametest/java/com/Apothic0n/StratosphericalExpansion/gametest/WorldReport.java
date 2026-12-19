@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -42,6 +43,8 @@ public final class WorldReport {
     private static final boolean ENABLED = Boolean.getBoolean("strato.worldTest");
     private static final int[] DISTANCES = {0, 1200, 3000, 6000, 10000};
     private static final int WINDOW_CHUNKS = 6;
+    private static final int BIOME_SURVEY_RADIUS = 6000;
+    private static final int BIOME_SURVEY_STEP = 96;
 
     private WorldReport() {}
 
@@ -78,6 +81,7 @@ public final class WorldReport {
         IslandTerrain terrain = FrontierWorlds.terrainOf(level.getChunkSource().randomState());
         report.append("seed ").append(level.getSeed()).append(", island generation ").append(settings.isFrontier())
                 .append(", settings hash ").append(Integer.toHexString(settings.hashCode())).append('\n');
+        biomes(level, terrain, report, failures);
         if (terrain == null) {
             if (settings.isFrontier()) {
                 failures.add("the overworld does not use the island terrain");
@@ -207,6 +211,32 @@ public final class WorldReport {
         }
         if (settings.get(FrontierParams.BEDROCK_CLUSTER) <= 1 && touching > 0) {
             failures.add("bedrock blocks touch each other");
+        }
+    }
+
+    /**
+     * Surface biomes on a coarse grid around spawn, counted by mod. With another biome mod installed its biomes
+     * have to show up somewhere.
+     */
+    private static void biomes(ServerLevel level, IslandTerrain terrain, StringBuilder report, List<String> failures) {
+        Map<String, Integer> byMod = new TreeMap<>();
+        Map<String, Integer> byBiome = new TreeMap<>();
+        for (int x = -BIOME_SURVEY_RADIUS; x <= BIOME_SURVEY_RADIUS; x += BIOME_SURVEY_STEP) {
+            for (int z = -BIOME_SURVEY_RADIUS; z <= BIOME_SURVEY_RADIUS; z += BIOME_SURVEY_STEP) {
+                int y = terrain != null ? (int) terrain.column(x, z).top : 96;
+                String id = level.getChunkSource().getGenerator().getBiomeSource()
+                        .getNoiseBiome(x >> 2, y >> 2, z >> 2, level.getChunkSource().randomState().sampler())
+                        .unwrapKey().map(key -> key.location().toString()).orElse("unknown");
+                byMod.merge(id.substring(0, id.indexOf(':')), 1, Integer::sum);
+                byBiome.merge(id, 1, Integer::sum);
+            }
+        }
+        report.append("surface biomes by mod: ").append(byMod).append('\n');
+        report.append("surface biomes: ").append(byBiome).append('\n');
+        for (String mod : List.of("biomesoplenty", "terralith", "regions_unexplored")) {
+            if (ModList.get().isLoaded(mod) && !byMod.containsKey(mod)) {
+                failures.add("no biomes of " + mod + " on the surface");
+            }
         }
     }
 
