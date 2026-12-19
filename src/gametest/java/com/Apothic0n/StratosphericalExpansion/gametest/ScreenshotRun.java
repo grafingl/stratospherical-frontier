@@ -4,6 +4,7 @@ import com.Apothic0n.StratosphericalExpansion.StratosphericalExpansion;
 import com.Apothic0n.StratosphericalExpansion.frontier.client.FrontierSettingsScreen;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierPresets;
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
 import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierWorlds;
 import net.minecraft.client.Minecraft;
@@ -131,11 +132,11 @@ public final class ScreenshotRun {
         }
         then(mc -> clickButton(mc.screen, "strato.preview.mode.top"), 20);
         // Balanced -> original -> huge continents, then round to balanced again.
-        then(mc -> clickCycle(mc.screen, "strato.preview.preset"), 10);
-        then(mc -> clickCycle(mc.screen, "strato.preview.preset"), 140);
+        then(mc -> clickPresetCycle(mc.screen), 10);
+        then(mc -> clickPresetCycle(mc.screen), 140);
         shot("15_preview_continents");
         for (int i = 0; i < 4; i++) {
-            then(mc -> clickCycle(mc.screen, "strato.preview.preset"), 10);
+            then(mc -> clickPresetCycle(mc.screen), 10);
         }
         for (int scale : new int[]{2, 4}) {
             then(mc -> {
@@ -315,6 +316,17 @@ public final class ScreenshotRun {
 
     private static void clickCycle(Screen screen, String translationKey) {
         widget(screen, translationKey, CycleButton.class).onPress();
+    }
+
+    /** The preview's preset switch shows only the preset name, so it is found by its value. */
+    private static void clickPresetCycle(Screen screen) {
+        for (GuiEventListener child : screen.children()) {
+            if (child instanceof CycleButton<?> button && button.getValue() instanceof FrontierPresets.Preset) {
+                button.onPress();
+                return;
+            }
+        }
+        throw new IllegalStateException("No preset switch on " + screen.getClass().getSimpleName());
     }
 
     private static <T extends AbstractWidget> T widget(Screen screen, String translationKey, Class<T> type) {

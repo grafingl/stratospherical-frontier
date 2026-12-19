@@ -76,7 +76,8 @@ public final class WorldReport {
         ServerLevel level = server.overworld();
         FrontierSettings settings = ActiveSettings.get();
         IslandTerrain terrain = FrontierWorlds.terrainOf(level.getChunkSource().randomState());
-        report.append("seed ").append(level.getSeed()).append(", island generation ").append(settings.isFrontier()).append('\n');
+        report.append("seed ").append(level.getSeed()).append(", island generation ").append(settings.isFrontier())
+                .append(", settings hash ").append(Integer.toHexString(settings.hashCode())).append('\n');
         if (terrain == null) {
             if (settings.isFrontier()) {
                 failures.add("the overworld does not use the island terrain");

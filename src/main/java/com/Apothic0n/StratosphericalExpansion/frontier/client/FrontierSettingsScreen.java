@@ -271,7 +271,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
 
     /** Picture, description and live preview of a parameter, drawn to the right of a parameter list. */
     private void renderParamInfo(GuiGraphics graphics, ScreenRectangle area, @Nullable FrontierParam param, PreviewPanel preview) {
-        if (area.width() < PANEL_MIN_WIDTH || param == null) {
+        if (area.width() <= 0 || param == null) {
             return;
         }
         int x = area.left(), y = area.top() + 4, w = area.width() - 8;

@@ -52,6 +52,7 @@ public final class PreviewPanel extends AbstractWidget {
     private boolean autoUpdate = true;
     private boolean stale = true;
     private float yaw = 35, pitch = 35;
+    private int requestedWidth, requestedHeight;
     @Nullable
     private PreviewImage shown;
     @Nullable
@@ -111,6 +112,8 @@ public final class PreviewPanel extends AbstractWidget {
     /** Asks for the picture of the current world, view and mode. */
     public void refresh() {
         stale = false;
+        requestedWidth = width;
+        requestedHeight = height;
         if (world == null || world.terrain() == null) {
             return;
         }
@@ -135,6 +138,9 @@ public final class PreviewPanel extends AbstractWidget {
 
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if ((width != requestedWidth || height != requestedHeight) && autoUpdate && !stale) {
+            refresh();
+        }
         PreviewImage result = generator.takeResult();
         if (result != null) {
             shown = result;

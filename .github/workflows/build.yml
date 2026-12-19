@@ -53,7 +53,8 @@ jobs:
         run: |
           mkdir -p out
           run_world() {
-            rm -rf run-worldtest && mkdir -p run-worldtest/config/strato_frontier
+            if [ "$4" != "keep" ]; then rm -rf run-worldtest; fi
+            mkdir -p run-worldtest/config/strato_frontier
             echo "eula=true" > run-worldtest/eula.txt
             printf 'level-seed=%s\nonline-mode=false\nspawn-protection=0\n' "$1" > run-worldtest/server.properties
             STRATO_TEST_PRESET="$2" ./gradlew runWorldTest --stacktrace > "out/worldtest-$3.log" 2>&1 || true
@@ -66,6 +67,7 @@ jobs:
           run_world 1 balanced balanced-1
           run_world 42 original original-42
           run_world 42 extreme extreme-42
+          run_world 42 "" extreme-42-restarted keep
           cat out/report-*.txt
 
       - name: Publish the reports to the ci-output branch
