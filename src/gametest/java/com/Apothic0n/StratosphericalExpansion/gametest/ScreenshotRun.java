@@ -173,11 +173,11 @@ public final class ScreenshotRun {
             note("settings of the new world: " + ActiveSettings.get().toJson().replace('\n', ' '));
         }, 400);
         view("20_spawn", 0, 0, -90, 45, -90, -45, 20, 500);
-        view("21_spawn_wide", 0, 0, -300, 120, -300, -45, 22, 700);
-        view("22_at_1500_blocks", 1500, 0, -220, 70, -220, -45, 15, 700);
-        view("23_at_4000_blocks", 4000, 0, -220, 70, -220, -45, 15, 700);
-        view("24_at_8000_blocks", 8000, 0, -220, 70, -220, -45, 15, 700);
-        view("25_heights_side", 2500, 0, -20, 10, -260, 0, 2, 700);
+        view("21_spawn_wide", 0, 0, -110, 90, -110, -45, 30, 700);
+        view("22_at_1500_blocks", 1500, 0, -95, 55, -95, -45, 22, 700);
+        view("23_at_4000_blocks", 4000, 0, -95, 55, -95, -45, 22, 700);
+        view("24_at_8000_blocks", 8000, 0, -95, 55, -95, -45, 22, 700);
+        view("25_heights_side", 2500, 0, 0, 70, -120, 0, 12, 700);
         cut("30_cut_spawn", 40, 40, false, false);
         cut("31_cut_far_8000", 8000, 0, false, false);
         cut("32_cut_low_island_bedrock", 0, 0, true, false);

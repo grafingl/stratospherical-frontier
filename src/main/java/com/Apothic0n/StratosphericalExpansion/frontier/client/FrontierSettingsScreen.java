@@ -511,7 +511,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             graphics.drawString(font, title.copy().withStyle(ChatFormatting.BOLD), x, y, 0xFFFFFFFF);
             y += 12;
             String pictureId = presetName.startsWith("user:") || presetName.equals("custom") ? "custom" : presetName;
-            int ph = Math.min(w * Illustrations.HEIGHT / Illustrations.WIDTH, infoArea.height() / 2);
+            int ph = Math.min(w * Illustrations.HEIGHT / Illustrations.WIDTH, infoArea.height() * 2 / 5);
             int pw = ph * Illustrations.WIDTH / Illustrations.HEIGHT;
             graphics.blit(Illustrations.forPreset(pictureId), x, y, pw, ph, 0, 0, Illustrations.WIDTH, Illustrations.HEIGHT, Illustrations.WIDTH, Illustrations.HEIGHT);
             graphics.renderOutline(x - 1, y - 1, pw + 2, ph + 2, 0xFF000000);
@@ -519,8 +519,8 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             String descKey = presetName.startsWith("user:") ? "strato.preset.user.desc" : "strato.preset." + presetName + ".desc";
             MultiLineLabel text = MultiLineLabel.create(font, w,
                     Component.translatable(descKey),
-                    Component.translatable(seedChosen ? "strato.screen.seed" : "strato.screen.seed_random", seed).withStyle(ChatFormatting.GRAY),
-                    Component.translatable("strato.screen.existing_worlds").withStyle(ChatFormatting.GOLD));
+                    Component.translatable("strato.screen.existing_worlds").withStyle(ChatFormatting.GOLD),
+                    Component.translatable(seedChosen ? "strato.screen.seed" : "strato.screen.seed_random", seed).withStyle(ChatFormatting.GRAY));
             renderLines(graphics, text, x, y, (infoArea.bottom() - y) / font.lineHeight);
         }
     }

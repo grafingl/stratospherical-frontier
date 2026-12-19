@@ -6,7 +6,7 @@
   "strato.screen.current": "Current: %s",
   "strato.screen.seed": "The preview uses seed %s.",
   "strato.screen.seed_random": "No seed is set: the world will get a random one, and the preview shows seed %s. \"Use this seed\" makes the world match the preview.",
-  "strato.screen.existing_worlds": "Settings only apply to new worlds. Worlds created before this version keep the original generation, so there are no cliffs where old and new chunks meet.",
+  "strato.screen.existing_worlds": "New worlds only: older worlds keep the original generation, so there are no cliffs where old and new chunks meet.",
   "strato.tab.presets": "Presets",
   "strato.tab.islands": "Islands",
   "strato.tab.height": "Height",
