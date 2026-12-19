@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 
 /**
  * An immutable set of parameter values. Values not stored here fall back to the parameter default,
@@ -84,6 +85,18 @@ public final class FrontierSettings {
         FrontierParams.all().forEach(param -> copy.put(param.id(), get(param)));
         copy.putAll(values);
         return of(copy);
+    }
+
+    /** Whether both settings give the same value to every parameter the filter accepts. */
+    public boolean sameAs(FrontierSettings other, Predicate<FrontierParam> filter) {
+        return FrontierParams.all().stream().filter(filter).allMatch(param -> get(param) == other.get(param));
+    }
+
+    /** The explicit values of the parameters the filter accepts. */
+    public FrontierSettings only(Predicate<FrontierParam> filter) {
+        Map<String, Double> kept = new LinkedHashMap<>();
+        values.forEach((id, value) -> FrontierParams.byId(id).filter(filter).ifPresent(param -> kept.put(id, value)));
+        return new FrontierSettings(kept);
     }
 
     public String toJson() {

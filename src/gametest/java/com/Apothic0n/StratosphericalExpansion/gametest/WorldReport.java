@@ -86,6 +86,7 @@ public final class WorldReport {
                 .append(", settings hash ").append(Integer.toHexString(settings.hashCode()))
                 .append(", preset ").append(FrontierPresets.matching(settings).map(FrontierPresets.Preset::id).orElse("custom")).append('\n');
         biomes(level, terrain, report, failures);
+        NetherReport.run(server, settings, report, failures);
         if (terrain == null) {
             if (settings.isFrontier()) {
                 failures.add("the overworld does not use the island terrain");

@@ -8,7 +8,8 @@ import java.util.Optional;
 import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
 
 /**
- * The built-in presets. Each one is the balanced world with a few parameters changed.
+ * The built-in presets. Each one is the balanced world with a few parameters changed. Overworld presets and Nether
+ * presets each cover the parameters of their own dimension, so one can be picked without touching the other.
  */
 public final class FrontierPresets {
     public record Preset(String id, FrontierSettings settings) {
@@ -51,18 +52,68 @@ public final class FrontierPresets {
 
     public static final List<Preset> BUILT_IN = List.of(BALANCED, ORIGINAL, CONTINENTS, FLAT, ARCHIPELAGO, EXTREME);
 
+    public static final Preset NETHER_VANILLA = preset("nether_vanilla", Map.of(NETHER_ENABLED, 0.0));
+
+    public static final Preset NETHER_FLOATING = preset("nether_floating", Map.of());
+
+    public static final Preset NETHER_LAVA_ARCHIPELAGO = preset("nether_lava_archipelago", Map.ofEntries(
+            Map.entry(NETHER_LAVA_OCEAN, 1.0), Map.entry(NETHER_LAVA_LEVEL, 31.0), Map.entry(NETHER_FLOOR, 1.0),
+            Map.entry(NETHER_ISLAND_SIZE, 60.0), Map.entry(NETHER_FAR_SIZE, 28.0), Map.entry(NETHER_COVERAGE, 35.0),
+            Map.entry(NETHER_FAR_COVERAGE, 20.0), Map.entry(NETHER_MEAN_HEIGHT, 48.0), Map.entry(NETHER_HEIGHT_SPREAD, 8.0),
+            Map.entry(NETHER_THICKNESS, 22.0)));
+
+    public static final Preset NETHER_ABYSS = preset("nether_abyss", Map.ofEntries(
+            Map.entry(NETHER_CEILING, 0.0), Map.entry(NETHER_COVERAGE, 30.0), Map.entry(NETHER_FAR_COVERAGE, 12.0),
+            Map.entry(NETHER_ISLAND_SIZE, 70.0), Map.entry(NETHER_FAR_SIZE, 24.0), Map.entry(NETHER_HEIGHT_SPREAD, 28.0),
+            Map.entry(NETHER_THICKNESS, 34.0), Map.entry(NETHER_ROUGHNESS, 75.0)));
+
+    public static final Preset NETHER_CONTINENTS = preset("nether_continents", Map.ofEntries(
+            Map.entry(NETHER_START_SIZE, 480.0), Map.entry(NETHER_ISLAND_SIZE, 260.0), Map.entry(NETHER_FAR_SIZE, 140.0),
+            Map.entry(NETHER_SHRINK_DISTANCE, 2500.0), Map.entry(NETHER_COVERAGE, 70.0), Map.entry(NETHER_FAR_COVERAGE, 45.0),
+            Map.entry(NETHER_THICKNESS, 48.0)));
+
+    public static final Preset NETHER_EXTREME = preset("nether_extreme", Map.ofEntries(
+            Map.entry(NETHER_START_SIZE, 96.0), Map.entry(NETHER_ISLAND_SIZE, 48.0), Map.entry(NETHER_FAR_SIZE, 20.0),
+            Map.entry(NETHER_SHRINK_DISTANCE, 600.0), Map.entry(NETHER_COVERAGE, 28.0), Map.entry(NETHER_FAR_COVERAGE, 10.0),
+            Map.entry(NETHER_HEIGHT_SPREAD, 24.0), Map.entry(NETHER_THICKNESS, 18.0), Map.entry(NETHER_ORE_MAX, 4.0),
+            Map.entry(NETHER_DEBRIS_GROWTH, 70.0)));
+
+    /** Stands for Nether settings that match no preset; picking it changes nothing. */
+    public static final Preset NETHER_CUSTOM = new Preset("nether_custom", FrontierSettings.DEFAULTS);
+
+    public static final List<Preset> NETHER = List.of(NETHER_FLOATING, NETHER_VANILLA, NETHER_LAVA_ARCHIPELAGO,
+            NETHER_ABYSS, NETHER_CONTINENTS, NETHER_EXTREME);
+
     private FrontierPresets() {}
 
     public static Optional<Preset> byId(String id) {
         return BUILT_IN.stream().filter(preset -> preset.id().equals(id)).findFirst();
     }
 
-    /** The built-in preset these settings are identical to, if any. */
+    public static boolean isNether(FrontierParam param) {
+        return param.category() == FrontierParam.Category.NETHER;
+    }
+
+    /** The built-in overworld preset these settings match, if any. */
     public static Optional<Preset> matching(FrontierSettings settings) {
         if (!settings.isFrontier()) {
             return Optional.of(ORIGINAL);
         }
-        return BUILT_IN.stream().filter(preset -> preset.settings().equals(settings)).findFirst();
+        return BUILT_IN.stream().filter(preset -> preset.settings().sameAs(settings, param -> !isNether(param))).findFirst();
+    }
+
+    /** The built-in Nether preset these settings match, if any. */
+    public static Optional<Preset> matchingNether(FrontierSettings settings) {
+        if (!settings.enabled(NETHER_ENABLED)) {
+            return Optional.of(NETHER_VANILLA);
+        }
+        return NETHER.stream().filter(preset -> preset.settings().sameAs(settings, FrontierPresets::isNether)).findFirst();
+    }
+
+    /** The settings with the parameters of the preset's dimension taken from the preset. */
+    public static FrontierSettings apply(Preset preset, FrontierSettings settings) {
+        boolean nether = NETHER.contains(preset);
+        return settings.withAll(preset.settings().complete().only(param -> isNether(param) == nether));
     }
 
     private static Preset preset(String id, Map<FrontierParam, Double> overrides) {

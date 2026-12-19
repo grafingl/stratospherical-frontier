@@ -123,7 +123,9 @@ public final class ScreenshotRun {
         shot("09_islands_advanced");
         then(mc -> selectTab(mc.screen, 5), 60);
         shot("10_ores_advanced");
-        then(mc -> selectTab(mc.screen, 7), 100);
+        then(mc -> selectTab(mc.screen, 7), 60);
+        shot("19_nether");
+        then(mc -> selectTab(mc.screen, 8), 100);
         shot("11_preview_top");
         String[][] modes = {{"strato.preview.mode.side", "12_preview_side"}, {"strato.preview.mode.section", "13_preview_section"}, {"strato.preview.mode.view_3d", "14_preview_3d"}};
         for (String[] mode : modes) {
@@ -186,6 +188,10 @@ public final class ScreenshotRun {
         cut("31_cut_far_8000", 8000, 0, false, false);
         cut("32_cut_low_island_bedrock", 0, 0, true, false);
         cut("33_low_island_xray", 0, 0, true, true);
+        then(mc -> command(mc, "execute in minecraft:the_nether run tp " + PLAYER + " -70 80 -70 -45 14"), 700);
+        shot("26_nether_start_island");
+        then(mc -> command(mc, "execute in minecraft:the_nether run tp " + PLAYER + " 1130 80 -70 -45 14"), 700);
+        shot("27_nether_at_1200_blocks");
     }
 
     /** Looks from an offset at the land nearest to a point. */

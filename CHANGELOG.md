@@ -1,11 +1,14 @@
 # Changelog
 
-## 1.0.1
+## 1.1.0
 
 - Biomes from data pack biome mods such as Terralith now appear on the islands: the mod keeps the overworld biome list of the data packs and only replaces the terrain.
 - Islands get surface biomes only, with any biome list.
 - One island_generation.json file carries settings from the creation screen to a server, optionally with the seed; the server checks it before creating the world. Settings live in config/stratospherical.
 - Import, export and settings folder buttons work with that file.
+- Floating Nether: islands over the void with a start island at the Nether origin, getting smaller and sparser with distance; Nether biomes, fortresses, bastions and ores stay. Optional lava ocean, bedrock ceiling and floor; ores grow with distance, ancient debris slower.
+- Nether tab with its own presets: Floating Nether, Vanilla Nether, Lava Archipelago, Abyss, Huge Nether Continents, Extreme Nether.
+- Worlds created before keep their vanilla Nether.
 
 ## 1.0.0 (Stratospherical Frontier)
 

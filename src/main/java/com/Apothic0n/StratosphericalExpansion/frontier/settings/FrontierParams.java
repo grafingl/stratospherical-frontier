@@ -82,6 +82,27 @@ public final class FrontierParams {
     public static final FrontierParam TREES = slider("extra.trees", Category.EXTRA, Unit.PERCENT, 0, 300, 5, 100, false, null);
     public static final FrontierParam WATERFALLS = slider("extra.waterfalls", Category.EXTRA, Unit.PERCENT, 0, 300, 5, 100, true, null);
 
+    // The Nether, measured in Nether blocks from its origin, which sits under the overworld origin at 1:8
+    public static final FrontierParam NETHER_ENABLED = toggle("nether.enabled", Category.NETHER, 1, false, null);
+    public static final FrontierParam NETHER_START_SIZE = slider("nether.start_size", Category.NETHER, Unit.BLOCKS, 32, 600, 8, 160, false, null);
+    public static final FrontierParam NETHER_ISLAND_SIZE = slider("nether.island_size", Category.NETHER, Unit.BLOCKS, 16, 400, 4, 90, false, null);
+    public static final FrontierParam NETHER_FAR_SIZE = slider("nether.far_size", Category.NETHER, Unit.BLOCKS, 12, 300, 4, 40, false, null);
+    public static final FrontierParam NETHER_SHRINK_DISTANCE = slider("nether.shrink_distance", Category.NETHER, Unit.BLOCKS, 100, 5000, 50, 1000, false, null);
+    public static final FrontierParam NETHER_COVERAGE = slider("nether.coverage", Category.NETHER, Unit.PERCENT, 5, 90, 1, 45, false, null);
+    public static final FrontierParam NETHER_FAR_COVERAGE = slider("nether.far_coverage", Category.NETHER, Unit.PERCENT, 5, 90, 1, 22, true, null);
+    public static final FrontierParam NETHER_MEAN_HEIGHT = slider("nether.mean_height", Category.NETHER, Unit.HEIGHT, 24, 104, 1, 64, false, null);
+    public static final FrontierParam NETHER_HEIGHT_SPREAD = slider("nether.height_spread", Category.NETHER, Unit.BLOCKS, 0, 40, 1, 14, false, null);
+    public static final FrontierParam NETHER_THICKNESS = slider("nether.thickness", Category.NETHER, Unit.BLOCKS, 6, 80, 1, 28, false, null);
+    public static final FrontierParam NETHER_ROUGHNESS = slider("nether.roughness", Category.NETHER, Unit.PERCENT, 0, 100, 1, 50, true, null);
+    public static final FrontierParam NETHER_CAVES = slider("nether.caves", Category.NETHER, Unit.PERCENT, 0, 100, 1, 35, false, null);
+    public static final FrontierParam NETHER_LAVA_OCEAN = toggle("nether.lava_ocean", Category.NETHER, 0, false, null);
+    public static final FrontierParam NETHER_LAVA_LEVEL = slider("nether.lava_level", Category.NETHER, Unit.HEIGHT, 1, 100, 1, 31, false, null);
+    public static final FrontierParam NETHER_CEILING = toggle("nether.ceiling", Category.NETHER, 1, false, null);
+    public static final FrontierParam NETHER_FLOOR = toggle("nether.floor", Category.NETHER, 0, false, null);
+    public static final FrontierParam NETHER_ORE_MAX = slider("nether.ore_max_multiplier", Category.NETHER, Unit.MULTIPLIER, 1, 6, 0.05, 2.5, false, null);
+    public static final FrontierParam NETHER_ORE_DISTANCE = slider("nether.ore_max_distance", Category.NETHER, Unit.BLOCKS, 100, 5000, 50, 1500, true, null);
+    public static final FrontierParam NETHER_DEBRIS_GROWTH = slider("nether.debris_growth", Category.NETHER, Unit.PERCENT, 0, 100, 1, 40, false, null);
+
     /** Per-ore settings of the vanilla ores, in the order the screen lists them. */
     public static final List<OreParams> VANILLA_ORES = List.of(
             vanillaOre("coal", 40, 240),

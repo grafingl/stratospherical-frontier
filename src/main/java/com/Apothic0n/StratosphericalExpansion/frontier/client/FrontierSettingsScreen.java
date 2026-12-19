@@ -48,6 +48,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * "Island generation settings": opened with the Customize button of the world type on the world creation screen.
@@ -227,6 +228,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     private void settingsChanged() {
         settingsChangedAt = Util.getMillis();
         worldDirty = true;
+        paramTabs.forEach(ParamTab::syncNetherPreset);
     }
 
     // ParamList.Host
@@ -311,12 +313,28 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         final FrontierParam.Category category;
         final ParamList list;
         final PreviewPanel preview;
+        /** Nether presets, on the Nether tab only. */
+        @Nullable
+        final CycleButton<FrontierPresets.Preset> netherPreset;
         ScreenRectangle panelArea = ScreenRectangle.empty();
 
         ParamTab(FrontierParam.Category category) {
             this.category = category;
             this.list = new ParamList(minecraft, FrontierSettingsScreen.this, 200, 100, 0);
             this.preview = new PreviewPanel(0, 0, 100, 60);
+            this.netherPreset = category == FrontierParam.Category.NETHER
+                    ? CycleButton.<FrontierPresets.Preset>builder(preset -> Component.translatable(preset.translationKey()))
+                    .withValues(Stream.concat(FrontierPresets.NETHER.stream(), Stream.of(FrontierPresets.NETHER_CUSTOM)).toList())
+                    .withInitialValue(FrontierPresets.matchingNether(settings).orElse(FrontierPresets.NETHER_CUSTOM))
+                    .create(0, 0, 100, 20, Component.translatable("strato.nether.preset"), (b, preset) -> {
+                        if (preset != FrontierPresets.NETHER_CUSTOM) {
+                            applySettings(FrontierPresets.apply(preset, settings), presetName);
+                        }
+                    })
+                    : null;
+            if (netherPreset != null) {
+                netherPreset.setTooltip(Tooltip.create(Component.translatable("strato.nether.preset.desc")));
+            }
             preview.setMode(switch (category) {
                 case HEIGHT -> PreviewMode.SIDE;
                 case BEDROCK, ORES -> PreviewMode.SECTION;
@@ -348,6 +366,12 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             }
         }
 
+        void syncNetherPreset() {
+            if (netherPreset != null) {
+                netherPreset.setValue(FrontierPresets.matchingNether(settings).orElse(FrontierPresets.NETHER_CUSTOM));
+            }
+        }
+
         private boolean shown(FrontierParam param) {
             return advanced || !param.advanced();
         }
@@ -362,17 +386,25 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             preview.setWorld(previewWorld);
             consumer.accept(list);
             consumer.accept(preview);
+            if (netherPreset != null) {
+                consumer.accept(netherPreset);
+            }
         }
 
         @Override
         public void doLayout(ScreenRectangle area) {
             int panelWidth = area.width() - LIST_MIN_WIDTH >= PANEL_MIN_WIDTH ? Mth.clamp(area.width() * 9 / 25, PANEL_MIN_WIDTH, 300) : 0;
             int listWidth = area.width() - panelWidth;
+            if (netherPreset != null) {
+                netherPreset.setRectangle(Math.min(listWidth - 12, 300), 20, area.left() + 6, area.top() + 2);
+                area = new ScreenRectangle(area.left(), area.top() + 24, area.width(), area.height() - 24);
+            }
             list.updateSizeAndPosition(listWidth, area.height(), area.top());
             list.setX(area.left());
             panelArea = new ScreenRectangle(area.left() + listWidth + 4, area.top(), panelWidth - 4, area.height());
             int previewHeight = Math.min(area.height() / 3, (panelWidth - 8) * 9 / 16);
-            preview.visible = panelWidth > 0;
+            // The preview draws the overworld; the Nether has none.
+            preview.visible = panelWidth > 0 && category != FrontierParam.Category.NETHER;
             preview.setRectangle(Math.max(1, panelWidth - 12), Math.max(1, previewHeight), panelArea.left(), area.bottom() - previewHeight - 4);
         }
 
@@ -428,7 +460,8 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             presetButtons.clear();
             for (Map.Entry<String, FrontierSettings> entry : presets.entrySet()) {
                 String id = entry.getKey();
-                Button button = Button.builder(presetTitle(id), b -> applySettings(entry.getValue(), id))
+                Button button = Button.builder(presetTitle(id), b -> applySettings(id.startsWith("user:")
+                                ? entry.getValue() : FrontierPresets.apply(FrontierPresets.byId(id).orElseThrow(), settings), id))
                         .tooltip(Tooltip.create(Component.translatable(id.startsWith("user:") ? "strato.preset.user.desc" : "strato.preset." + id + ".desc")))
                         .build();
                 presetButtons.add(button);
@@ -453,7 +486,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                 return;
             }
             try {
-                FrontierSettings imported = IslandGenerationFile.read(Path.of(chosen)).overworld();
+                FrontierSettings imported = IslandGenerationFile.read(Path.of(chosen)).settings();
                 applySettings(imported, FrontierPresets.matching(imported).map(FrontierPresets.Preset::id).orElse("custom"));
                 showStatus(Component.translatable("strato.status.imported"));
             } catch (IslandGenerationFile.InvalidFileException e) {
@@ -623,7 +656,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                     .withValues(FrontierPresets.BUILT_IN)
                     .displayOnlyValue()
                     .withInitialValue(FrontierPresets.byId(presetName).orElse(FrontierPresets.BALANCED))
-                    .create(0, 0, 100, 20, Component.translatable("strato.preview.preset"), (b, preset) -> applySettings(preset.settings(), preset.id()));
+                    .create(0, 0, 100, 20, Component.translatable("strato.preview.preset"), (b, preset) -> applySettings(FrontierPresets.apply(preset, settings), preset.id()));
             presetButton.setTooltip(Tooltip.create(Component.translatable("strato.preview.preset.desc")));
             widgets.addAll(modeButtons);
             widgets.addAll(List.of(distanceSlider, autoButton, refreshButton, presetButton, panel));

@@ -1,6 +1,7 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.settings;
 
 import com.Apothic0n.StratosphericalExpansion.StratosphericalExpansion;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierDimension;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -58,7 +59,9 @@ public final class SettingsFiles {
 
     @SubscribeEvent
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
-        ActiveSettings.set(settingsForWorld(event.getServer()));
+        FrontierSettings settings = settingsForWorld(event.getServer());
+        ActiveSettings.set(settings);
+        FrontierDimension.apply(event.getServer(), settings);
     }
 
     @SubscribeEvent
@@ -69,16 +72,22 @@ public final class SettingsFiles {
     private static FrontierSettings settingsForWorld(MinecraftServer server) {
         Path worldFile = server.getWorldPath(LevelResource.ROOT).resolve(WORLD_FILE);
         if (Files.exists(worldFile)) {
-            return read(worldFile).orElseThrow(() -> new IllegalStateException(
+            FrontierSettings stored = read(worldFile).orElseThrow(() -> new IllegalStateException(
                     "Cannot read the island settings in " + worldFile + ". Fix the file or restore it from a backup."));
+            if (!stored.values().containsKey(FrontierParams.NETHER_ENABLED.id())) {
+                // A world made before the Nether had islands: its Nether keeps generating as it did.
+                stored = stored.with(FrontierParams.NETHER_ENABLED, 0);
+                write(worldFile, stored);
+            }
+            return stored;
         }
         FrontierSettings settings;
         if (!server.getWorldData().overworldData().isInitialized()) {
             FrontierSettings picked = ActiveSettings.takePendingNewWorld();
             settings = picked != null ? picked : newWorldDefaults(server.getWorldData().worldGenOptions().seed());
         } else {
-            // A world made before this mod version: keep its terrain seamless.
-            settings = FrontierPresets.ORIGINAL.settings();
+            // A world made before this mod was installed: keep its terrain seamless.
+            settings = FrontierPresets.ORIGINAL.settings().with(FrontierParams.NETHER_ENABLED, 0);
         }
         write(worldFile, settings);
         return settings;
@@ -101,7 +110,7 @@ public final class SettingsFiles {
                     + ". Put level-seed=" + contents.seed().getAsLong() + " into server.properties, delete the new world folder and start again,"
                     + " or remove the seed line from the file.");
         }
-        return contents.overworld();
+        return contents.settings();
     }
 
     /** What the new world file asks for, as a starting point for the settings screen; balanced when it is unusable. */
@@ -109,7 +118,7 @@ public final class SettingsFiles {
         Path file = newWorldFile();
         if (Files.exists(file)) {
             try {
-                return IslandGenerationFile.read(file).overworld();
+                return IslandGenerationFile.read(file).settings();
             } catch (IslandGenerationFile.InvalidFileException ignored) {
                 // The server-side read reports the problem when a world is created from it.
             }

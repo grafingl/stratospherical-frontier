@@ -6,6 +6,7 @@ import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -13,6 +14,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -25,9 +27,9 @@ import java.util.Optional;
 import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
 
 /**
- * Scales every ore vein attempt in the island overworld: how many veins are placed grows with the distance to the
- * world origin, and each ore has its own frequency, vein size and height range. Works on any ore made with the
- * vanilla ore features, so ores of other mods follow the distance too.
+ * Scales every ore vein attempt in the island overworld and the floating Nether: how many veins are placed grows with
+ * the distance to the dimension's origin, and in the overworld each ore has its own frequency, vein size and height
+ * range. Works on any ore made with the vanilla ore features, so ores of other mods follow the distance too.
  */
 public final class OreScaling {
     private static final ThreadLocal<Boolean> PLACING = ThreadLocal.withInitial(() -> false);
@@ -42,7 +44,10 @@ public final class OreScaling {
             return null;
         }
         FrontierSettings settings = ActiveSettings.get();
-        if (!settings.isFrontier() || context.level().getLevel().dimension() != Level.OVERWORLD) {
+        ResourceKey<Level> dimension = context.level().getLevel().dimension();
+        boolean overworld = dimension == Level.OVERWORLD && settings.isFrontier();
+        boolean nether = dimension == Level.NETHER && settings.enabled(NETHER_ENABLED);
+        if (!overworld && !nether) {
             return null;
         }
         OreConfiguration config = context.config();
@@ -53,11 +58,13 @@ public final class OreScaling {
         if (!ore.is(Tags.Blocks.ORES)) {
             return null;
         }
-        OreRule rule = OreRule.of(settings, ore.getBlock());
         RandomSource random = context.random();
         BlockPos origin = context.origin();
-
-        double amount = distanceMultiplier(settings, Math.sqrt((double) origin.getX() * origin.getX() + (double) origin.getZ() * origin.getZ())) * rule.frequency();
+        double distance = Math.sqrt((double) origin.getX() * origin.getX() + (double) origin.getZ() * origin.getZ());
+        OreRule rule = overworld ? OreRule.of(settings, ore.getBlock()) : OreRule.UNCHANGED;
+        double amount = rule.frequency() * (overworld
+                ? distanceMultiplier(settings, distance)
+                : netherMultiplier(settings, distance, ore.is(Blocks.ANCIENT_DEBRIS)));
         int attempts = Mth.floor(amount);
         if (random.nextDouble() < amount - attempts) {
             attempts++;
@@ -123,8 +130,23 @@ public final class OreScaling {
         return start + (max - start) * Math.pow(progress, 1 / settings.fraction(ORE_GROWTH));
     }
 
+    /**
+     * Vein count multiplier in the Nether: from 1 at its origin up to the maximum at the full distance. Ancient debris
+     * gets only part of that growth, so it stays rare.
+     */
+    public static double netherMultiplier(FrontierSettings settings, double distance, boolean debris) {
+        double growth = settings.get(NETHER_ORE_MAX) - 1;
+        if (debris) {
+            growth *= settings.fraction(NETHER_DEBRIS_GROWTH);
+        }
+        return 1 + growth * Mth.clamp(distance / settings.get(NETHER_ORE_DISTANCE), 0, 1);
+    }
+
     /** Frequency, vein size and height range of one ore block. */
     record OreRule(double frequency, double size, int minY, int maxY) {
+        /** The ore's own frequency, size and height. */
+        static final OreRule UNCHANGED = new OreRule(1, 1, 0, -1);
+
         static OreRule of(FrontierSettings settings, Block block) {
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
             Optional<FrontierParams.OreParams> vanilla = id.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)

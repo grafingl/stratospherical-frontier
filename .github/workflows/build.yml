@@ -73,6 +73,9 @@ jobs:
           run_world 42 original original-42
           run_world 42 extreme extreme-42
           run_world 42 "" extreme-42-restarted keep
+          run_world 42 balanced/nether_lava_archipelago nether-lava-42
+          run_world 42 balanced/nether_abyss nether-abyss-42
+          run_world 42 balanced/nether_vanilla nether-vanilla-42
           # Another biome mod next to this one: its biomes have to appear.
           mkdir -p mods-extra
           curl -sSfL -o mods-extra/GlitchCore.jar https://maven.minecraftforge.net/com/github/glitchfiend/GlitchCore-neoforge/1.21.1-2.1.0.2/GlitchCore-neoforge-1.21.1-2.1.0.2.jar

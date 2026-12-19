@@ -17,14 +17,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 
 /**
  * The single island_generation.json file that carries generation settings from the creation screen to a server:
- * format version, mod version, preset name, every parameter and optionally the seed the settings were tuned on.
+ * format version, mod version, and for the overworld and the Nether the preset name and every parameter, plus
+ * optionally the seed the settings were tuned on.
  * Reading is strict: a file that cannot be applied exactly is rejected with the field at fault.
  */
-public record IslandGenerationFile(FrontierSettings overworld, OptionalLong seed) {
+public record IslandGenerationFile(FrontierSettings settings, OptionalLong seed) {
     public static final String FILE_NAME = "island_generation.json";
     public static final int FORMAT_VERSION = 1;
     private static final String CUSTOM_PRESET = "custom";
@@ -42,13 +44,19 @@ public record IslandGenerationFile(FrontierSettings overworld, OptionalLong seed
         root.addProperty("format_version", FORMAT_VERSION);
         root.addProperty("mod_version", modVersion());
         seed.ifPresent(value -> root.addProperty("seed", Long.toString(value)));
-        JsonObject dimension = new JsonObject();
-        dimension.addProperty("preset", FrontierPresets.matching(overworld).map(FrontierPresets.Preset::id).orElse(CUSTOM_PRESET));
-        JsonObject values = new JsonObject();
-        overworld.complete().values().forEach(values::addProperty);
-        dimension.add("settings", values);
-        root.add("overworld", dimension);
+        FrontierSettings complete = settings.complete();
+        root.add("overworld", section(FrontierPresets.matching(settings), complete.only(param -> !FrontierPresets.isNether(param))));
+        root.add("nether", section(FrontierPresets.matchingNether(settings), complete.only(FrontierPresets::isNether)));
         return GSON.toJson(root);
+    }
+
+    private static JsonObject section(Optional<FrontierPresets.Preset> preset, FrontierSettings values) {
+        JsonObject section = new JsonObject();
+        section.addProperty("preset", preset.map(FrontierPresets.Preset::id).orElse(CUSTOM_PRESET));
+        JsonObject json = new JsonObject();
+        values.values().forEach(json::addProperty);
+        section.add("settings", json);
+        return section;
     }
 
     public void write(Path file) {
@@ -84,17 +92,24 @@ public record IslandGenerationFile(FrontierSettings overworld, OptionalLong seed
         if (root.has("seed")) {
             seed = OptionalLong.of(seedValue(file, root.get("seed")));
         }
-        if (!(root.get("overworld") instanceof JsonObject dimension)) {
-            throw new InvalidFileException(file, "overworld", "is missing or not an object");
+        Map<String, Double> raw = new LinkedHashMap<>();
+        readSection(file, root, "overworld", false, raw);
+        readSection(file, root, "nether", true, raw);
+        return new IslandGenerationFile(FrontierSettings.of(raw), seed);
+    }
+
+    private static void readSection(Path file, JsonObject root, String name, boolean nether, Map<String, Double> raw) {
+        if (!(root.get(name) instanceof JsonObject dimension)) {
+            throw new InvalidFileException(file, name, "is missing or not an object");
         }
         if (!(dimension.get("settings") instanceof JsonObject values)) {
-            throw new InvalidFileException(file, "overworld.settings", "is missing or not an object");
+            throw new InvalidFileException(file, name + ".settings", "is missing or not an object");
         }
-        Map<String, Double> raw = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : values.entrySet()) {
-            String field = "overworld.settings." + entry.getKey();
+            String field = name + ".settings." + entry.getKey();
             FrontierParam param = FrontierParams.byId(entry.getKey())
-                    .orElseThrow(() -> new InvalidFileException(file, field, "is not a parameter of this mod version"));
+                    .filter(found -> FrontierPresets.isNether(found) == nether)
+                    .orElseThrow(() -> new InvalidFileException(file, field, "is not a parameter of the " + name + " in this mod version"));
             if (!(entry.getValue() instanceof JsonPrimitive primitive) || !primitive.isNumber()) {
                 throw new InvalidFileException(file, field, "must be a number");
             }
@@ -104,7 +119,6 @@ public record IslandGenerationFile(FrontierSettings overworld, OptionalLong seed
             }
             raw.put(entry.getKey(), value);
         }
-        return new IslandGenerationFile(FrontierSettings.of(raw), seed);
     }
 
     private static int integer(Path file, JsonObject root, String field) {
