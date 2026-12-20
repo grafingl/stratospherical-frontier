@@ -32,7 +32,11 @@ public final class NetherIslands {
     private static final double WARP_PER_SIZE = 0.35;
     /** How much field above the threshold turns an island edge into its full thickness. */
     private static final double EDGE_WIDTH = 0.6;
+    /** Field above the threshold held at the middle of the start island: twice what full thickness needs. */
+    private static final double START_FIELD = 2 * EDGE_WIDTH;
     private static final double START_BOOST = 2.6;
+    private static final double START_FALLOFF = 10;
+    private static final double START_SOLID_BIAS = 1.2;
     private static final double START_EDGE_INNER = 0.55;
     private static final double START_EDGE_OUTER = 1.2;
 
@@ -67,6 +71,8 @@ public final class NetherIslands {
         public boolean land;
         /** 0 at and beyond the island edge, 1 well inside. */
         public double shape;
+        /** 1 on the start island, fading to 0 around it. */
+        public double start;
         public double top, bottom;
     }
 
@@ -103,12 +109,16 @@ public final class NetherIslands {
         double wx = x + size * WARP_PER_SIZE * sample(Key.WARP_X, x, z, WARP_SCALE);
         double wz = z + size * WARP_PER_SIZE * sample(Key.WARP_Z, x, z, WARP_SCALE);
         double field = field(wx, wz, size * FIELD_SCALE_PER_SIZE);
-        field += START_BOOST * IslandTerrain.smoothstep(startRadius * START_EDGE_OUTER, startRadius * START_EDGE_INNER, distance);
-        double edge = field - IslandTerrain.inverseNormal(1 - cover);
+        double start = IslandTerrain.smoothstep(startRadius * START_EDGE_OUTER, startRadius * START_EDGE_INNER, distance);
+        double threshold = IslandTerrain.inverseNormal(1 - cover);
+        // The start island is always there: at its middle the field is held well above the threshold.
+        field = Math.max(field + START_BOOST * start, threshold + START_FIELD * start - START_FALLOFF * (1 - start));
+        double edge = field - threshold;
         // Thickness goes to zero at the island edge, so the density stays continuous into the empty space around it.
         double shape = Math.sqrt(Mth.clamp(edge / EDGE_WIDTH, 0, 1));
         column.land = edge > 0;
         column.shape = shape;
+        column.start = start;
         double top = meanHeight + heightSpread * sample(Key.HEIGHT, x, z, HEIGHT_SCALE)
                 + roughness * HILL_HEIGHT * shape * sample(Key.RELIEF, x, z, HILL_SCALE);
         double depth = thickness * shape * (1 + THICKNESS_VARIATION * sample(Key.THICKNESS, x, z, THICKNESS_SCALE))
@@ -153,7 +163,8 @@ public final class NetherIslands {
             inside += column.shape * roughness * DETAIL_WEIGHT * noises.sample3d(Key.DETAIL,
                     column.x / DETAIL_SCALE_XZ + OFFSET, y / DETAIL_SCALE_Y, column.z / DETAIL_SCALE_XZ + OFFSET);
         }
-        double density = Math.min(inside, caveNoise + caveBias);
+        // The start island keeps most of its rock, so the first portal has solid ground around it.
+        double density = Math.min(inside, caveNoise + caveBias + START_SOLID_BIAS * column.start);
         if (ceiling || floor) {
             double shell = SHELL_VARIATION * sample(Key.VARIATION, column.x, column.z, SHELL_SCALE);
             if (ceiling) {

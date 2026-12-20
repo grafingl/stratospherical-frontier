@@ -37,8 +37,12 @@ final class NetherReport {
     private static final int BIOME_RADIUS = 1500;
     private static final int BIOME_STEP = 48;
     private static final int STRUCTURE_SEARCH_CHUNKS = 64;
-    private static final int ORE_WINDOW_CHUNKS = 4;
     private static final int TOP = 127;
+    private static final double MIN_START_ROCK = 12;
+    private static final int ORE_RING_POINTS = 8;
+    private static final int ORE_NEAR_RING = 96;
+    /** Far ores must reach at least this share of the expected growth, as biomes make the counts noisy. */
+    private static final double ORE_GROWTH_SHARE = 0.5;
 
     private NetherReport() {}
 
@@ -71,7 +75,7 @@ final class NetherReport {
     }
 
     @Nullable
-    private static NetherIslands islandsOf(ServerLevel nether) {
+    static NetherIslands islandsOf(ServerLevel nether) {
         NetherIslands[] found = new NetherIslands[1];
         nether.getChunkSource().randomState().router().finalDensity().mapAll(function -> {
             if (function instanceof NetherTerrainFunction terrain && terrain.islands() != null) {
@@ -163,11 +167,18 @@ final class NetherReport {
         }
         ChunkAccess start = nether.getChunk(0, 0);
         int rock = 0;
-        for (int y = 1; y < TOP - 8; y++) {
-            rock += start.getBlockState(new BlockPos(8, y, 8)).isAir() ? 0 : 1;
+        int columns = 0;
+        for (int x = 0; x < 16; x += 3) {
+            for (int z = 0; z < 16; z += 3) {
+                for (int y = 1; y < TOP - 8; y++) {
+                    rock += start.getBlockState(new BlockPos(x, y, z)).isAir() ? 0 : 1;
+                }
+                columns++;
+            }
         }
-        report.append("nether start island column: ").append(rock).append(" blocks\n");
-        if (rock < 8) {
+        double perColumn = rock / (double) columns;
+        report.append(String.format("nether start island: %.1f blocks per column%n", perColumn));
+        if (perColumn < MIN_START_ROCK) {
             failures.add("the Nether start island is missing");
         }
     }
@@ -187,40 +198,48 @@ final class NetherReport {
         return new BlockPos(6000, 0, 0);
     }
 
+    /** Ore per rock on two rings of chunk windows: close to the origin and at the full ore distance. */
     private static void ores(ServerLevel nether, FrontierSettings settings, StringBuilder report, List<String> failures) {
-        double near = orePerThousand(nether, 0);
         int farDistance = (int) settings.get(FrontierParams.NETHER_ORE_DISTANCE);
-        double far = orePerThousand(nether, farDistance);
-        report.append(String.format("nether quartz+gold per 1000 netherrack: %.1f at 0, %.1f at %d (expected x%.2f)%n",
-                near, far, farDistance, OreScaling.netherMultiplier(settings, farDistance, false)));
-        if (far <= near) {
+        int[] near = oreRing(nether, ORE_NEAR_RING);
+        int[] far = oreRing(nether, farDistance);
+        double nearRate = rate(near);
+        double farRate = rate(far);
+        double expected = OreScaling.netherMultiplier(settings, farDistance, false) / OreScaling.netherMultiplier(settings, ORE_NEAR_RING, false);
+        report.append(String.format("nether quartz+gold per 1000 rock: %.1f near, %.1f at %d (x%.2f, expected x%.2f); ancient debris %d near, %d far%n",
+                nearRate, farRate, farDistance, farRate / Math.max(1.0E-9, nearRate), expected, near[2], far[2]));
+        if (farRate < nearRate * (1 + (expected - 1) * ORE_GROWTH_SHARE)) {
             failures.add("Nether ores do not get richer with distance");
         }
     }
 
-    private static double orePerThousand(ServerLevel nether, int distance) {
-        int rock = 0;
-        int ore = 0;
-        int baseChunk = distance >> 4;
-        for (int cx = 0; cx < ORE_WINDOW_CHUNKS; cx++) {
-            for (int cz = 0; cz < ORE_WINDOW_CHUNKS; cz++) {
-                ChunkAccess chunk = nether.getChunk(baseChunk + cx, cz);
-                BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-                for (int x = 0; x < 16; x++) {
-                    for (int z = 0; z < 16; z++) {
-                        for (int y = 1; y < TOP; y++) {
-                            BlockState state = chunk.getBlockState(pos.set(x, y, z));
-                            if (state.is(Blocks.NETHERRACK)) {
-                                rock++;
-                            } else if (state.is(Blocks.NETHER_QUARTZ_ORE) || state.is(Blocks.NETHER_GOLD_ORE)) {
-                                ore++;
-                            }
+    private static double rate(int[] counts) {
+        return counts[0] == 0 ? 0 : counts[1] * 1000.0 / counts[0];
+    }
+
+    /** Rock, quartz and gold ore, and ancient debris in single chunks around a ring. */
+    private static int[] oreRing(ServerLevel nether, int radius) {
+        int[] counts = new int[3];
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < ORE_RING_POINTS; i++) {
+            double angle = 2 * Math.PI * i / ORE_RING_POINTS;
+            ChunkAccess chunk = nether.getChunk((int) Math.round(radius * Math.cos(angle)) >> 4, (int) Math.round(radius * Math.sin(angle)) >> 4);
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    for (int y = 1; y < TOP; y++) {
+                        BlockState state = chunk.getBlockState(pos.set(x, y, z));
+                        if (state.is(Blocks.NETHERRACK) || state.is(Blocks.BLACKSTONE) || state.is(Blocks.BASALT)) {
+                            counts[0]++;
+                        } else if (state.is(Blocks.NETHER_QUARTZ_ORE) || state.is(Blocks.NETHER_GOLD_ORE)) {
+                            counts[1]++;
+                        } else if (state.is(Blocks.ANCIENT_DEBRIS)) {
+                            counts[2]++;
                         }
                     }
                 }
             }
         }
-        return rock == 0 ? 0 : ore * 1000.0 / rock;
+        return counts;
     }
 
     /** A portal leading into the void must come with a platform to stand on. */

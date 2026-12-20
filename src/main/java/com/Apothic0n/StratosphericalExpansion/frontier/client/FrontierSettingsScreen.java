@@ -1,10 +1,5 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.client;
 
-import com.Apothic0n.StratosphericalExpansion.frontier.settings.IslandGenerationFile;
-import net.minecraft.client.gui.components.toasts.SystemToast;
-import org.lwjgl.util.tinyfd.TinyFileDialogs;
-import java.io.IOException;
-import java.nio.file.Files;
 import com.Apothic0n.StratosphericalExpansion.frontier.client.preview.PreviewMode;
 import com.Apothic0n.StratosphericalExpansion.frontier.client.preview.PreviewPanel;
 import com.Apothic0n.StratosphericalExpansion.frontier.client.preview.PreviewWorld;
@@ -13,6 +8,7 @@ import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParam;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierPresets;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.IslandGenerationFile;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.SettingsFiles;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.ChatFormatting;
@@ -28,6 +24,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.components.tabs.TabNavigationBar;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -39,8 +36,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.neoforged.fml.loading.FMLPaths;
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
-import javax.annotation.Nullable;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -49,6 +49,7 @@ import java.util.Map;
 import java.util.OptionalLong;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import javax.annotation.Nullable;
 
 /**
  * "Island generation settings": opened with the Customize button of the world type on the world creation screen.
@@ -522,7 +523,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             Path file = SettingsFiles.exportForServer(settings, exportedSeed());
             Util.getPlatform().openFile(file.getParent().toFile());
             showStatus(Component.translatable(seedChosen ? "strato.status.server_file_seed" : "strato.status.server_file",
-                    file.toString(), seed));
+                    FMLPaths.GAMEDIR.get().relativize(file).toString().replace('\\', '/'), seed));
         }
 
         /** The seed typed on the creation screen goes into exported files; a random one does not. */

@@ -6,6 +6,7 @@ import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierPresets;
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
+import com.Apothic0n.StratosphericalExpansion.frontier.terrain.NetherIslands;
 import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierWorlds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -22,6 +23,7 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.locale.Language;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -188,10 +190,33 @@ public final class ScreenshotRun {
         cut("31_cut_far_8000", 8000, 0, false, false);
         cut("32_cut_low_island_bedrock", 0, 0, true, false);
         cut("33_low_island_xray", 0, 0, true, true);
-        then(mc -> command(mc, "execute in minecraft:the_nether run tp " + PLAYER + " -70 80 -70 -45 14"), 700);
-        shot("26_nether_start_island");
-        then(mc -> command(mc, "execute in minecraft:the_nether run tp " + PLAYER + " 1130 80 -70 -45 14"), 700);
-        shot("27_nether_at_1200_blocks");
+        netherView("26_nether_start_island", 0, 0, -40, 18, -40);
+        netherView("27_nether_at_1200_blocks", 1200, 0, -28, 14, -28);
+    }
+
+    /** Looks from an offset at the Nether island nearest to a point. */
+    private static void netherView(String name, int x, int z, int dx, int dy, int dz) {
+        then(mc -> {
+            IntegratedServer server = mc.getSingleplayerServer();
+            server.executeBlocking(() -> {
+                NetherIslands islands = NetherReport.islandsOf(server.getLevel(Level.NETHER));
+                if (islands == null) {
+                    note(name + ": the Nether has no islands");
+                    return;
+                }
+                NetherIslands.Column column = new NetherIslands.Column();
+                for (int r = 0; r < 2000; r += 8) {
+                    islands.fill(column, x + r, z);
+                    if (column.shape > 0.8) {
+                        command(mc, String.format("execute in minecraft:the_nether run tp %s %d %d %d -45 25",
+                                PLAYER, x + r + dx, (int) column.top + dy, z + dz));
+                        note(name + ": island at " + (x + r) + " " + (int) column.top + " " + z);
+                        return;
+                    }
+                }
+            });
+        }, 700);
+        shot(name);
     }
 
     /** Looks from an offset at the land nearest to a point. */

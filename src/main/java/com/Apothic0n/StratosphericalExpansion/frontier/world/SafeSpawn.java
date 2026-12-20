@@ -4,11 +4,13 @@ import com.Apothic0n.StratosphericalExpansion.StratosphericalExpansion;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.MiscOverworldFeatures;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -25,6 +27,9 @@ import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierP
 public final class SafeSpawn {
     private static final int STEP = 8;
     private static final int SLOPE_PROBE = 6;
+    private static final int SURFACE_SEARCH = 32;
+    private static final int SURFACE_STEP = 4;
+    private static final int SURFACE_POINTS = 12;
 
     private SafeSpawn() {}
 
@@ -39,8 +44,7 @@ public final class SafeSpawn {
             return;
         }
         BlockPos column = findColumn(terrain, ActiveSettings.get().fraction(SPAWN_SAFETY), ActiveSettings.get().get(START_ISLAND));
-        int y = chunks.getGenerator().getBaseHeight(column.getX(), column.getZ(), Heightmap.Types.MOTION_BLOCKING, level, chunks.randomState());
-        BlockPos spawn = new BlockPos(column.getX(), y, column.getZ());
+        BlockPos spawn = standingSpot(level, terrain, column);
         event.getSettings().setSpawn(spawn, 0.0f);
         event.setCanceled(true);
         if (level.getServer().getWorldData().worldGenOptions().generateBonusChest()) {
@@ -48,6 +52,28 @@ public final class SafeSpawn {
                     .flatMap(registry -> registry.getHolder(MiscOverworldFeatures.BONUS_CHEST))
                     .ifPresent(feature -> feature.value().place(level, chunks.getGenerator(), level.random, spawn));
         }
+    }
+
+    /**
+     * The generated surface at or next to a column, skipping spots where caves or ravines cut through the ground,
+     * so the spawn stands on solid blocks of the island rather than in a hole.
+     */
+    private static BlockPos standingSpot(ServerLevel level, IslandTerrain terrain, BlockPos column) {
+        for (int r = 0; r <= SURFACE_SEARCH; r += SURFACE_STEP) {
+            int points = r == 0 ? 1 : SURFACE_POINTS;
+            for (int i = 0; i < points; i++) {
+                double angle = 2 * Math.PI * i / points;
+                int x = column.getX() + (int) Math.round(r * Math.cos(angle));
+                int z = column.getZ() + (int) Math.round(r * Math.sin(angle));
+                BlockPos spot = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                IslandTerrain.Column c = terrain.column(x, z);
+                BlockState ground = level.getBlockState(spot.below());
+                if (spot.getY() > c.bottom + SURFACE_STEP && ground.isFaceSturdy(level, spot.below(), Direction.UP) && ground.getFluidState().isEmpty()) {
+                    return spot;
+                }
+            }
+        }
+        return new BlockPos(column.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ()), column.getZ());
     }
 
     /**
