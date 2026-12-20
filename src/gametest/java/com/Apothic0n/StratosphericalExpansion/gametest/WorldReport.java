@@ -177,7 +177,7 @@ public final class WorldReport {
             report.append("bedrock: no very low island within 20000 blocks\n");
             return;
         }
-        int bedrock = 0, deepslate = 0, exposed = 0, touching = 0, aboveLimit = 0;
+        int bedrock = 0, deepslate = 0, exposed = 0, fromBelow = 0, touching = 0, aboveLimit = 0;
         int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
         int cx = low.getX() >> 4, cz = low.getZ() >> 4;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -200,6 +200,7 @@ public final class WorldReport {
                                 for (Direction d : Direction.values()) {
                                     BlockState next = level.getBlockState(pos.set(wx + d.getStepX(), y + d.getStepY(), wz + d.getStepZ()));
                                     if (next.isAir()) exposed++;
+                                    if (next.isAir() && d == Direction.DOWN) fromBelow++;
                                     if (next.is(Blocks.BEDROCK)) touching++;
                                 }
                                 pos.set(wx, y, wz);
@@ -209,8 +210,11 @@ public final class WorldReport {
                 }
             }
         }
-        report.append(String.format("bedrock: low island at %s, %d bedrock, %d deepslate (one per %.1f), y %d..%d, %d faces open to air (caves), %d touching faces, %d in columns above the height limit%n",
-                low.toShortString(), bedrock, deepslate, bedrock == 0 ? 0 : (deepslate + bedrock) / (double) bedrock, minY, maxY, exposed, touching, aboveLimit));
+        report.append(String.format("bedrock: low island at %s, %d bedrock, %d deepslate (one per %.1f), y %d..%d, %d faces open to air (%d seen from below), %d touching faces, %d in columns above the height limit%n",
+                low.toShortString(), bedrock, deepslate, bedrock == 0 ? 0 : (deepslate + bedrock) / (double) bedrock, minY, maxY, exposed, fromBelow, touching, aboveLimit));
+        if (settings.enabled(FrontierParams.BEDROCK_UNDERSIDE) && fromBelow == 0) {
+            failures.add("no bedrock seen from below with the underside option");
+        }
         if (settings.enabled(FrontierParams.BEDROCK_ENABLED) && bedrock == 0) {
             failures.add("no bedrock in a very low island");
         }

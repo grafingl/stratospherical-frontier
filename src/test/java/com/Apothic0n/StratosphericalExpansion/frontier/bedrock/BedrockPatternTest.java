@@ -1,6 +1,7 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.bedrock;
 
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierPresets;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
 import net.minecraft.core.Direction;
 import org.junit.Test;
@@ -58,5 +59,13 @@ public class BedrockPatternTest {
     @Test
     public void disabledMeansNoPattern() {
         assertNull(BedrockPattern.of(FrontierSettings.of(Map.of(FrontierParams.BEDROCK_ENABLED.id(), 0.0)), 1L));
+    }
+
+    @Test
+    public void undersideOnlyWhenAsked() {
+        assertFalse(BedrockPattern.of(FrontierPresets.BALANCED.settings(), 1).onUnderside(1));
+        BedrockPattern underside = BedrockPattern.of(FrontierPresets.BALANCED.settings().with(FrontierParams.BEDROCK_UNDERSIDE, 1), 1);
+        assertTrue(underside.onUnderside(1));
+        assertFalse(underside.onUnderside(2));
     }
 }

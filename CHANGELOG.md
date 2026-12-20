@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- "Bedrock underneath" option: the same single bedrock blocks also appear in the lowest layer of low islands, so bedrock shows from below and on cave ceilings.
+
 ## 1.1.0
 
 - Biomes from data pack biome mods such as Terralith now appear on the islands: the mod keeps the overworld biome list of the data packs and only replaces the terrain.

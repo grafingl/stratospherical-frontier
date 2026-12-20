@@ -30,6 +30,8 @@ public final class PreviewRenderer {
     private static final int SNOW = 0xFFF0F6F8;
     /** Height where most biomes switch from deepslate to stone. */
     private static final int STONE_LINE = 32;
+    /** Rock between bedrock and the air above it, as in the world. */
+    private static final int BEDROCK_SURFACE_MARGIN = 3;
     private static final int LAND_SEARCH = 2000;
     private static final int CROP_MARGIN = 8;
     private static final int MIN_CROP_ROWS = 64;
@@ -205,10 +207,16 @@ public final class PreviewRenderer {
         int bottom = y;
         while (bottom > 0 && solid[bottom - 1]) bottom--;
         int depthBelow = y - bottom + 1;
-        if (depthAbove <= 3 || depthBelow <= 3 || WORLD_BOTTOM + top > bedrockTop) {
+        if (depthAbove <= BEDROCK_SURFACE_MARGIN || WORLD_BOTTOM + top > bedrockTop) {
             return false;
         }
-        int deepslateTop = Math.min(WORLD_BOTTOM + top - 3, STONE_LINE);
+        if (bedrock.onUnderside(depthBelow)) {
+            return bedrock.isBedrock(x, worldY, z);
+        }
+        if (depthBelow <= BEDROCK_SURFACE_MARGIN) {
+            return false;
+        }
+        int deepslateTop = Math.min(WORLD_BOTTOM + top - BEDROCK_SURFACE_MARGIN, STONE_LINE);
         return bedrock.inBand(WORLD_BOTTOM + bottom, deepslateTop, worldY) && bedrock.isBedrock(x, worldY, z);
     }
 

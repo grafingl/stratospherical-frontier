@@ -62,6 +62,7 @@ public final class FrontierParams {
     public static final FrontierParam BEDROCK_DENSITY = slider("bedrock.density", Category.BEDROCK, Unit.PERCENT, 0, 100, 1, 100, false, "bedrock");
     public static final FrontierParam BEDROCK_INTERVAL_MIN = slider("bedrock.interval_min", Category.BEDROCK, Unit.COUNT, 7, 40, 1, 7, true, "bedrock");
     public static final FrontierParam BEDROCK_INTERVAL_MAX = slider("bedrock.interval_max", Category.BEDROCK, Unit.COUNT, 7, 60, 1, 10, true, "bedrock");
+    public static final FrontierParam BEDROCK_UNDERSIDE = toggle("bedrock.underside", Category.BEDROCK, 0, false, "bedrock");
     public static final FrontierParam BEDROCK_CLUSTER = slider("bedrock.max_cluster", Category.BEDROCK, Unit.COUNT, 1, 3, 1, 1, true, "bedrock");
 
     // Ores, shared

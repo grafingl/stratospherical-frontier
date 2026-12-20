@@ -30,6 +30,7 @@ public final class BedrockPattern {
     private final double minInterval;
     private final double maxInterval;
     private final int maxCluster;
+    private final boolean underside;
 
     private BedrockPattern(long seed, FrontierSettings settings) {
         this.seed = seed;
@@ -41,6 +42,7 @@ public final class BedrockPattern {
         this.minInterval = Math.min(low, high);
         this.maxInterval = Math.max(low, high);
         this.maxCluster = (int) settings.get(BEDROCK_CLUSTER);
+        this.underside = settings.enabled(BEDROCK_UNDERSIDE);
     }
 
     @Nullable
@@ -64,6 +66,14 @@ public final class BedrockPattern {
         double center = bottom + position * span;
         double halfWidth = Math.max(MIN_BAND_HALF_WIDTH, span * BAND_HALF_WIDTH);
         return Math.abs(y - center) <= halfWidth;
+    }
+
+    /**
+     * Whether a deepslate block with {@code depthBelow} rock blocks down to the air, counting itself, may also take
+     * bedrock: with the underside option the lowest layer does, so bedrock shows on the underside and cave ceilings.
+     */
+    public boolean onUnderside(int depthBelow) {
+        return underside && depthBelow == 1;
     }
 
     public boolean isBedrock(int x, int y, int z) {

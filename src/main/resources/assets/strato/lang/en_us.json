@@ -145,6 +145,8 @@
   "strato.param.bedrock.interval_min.desc": "At most one bedrock block per this many suitable deepslate blocks.",
   "strato.param.bedrock.interval_max": "Maximum interval",
   "strato.param.bedrock.interval_max.desc": "At least one bedrock block per this many suitable deepslate blocks.",
+  "strato.param.bedrock.underside": "Bedrock underneath",
+  "strato.param.bedrock.underside.desc": "Bedrock also appears in the lowest layer of low islands, so it shows from below and on cave ceilings. The same single blocks, about one in 7–10.",
   "strato.param.bedrock.max_cluster": "Cluster size",
   "strato.param.bedrock.max_cluster.desc": "1 means single blocks that never touch each other. 2–3 give short chains of that length.",
   "strato.param.ores.distance_enabled": "Ores depend on distance",

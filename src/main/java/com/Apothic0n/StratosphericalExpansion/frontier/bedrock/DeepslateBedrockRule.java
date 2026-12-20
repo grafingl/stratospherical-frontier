@@ -20,7 +20,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Wraps the overworld surface rules and turns a few deepslate blocks inside very low islands into bedrock.
+ * Wraps the overworld surface rules and turns a few deepslate blocks inside very low islands into bedrock, and
+ * with the underside option also on their underside.
  * The placement only depends on the column shape and the world seed, so it is the same whatever order the
  * chunks generate in.
  */
@@ -30,7 +31,7 @@ public final class DeepslateBedrockRule implements SurfaceRules.RuleSource {
 
     /** Below this height the overworld rules always make deepslate. */
     private static final int ALWAYS_DEEPSLATE_Y = 0;
-    /** Blocks between bedrock and air above or below, so it never shows on an island surface. */
+    /** Blocks between bedrock and air above it, and below it inside the island, so it never shows on the top surface. */
     private static final int SURFACE_MARGIN = 3;
 
     private final SurfaceRules.RuleSource inner;
@@ -61,19 +62,22 @@ public final class DeepslateBedrockRule implements SurfaceRules.RuleSource {
         return (x, y, z) -> {
             BlockState state = innerRule.tryApply(x, y, z);
             boolean deepslate = state == null ? y <= ALWAYS_DEEPSLATE_Y : state.is(Blocks.DEEPSLATE);
-            if (deepslate && inBand(context, pattern, y) && pattern.isBedrock(x, y, z)) {
+            if (deepslate && canHoldBedrock(context, pattern, y) && pattern.isBedrock(x, y, z)) {
                 return BEDROCK;
             }
             return state;
         };
     }
 
-    private boolean inBand(SurfaceRules.Context context, BedrockPattern pattern, int y) {
-        if (context.stoneDepthAbove <= SURFACE_MARGIN || context.stoneDepthBelow <= SURFACE_MARGIN) {
+    private boolean canHoldBedrock(SurfaceRules.Context context, BedrockPattern pattern, int y) {
+        int runTop = y + context.stoneDepthAbove - 1;
+        if (runTop > pattern.maxIslandTop() || context.stoneDepthAbove <= SURFACE_MARGIN) {
             return false;
         }
-        int runTop = y + context.stoneDepthAbove - 1;
-        if (runTop > pattern.maxIslandTop()) {
+        if (pattern.onUnderside(context.stoneDepthBelow)) {
+            return true;
+        }
+        if (context.stoneDepthBelow <= SURFACE_MARGIN) {
             return false;
         }
         int runBottom = y - context.stoneDepthBelow + 1;

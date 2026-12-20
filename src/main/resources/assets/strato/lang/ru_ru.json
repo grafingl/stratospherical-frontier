@@ -145,6 +145,8 @@
   "strato.param.bedrock.interval_min.desc": "Один блок бедрока приходится не чаще, чем на это число подходящих блоков глубинного сланца.",
   "strato.param.bedrock.interval_max": "Максимальный интервал",
   "strato.param.bedrock.interval_max.desc": "Один блок бедрока приходится не реже, чем на это число подходящих блоков глубинного сланца.",
+  "strato.param.bedrock.underside": "Бедрок снизу",
+  "strato.param.bedrock.underside.desc": "Бедрок появляется и в нижнем слое низких островов: его видно снизу и на потолках пещер. Те же одиночные блоки, примерно один на 7–10.",
   "strato.param.bedrock.max_cluster": "Размер скопления",
   "strato.param.bedrock.max_cluster.desc": "1 — только одиночные блоки, которые никогда не касаются друг друга. 2–3 — короткие цепочки такой длины.",
   "strato.param.ores.distance_enabled": "Руды зависят от расстояния",
