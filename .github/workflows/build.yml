@@ -147,7 +147,7 @@ jobs:
         timeout-minutes: 40
         run: |
           mkdir -p run-screenshots
-          printf 'onboardAccessibility:false\ntutorialStep:none\nlang:ru_ru\nrenderDistance:10\nsimulationDistance:5\nsoundCategory_master:0.0\nnarrator:0\nguiScale:3\npauseOnLostFocus:false\nfov:0.0\nrenderClouds:"false"\n' > run-screenshots/options.txt
+          printf 'onboardAccessibility:false\ntutorialStep:none\nlang:ru_ru\nrenderDistance:16\nsimulationDistance:5\nsoundCategory_master:0.0\nnarrator:0\nguiScale:3\npauseOnLostFocus:false\nfov:0.0\nrenderClouds:"false"\n' > run-screenshots/options.txt
           xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew jar runScreenshots --stacktrace || true
           mkdir -p out
           cp run-screenshots/screenshots/*.png out/ 2>/dev/null || true

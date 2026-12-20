@@ -262,6 +262,9 @@ public final class ScreenshotRun {
     }
 
     private static void planWorld() {
+        view("hero_start", 0, 0, -30, 12, -30, -45, 12, 600);
+        view("hero_far", 8000, 0, 0, 35, 0, 0, 18, 700);
+        overview("w_balanced");
         view("20_spawn", 0, 0, -90, 45, -90, -45, 20, 500);
         view("21_spawn_wide", 0, 0, -110, 90, -110, -45, 30, 700);
         view("22_at_1500_blocks", 1500, 0, -95, 55, -95, -45, 22, 700);
@@ -288,8 +291,12 @@ public final class ScreenshotRun {
         then(mc -> clickButton(mc.screen, "selectWorld.customizeType"), 40);
         then(mc -> mc.screen instanceof FrontierSettingsScreen, mc -> clickButton(mc.screen, "strato.preset." + variant), 20);
         createWorld();
-        view("w_" + variant + "_spawn", 0, 0, -110, 90, -110, -45, 30, 700);
-        view("w_" + variant + "_4000", 4000, 0, -95, 55, -95, -45, 22, 700);
+        overview("w_" + variant);
+    }
+
+    /** Looks down from high above at the islands 3000 blocks from the centre, where the variants differ most. */
+    private static void overview(String name) {
+        view(name + "_3000", 3000, 0, 0, 150, -200, 0, 40, 900);
     }
 
     /** Looks from an offset at the Nether island nearest to a point. */
