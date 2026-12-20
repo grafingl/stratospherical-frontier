@@ -152,12 +152,6 @@ jobs:
           mkdir -p out
           cp run-screenshots/screenshots/*.png out/ 2>/dev/null || true
           cp run-screenshots/screenshot-run.txt out/ 2>/dev/null || true
-          # The same seed in other world variants, for the README gallery.
-          for variant in continents archipelago; do
-            STRATO_SCREENSHOT_WORLD=$variant xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runScreenshots --stacktrace || true
-            cp run-screenshots/screenshots/w_${variant}_*.png out/ 2>/dev/null || true
-            cp run-screenshots/screenshot-run.txt out/screenshot-run-$variant.txt 2>/dev/null || true
-          done
           cp run-screenshots/logs/latest.log out/ 2>/dev/null || true
           cp build/libs/*.jar out/ 2>/dev/null || true
           mkdir -p server-file

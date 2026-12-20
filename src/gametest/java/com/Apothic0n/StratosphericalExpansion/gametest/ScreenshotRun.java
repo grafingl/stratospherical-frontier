@@ -112,14 +112,9 @@ public final class ScreenshotRun {
     }
 
     private static void plan() {
-        String worldVariant = System.getenv("STRATO_SCREENSHOT_WORLD");
-        if (worldVariant != null && !worldVariant.isEmpty()) {
-            planVariantWorld(worldVariant);
-        } else {
-            planInterface();
-            createWorld();
-            planWorld();
-        }
+        planInterface();
+        createWorld();
+        planWorld();
     }
 
     /**
@@ -210,11 +205,14 @@ public final class ScreenshotRun {
         then(mc -> mouseAt(mc, 0, 0), 5);
         then(mc -> selectTab(mc.screen, PREVIEW_TAB), 140);
         shot("11_preview_top");
-        // Balanced -> original -> huge continents, then round to balanced again.
+        // Balanced -> original -> huge continents -> flat -> archipelago, then round to balanced again.
         then(mc -> clickPresetCycle(mc.screen), 10);
         then(mc -> clickPresetCycle(mc.screen), 140);
         shot("15_preview_continents");
-        for (int i = 0; i < 4; i++) {
+        then(mc -> clickPresetCycle(mc.screen), 10);
+        then(mc -> clickPresetCycle(mc.screen), 140);
+        shot("15_preview_archipelago");
+        for (int i = 0; i < 2; i++) {
             then(mc -> clickPresetCycle(mc.screen), 10);
         }
         for (int scale : new int[]{1, 2}) {
@@ -263,7 +261,6 @@ public final class ScreenshotRun {
 
     private static void planWorld() {
         view("hero_far", 8000, 0, 0, 35, 0, 0, 18, 700);
-        overview("w_balanced");
         view("20_spawn", 0, 0, -90, 45, -90, -45, 20, 500);
         view("21_spawn_wide", 0, 0, -110, 90, -110, -45, 30, 700);
         view("22_at_1500_blocks", 1500, 0, -95, 55, -95, -45, 22, 700);
@@ -276,26 +273,6 @@ public final class ScreenshotRun {
         cut("33_low_island_xray", 0, 0, true, true);
         netherView("26_nether_start_island", 0, 0, -40, 18, -40);
         netherView("27_nether_at_1200_blocks", 1200, 0, -28, 14, -28);
-    }
-
-    /** One world variant with seed 12345, seen from the same spots as the main run, for the README gallery. */
-    private static void planVariantWorld(String variant) {
-        then(mc -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, mc -> CreateWorldScreen.openFresh(mc, mc.screen), 60);
-        then(mc -> mc.screen instanceof CreateWorldScreen, mc -> {
-            creation = (CreateWorldScreen) mc.screen;
-            creation.getUiState().setName("Variant " + variant);
-            creation.getUiState().setSeed("12345");
-            selectTab(creation, 1);
-        }, 20);
-        then(mc -> clickButton(mc.screen, "selectWorld.customizeType"), 40);
-        then(mc -> mc.screen instanceof FrontierSettingsScreen, mc -> clickButton(mc.screen, "strato.preset." + variant), 20);
-        createWorld();
-        overview("w_" + variant);
-    }
-
-    /** Looks down from high above at the islands 3000 blocks from the centre, where the variants differ most. */
-    private static void overview(String name) {
-        view(name + "_3000", 3000, 0, 0, 230, -170, 0, 58, 900);
     }
 
     /** Looks from an offset at the Nether island nearest to a point. */

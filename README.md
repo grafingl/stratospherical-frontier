@@ -81,17 +81,19 @@
 <details>
 <summary><b>Галерея миров (сид 12345)</b></summary>
 
+Карты сверху — с вкладки «Обзор»: их рисует тот же код, что строит мир. Белое и зелёное — суша, тёмно-синее — пустота, полоска внизу — 2500 блоков.
+
 <table>
 <tr>
-<td width="50%"><a href="docs/variant_balanced.jpg"><img src="docs/variant_balanced.jpg" alt="Острова варианта «Сбалансированный мир» сверху, 3000 блоков от центра" width="100%"></a></td>
-<td width="50%"><a href="docs/variant_continents.jpg"><img src="docs/variant_continents.jpg" alt="Острова варианта «Огромные материки» сверху, 3000 блоков от центра" width="100%"></a></td>
+<td width="50%"><a href="docs/map_balanced.jpg"><img src="docs/map_balanced.jpg" alt="Карта сверху варианта «Сбалансированный мир»" width="100%"></a></td>
+<td width="50%"><a href="docs/map_continents.jpg"><img src="docs/map_continents.jpg" alt="Карта сверху варианта «Огромные материки»" width="100%"></a></td>
 </tr>
-<tr><td>«Сбалансированный мир», 3000 блоков от центра</td><td>«Огромные материки», то же место</td></tr>
+<tr><td>«Сбалансированный мир», карта сверху</td><td>«Огромные материки», карта сверху</td></tr>
 <tr>
-<td width="50%"><a href="docs/variant_archipelago.jpg"><img src="docs/variant_archipelago.jpg" alt="Острова варианта «Архипелаг» сверху, 3000 блоков от центра" width="100%"></a></td>
+<td width="50%"><a href="docs/map_archipelago.jpg"><img src="docs/map_archipelago.jpg" alt="Карта сверху варианта «Архипелаг»" width="100%"></a></td>
 <td width="50%"><a href="docs/bedrock_cut.jpg"><img src="docs/bedrock_cut.jpg" alt="Разрез низкого острова: глубинный сланец с одиночными блоками бедрока и рудой" width="100%"></a></td>
 </tr>
-<tr><td>«Архипелаг», то же место</td><td>Низкий остров в разрезе: бедрок и руда внутри (камень за разрезом убран командой)</td></tr>
+<tr><td>«Архипелаг», карта сверху</td><td>Низкий остров в разрезе: бедрок и руда внутри (камень за разрезом убран командой)</td></tr>
 <tr>
 <td width="50%"><a href="docs/nether_start.jpg"><img src="docs/nether_start.jpg" alt="Первый остров в центре Незера" width="100%"></a></td>
 <td width="50%"><a href="docs/nether_far.jpg"><img src="docs/nether_far.jpg" alt="Остров Незера в 1200 блоках от центра" width="100%"></a></td>
