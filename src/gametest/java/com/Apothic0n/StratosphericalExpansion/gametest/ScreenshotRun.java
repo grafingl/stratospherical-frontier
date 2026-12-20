@@ -262,7 +262,6 @@ public final class ScreenshotRun {
     }
 
     private static void planWorld() {
-        view("hero_start", 0, 0, -30, 12, -30, -45, 12, 600);
         view("hero_far", 8000, 0, 0, 35, 0, 0, 18, 700);
         overview("w_balanced");
         view("20_spawn", 0, 0, -90, 45, -90, -45, 20, 500);
@@ -296,7 +295,7 @@ public final class ScreenshotRun {
 
     /** Looks down from high above at the islands 3000 blocks from the centre, where the variants differ most. */
     private static void overview(String name) {
-        view(name + "_3000", 3000, 0, 0, 150, -200, 0, 40, 900);
+        view(name + "_3000", 3000, 0, 0, 230, -170, 0, 58, 900);
     }
 
     /** Looks from an offset at the Nether island nearest to a point. */

@@ -83,10 +83,15 @@
 
 <table>
 <tr>
-<td width="50%"><a href="docs/variant_continents.jpg"><img src="docs/variant_continents.jpg" alt="Вариант «Огромные материки» у центра мира" width="100%"></a></td>
-<td width="50%"><a href="docs/variant_archipelago.jpg"><img src="docs/variant_archipelago.jpg" alt="Вариант «Архипелаг» у центра мира" width="100%"></a></td>
+<td width="50%"><a href="docs/variant_balanced.jpg"><img src="docs/variant_balanced.jpg" alt="Острова варианта «Сбалансированный мир» сверху, 3000 блоков от центра" width="100%"></a></td>
+<td width="50%"><a href="docs/variant_continents.jpg"><img src="docs/variant_continents.jpg" alt="Острова варианта «Огромные материки» сверху, 3000 блоков от центра" width="100%"></a></td>
 </tr>
-<tr><td>«Огромные материки», центр мира</td><td>«Архипелаг», центр мира</td></tr>
+<tr><td>«Сбалансированный мир», 3000 блоков от центра</td><td>«Огромные материки», то же место</td></tr>
+<tr>
+<td width="50%"><a href="docs/variant_archipelago.jpg"><img src="docs/variant_archipelago.jpg" alt="Острова варианта «Архипелаг» сверху, 3000 блоков от центра" width="100%"></a></td>
+<td width="50%"><a href="docs/bedrock_cut.jpg"><img src="docs/bedrock_cut.jpg" alt="Разрез низкого острова: глубинный сланец с одиночными блоками бедрока и рудой" width="100%"></a></td>
+</tr>
+<tr><td>«Архипелаг», то же место</td><td>Низкий остров в разрезе: бедрок и руда внутри (камень за разрезом убран командой)</td></tr>
 <tr>
 <td width="50%"><a href="docs/nether_start.jpg"><img src="docs/nether_start.jpg" alt="Первый остров в центре Незера" width="100%"></a></td>
 <td width="50%"><a href="docs/nether_far.jpg"><img src="docs/nether_far.jpg" alt="Остров Незера в 1200 блоках от центра" width="100%"></a></td>
