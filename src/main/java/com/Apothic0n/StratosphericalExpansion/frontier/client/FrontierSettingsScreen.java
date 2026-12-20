@@ -523,7 +523,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             Path file = SettingsFiles.exportForServer(settings, exportedSeed());
             Util.getPlatform().openFile(file.getParent().toFile());
             showStatus(Component.translatable(seedChosen ? "strato.status.server_file_seed" : "strato.status.server_file",
-                    FMLPaths.GAMEDIR.get().relativize(file).toString().replace('\\', '/'), seed));
+                    FMLPaths.GAMEDIR.get().relativize(file.getParent()).toString().replace('\\', '/'), seed));
         }
 
         /** The seed typed on the creation screen goes into exported files; a random one does not. */
