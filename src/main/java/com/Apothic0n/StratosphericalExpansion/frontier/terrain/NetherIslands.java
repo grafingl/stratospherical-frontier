@@ -180,7 +180,8 @@ public final class NetherIslands {
         // The start island keeps most of its rock, so the first portal has solid ground around it.
         double density = Math.min(inside, caveNoise + caveBias + START_SOLID_BIAS * column.start);
         if (ceiling || floor) {
-            double shell = SHELL_VARIATION * sample(Key.VARIATION, column.x, column.z, SHELL_SCALE);
+            // Bounded, so the top and bottom layers stay closed everywhere.
+            double shell = SHELL_VARIATION * Mth.clamp(sample(Key.VARIATION, column.x, column.z, SHELL_SCALE), -1, 1);
             if (ceiling) {
                 density = Math.max(density, (y - (CEILING_Y + shell)) * DENSITY_PER_BLOCK);
             }

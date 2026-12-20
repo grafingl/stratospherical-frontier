@@ -85,4 +85,20 @@ public class NetherIslandsTest {
             }
         }
     }
+
+    @Test
+    public void ceilingAndFloorHaveNoHoles() {
+        FrontierSettings closed = FrontierPresets.NETHER_FLOATING.settings().with(FrontierParams.NETHER_FLOOR, 1);
+        for (long seed : SEEDS) {
+            NetherIslands islands = islands(closed, seed);
+            NetherIslands.Column column = new NetherIslands.Column();
+            for (int x = -6000; x <= 6000; x += 53) {
+                for (int z = -6000; z <= 6000; z += 397) {
+                    islands.fill(column, x, z);
+                    assertTrue("ceiling at " + x + "," + z, islands.density(column, 127, -2) > 0);
+                    assertTrue("floor at " + x + "," + z, islands.density(column, 0, -2) > 0);
+                }
+            }
+        }
+    }
 }

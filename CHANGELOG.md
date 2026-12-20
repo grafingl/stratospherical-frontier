@@ -4,6 +4,10 @@
 
 - "Bedrock underneath" option: the same single bedrock blocks also appear in the lowest layer of low islands, so bedrock shows from below and on cave ceilings.
 - No ash and spore particles floating in the air of forests, taigas, jungles, plains and swamps.
+- Settings in plain words: every setting says what lower and higher values (or off and on) do, its range, the value of the chosen world variant and which switch it needs. Long names wrap onto two lines.
+- The first island settings are on the Islands tab; file errors say what is wrong and how to fix it.
+- Pressing "Use this seed" puts the seed into exported files too; Reset all brings back the variant's name.
+- The bedrock ceiling and floor of the floating Nether have no holes.
 
 ## 1.1.0
 
