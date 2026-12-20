@@ -30,6 +30,8 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
     private static final int RESET_WIDTH = 16;
     private static final int GAP = 3;
     private static final int MIN_SLIDER_WIDTH = 64;
+    /** Most of a row the slider may take, so that the names, which explain the setting, keep their room. */
+    private static final double MAX_SLIDER_SHARE = 0.42;
     private static final int VALID_COLOR = 0xE0E0E0;
     private static final int INVALID_COLOR = 0xFF5555;
 
@@ -235,7 +237,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float partialTick) {
             int controls = width - RESET_WIDTH - FIELD_WIDTH - 2 * GAP;
             int sliderWidth = Math.max(MIN_SLIDER_WIDTH, controls - minecraft.font.width(label) - 2 * GAP - 4);
-            sliderWidth = Math.min(sliderWidth, (int) (controls * 0.6));
+            sliderWidth = Math.min(sliderWidth, (int) (controls * MAX_SLIDER_SHARE));
             int labelWidth = controls - sliderWidth - GAP;
             renderLabel(graphics, left, top, labelWidth, height, mouseX, mouseY);
             layout(slider, left + labelWidth + GAP, top, sliderWidth);

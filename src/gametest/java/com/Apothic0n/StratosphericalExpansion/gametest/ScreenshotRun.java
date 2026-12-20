@@ -217,7 +217,7 @@ public final class ScreenshotRun {
         for (int i = 0; i < 4; i++) {
             then(mc -> clickPresetCycle(mc.screen), 10);
         }
-        for (int scale : new int[]{2, 4}) {
+        for (int scale : new int[]{1, 2}) {
             then(mc -> {
                 mc.options.guiScale().set(scale);
                 mc.resizeDisplay();

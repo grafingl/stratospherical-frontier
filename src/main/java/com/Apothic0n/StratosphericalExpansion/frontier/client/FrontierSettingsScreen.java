@@ -606,11 +606,12 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                 y += rowHeight;
             }
             int bottom = area.bottom() - 4;
-            int third = (columnWidth - 4) / 3;
-            importButton.setRectangle(third, 20, left, bottom - 20);
-            exportButton.setRectangle(third, 20, left + third + 2, bottom - 20);
-            folderButton.setRectangle(columnWidth - 2 * third - 4, 20, left + 2 * third + 4, bottom - 20);
-            serverFileButton.setRectangle(columnWidth, 20, left, bottom - 42);
+            int half = (columnWidth - 2) / 2;
+            importButton.setRectangle(half, 20, left, bottom - 20);
+            exportButton.setRectangle(columnWidth - half - 2, 20, left + half + 2, bottom - 20);
+            int folderWidth = Math.min(columnWidth / 3, font.width(folderButton.getMessage()) + 16);
+            serverFileButton.setRectangle(columnWidth - folderWidth - 2, 20, left, bottom - 42);
+            folderButton.setRectangle(folderWidth, 20, left + columnWidth - folderWidth, bottom - 42);
             int infoLeft = left + columnWidth + 8;
             int infoWidth = area.right() - infoLeft - 6;
             int buttonWidth = Math.min(90, (infoWidth - 4) / 3);
@@ -675,8 +676,9 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                 }
             };
             distanceSlider.setTooltip(Tooltip.create(Component.translatable("strato.preview.distance.desc")));
-            autoButton = CycleButton.onOffBuilder(true).create(0, 0, 100, 20, Component.translatable("strato.preview.auto"),
-                    (b, value) -> panel.setAutoUpdate(value));
+            autoButton = CycleButton.<Boolean>builder(auto -> Component.translatable(auto ? "strato.preview.auto.on" : "strato.preview.auto.off"))
+                    .withValues(true, false).displayOnlyValue()
+                    .create(0, 0, 100, 20, Component.translatable("strato.preview.auto"), (b, value) -> panel.setAutoUpdate(value));
             autoButton.setTooltip(Tooltip.create(Component.translatable("strato.preview.auto.desc")));
             refreshButton = Button.builder(Component.translatable("strato.preview.refresh"), b -> {
                 worldDirty = true;
@@ -719,12 +721,17 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             for (int i = 0; i < modeButtons.size(); i++) {
                 modeButtons.get(i).setRectangle(modeWidth, 20, left + i * (modeWidth + 2), area.top() + 2);
             }
-            int controlWidth = (full - 3 * 2) / 4;
+            // The variant names are the longest texts of the row, so the variant switch gets the most room.
+            int controls = full - 3 * 2;
+            int distanceWidth = controls * 26 / 100;
+            int presetWidth = controls * 34 / 100;
+            int autoWidth = controls * 20 / 100;
+            int refreshWidth = controls - distanceWidth - presetWidth - autoWidth;
             int row = area.top() + 24;
-            distanceSlider.setRectangle(controlWidth, 20, left, row);
-            presetButton.setRectangle(controlWidth, 20, left + controlWidth + 2, row);
-            autoButton.setRectangle(controlWidth, 20, left + 2 * (controlWidth + 2), row);
-            refreshButton.setRectangle(controlWidth, 20, left + 3 * (controlWidth + 2), row);
+            distanceSlider.setRectangle(distanceWidth, 20, left, row);
+            presetButton.setRectangle(presetWidth, 20, left + distanceWidth + 2, row);
+            autoButton.setRectangle(autoWidth, 20, left + distanceWidth + presetWidth + 4, row);
+            refreshButton.setRectangle(refreshWidth, 20, left + distanceWidth + presetWidth + autoWidth + 6, row);
             panel.setRectangle(full, area.bottom() - row - 26, left, row + 22);
         }
     }
