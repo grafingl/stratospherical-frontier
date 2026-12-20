@@ -4,8 +4,6 @@
 
 **Minecraft 1.21.1** · [Скачать мод](https://github.com/grafingl/stratospherical-frontier/releases/latest) · [NeoForge 21.1](https://neoforged.net/) · [TerraBlender](https://modrinth.com/mod/terrablender/versions?g=1.21.1&l=neoforge)
 
-<sub>Эта страница описывает версию 1.1.1 из исходников. В релизе 1.1.0 ещё старые названия в меню, нет настройки «Бедрок видно снизу», а в лесах летают частицы пепла.</sub>
-
 <table>
 <tr>
 <td width="50%"><a href="docs/start_island.jpg"><img src="docs/start_island.jpg" alt="Большой остров с лесами и холмами в центре мира" width="100%"></a></td>
