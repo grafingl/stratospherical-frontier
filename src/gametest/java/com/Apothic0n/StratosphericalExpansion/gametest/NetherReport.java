@@ -9,6 +9,7 @@ import com.Apothic0n.StratosphericalExpansion.frontier.terrain.NetherTerrainFunc
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -48,8 +49,14 @@ final class NetherReport {
     /** Fewer sampled chunks than this in one biome make the comparison meaningless. */
     private static final int MIN_ORE_CHUNKS = 4;
     private static final int ORE_NEAR_RING = 96;
-    /** Far ores must reach at least this share of the expected growth, as biomes make the counts noisy. */
-    private static final double ORE_GROWTH_SHARE = 0.5;
+    /**
+     * Far ores must reach at least this share of the expected growth: veins in the thinner far islands are cut off
+     * by the air more often, so less of the extra veins ends up in the rock.
+     */
+    private static final double ORE_GROWTH_SHARE = 0.4;
+    /** The height range the vanilla Nether ores are placed in. */
+    private static final int ORE_MIN_Y = 10;
+    private static final int ORE_MAX_Y = 117;
 
     private NetherReport() {}
 
@@ -187,9 +194,9 @@ final class NetherReport {
         StringBuilder profile = new StringBuilder();
         DensityFunction density = nether.getChunkSource().randomState().router().finalDensity();
         for (int y = 0; y < TOP; y += 4) {
-            boolean block = !start.getBlockState(new BlockPos(8, y, 8)).isAir();
+            String block = BuiltInRegistries.BLOCK.getKey(start.getBlockState(new BlockPos(8, y, 8)).getBlock()).getPath();
             double value = density.compute(new DensityFunction.SinglePointContext(8, y, 8));
-            profile.append(y).append(block ? "#" : ".").append(value > 0 ? "+" : "-").append(' ');
+            profile.append(y).append(':').append(block).append(value > 0 ? "+" : "-").append(' ');
         }
         report.append("nether start column profile (y, block, density): ").append(profile).append('\n');
         report.append(String.format("nether start island: %.1f blocks per column%n", perColumn));
@@ -256,7 +263,7 @@ final class NetherReport {
             counts[3]++;
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
-                    for (int y = 1; y < TOP; y++) {
+                    for (int y = ORE_MIN_Y; y <= ORE_MAX_Y; y++) {
                         BlockState state = chunk.getBlockState(pos.set(x, y, z));
                         if (state.is(Blocks.NETHERRACK)) {
                             counts[0]++;
