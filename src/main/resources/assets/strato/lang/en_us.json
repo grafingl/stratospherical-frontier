@@ -33,7 +33,7 @@
   "strato.button.delete_preset": "Delete",
   "strato.button.delete_preset.desc": "Delete the chosen variant of yours. Built-in variants cannot be deleted.",
   "strato.button.use_seed": "Use this seed",
-  "strato.button.use_seed.desc": "Put seed %s into the Seed field of the world creation screen. The world will match the preview.",
+  "strato.button.use_seed.desc": "Put seed %s into the seed field of the world creation screen. The world will match the preview.",
   "strato.status.imported": "Settings loaded from the file",
   "strato.status.import_failed": "Cannot open the settings file",
   "strato.status.exported": "Saved: %s",
