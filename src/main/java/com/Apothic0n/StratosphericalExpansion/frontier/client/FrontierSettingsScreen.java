@@ -81,6 +81,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     private FrontierParam focused;
     private final long seed;
     private boolean seedChosen;
+    private static final int MIN_PRESET_PICTURE_HEIGHT = 30;
     private long settingsChangedAt;
     private boolean worldDirty = true;
     @Nullable
@@ -606,12 +607,8 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                 y += rowHeight;
             }
             int bottom = area.bottom() - 4;
-            int half = (columnWidth - 2) / 2;
-            importButton.setRectangle(half, 20, left, bottom - 20);
-            exportButton.setRectangle(columnWidth - half - 2, 20, left + half + 2, bottom - 20);
-            int folderWidth = Math.min(columnWidth / 3, font.width(folderButton.getMessage()) + 16);
-            serverFileButton.setRectangle(columnWidth - folderWidth - 2, 20, left, bottom - 42);
-            folderButton.setRectangle(folderWidth, 20, left + columnWidth - folderWidth, bottom - 42);
+            serverFileButton.setRectangle(columnWidth, 20, left, bottom - 42);
+            layoutByText(List.of(importButton, exportButton, folderButton), left, bottom - 20, columnWidth);
             int infoLeft = left + columnWidth + 8;
             int infoWidth = area.right() - infoLeft - 6;
             int buttonWidth = Math.min(90, (infoWidth - 4) / 3);
@@ -622,22 +619,41 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             infoArea = new ScreenRectangle(infoLeft, area.top() + 4, infoWidth, area.height() - (seedButton.visible ? 54 : 32));
         }
 
+        /** Puts buttons in one row, each as wide as its text needs, sharing out the rest of the width. */
+        private void layoutByText(List<Button> buttons, int left, int top, int width) {
+            int gaps = 2 * (buttons.size() - 1);
+            int needed = buttons.stream().mapToInt(button -> font.width(button.getMessage())).sum();
+            int x = left;
+            for (int i = 0; i < buttons.size(); i++) {
+                Button button = buttons.get(i);
+                int buttonWidth = i == buttons.size() - 1 ? left + width - x
+                        : (width - gaps) * font.width(button.getMessage()) / Math.max(1, needed);
+                button.setRectangle(buttonWidth, 20, x, top);
+                x += buttonWidth + 2;
+            }
+        }
+
         void renderInfo(GuiGraphics graphics) {
             int x = infoArea.left(), y = infoArea.top(), w = infoArea.width();
             Component title = Component.translatable("strato.screen.current", presetTitle(presetName));
             graphics.drawString(font, title.copy().withStyle(ChatFormatting.BOLD), x, y, 0xFFFFFFFF);
             y += 12;
-            String pictureId = presetName.startsWith("user:") || presetName.equals("custom") ? "custom" : presetName;
-            int ph = Math.min(w * Illustrations.HEIGHT / Illustrations.WIDTH, infoArea.height() * 2 / 5);
-            int pw = ph * Illustrations.WIDTH / Illustrations.HEIGHT;
-            graphics.blit(Illustrations.forPreset(pictureId), x, y, pw, ph, 0, 0, Illustrations.WIDTH, Illustrations.HEIGHT, Illustrations.WIDTH, Illustrations.HEIGHT);
-            graphics.renderOutline(x - 1, y - 1, pw + 2, ph + 2, 0xFF000000);
-            y += ph + 4;
             String descKey = presetName.startsWith("user:") ? "strato.preset.user.desc" : "strato.preset." + presetName + ".desc";
             MultiLineLabel text = MultiLineLabel.create(font, w,
                     Component.translatable(descKey),
                     Component.translatable("strato.screen.existing_worlds").withStyle(ChatFormatting.GOLD),
                     Component.translatable(seedChosen ? "strato.screen.seed" : "strato.screen.seed_random", seed).withStyle(ChatFormatting.GRAY));
+            // The text always fits; the picture takes what room is left.
+            int space = infoArea.bottom() - y;
+            int ph = Math.min(Math.min(w * Illustrations.HEIGHT / Illustrations.WIDTH, space * 2 / 5),
+                    space - text.getLineCount() * font.lineHeight - 4);
+            if (ph >= MIN_PRESET_PICTURE_HEIGHT) {
+                String pictureId = presetName.startsWith("user:") || presetName.equals("custom") ? "custom" : presetName;
+                int pw = ph * Illustrations.WIDTH / Illustrations.HEIGHT;
+                graphics.blit(Illustrations.forPreset(pictureId), x, y, pw, ph, 0, 0, Illustrations.WIDTH, Illustrations.HEIGHT, Illustrations.WIDTH, Illustrations.HEIGHT);
+                graphics.renderOutline(x - 1, y - 1, pw + 2, ph + 2, 0xFF000000);
+                y += ph + 4;
+            }
             renderLines(graphics, text, x, y, (infoArea.bottom() - y) / font.lineHeight);
         }
     }

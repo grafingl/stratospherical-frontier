@@ -14,11 +14,14 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
-import javax.annotation.Nullable;
 import java.util.List;
+import javax.annotation.Nullable;
 
 /**
  * A scrolling list of parameters. Each row has the name, a slider showing the value with its unit, a field for an
@@ -173,16 +176,36 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
             widget.setWidth(width);
         }
 
+        /** The name on one line, or on two when it is too long; only a name too long even for two lines is cut. */
         void renderLabel(GuiGraphics graphics, int left, int top, int labelWidth, int height, int mouseX, int mouseY) {
             Font font = minecraft.font;
             boolean changed = Math.abs(host.value(param) - host.resetValue(param)) > 1.0E-9;
-            Component shown = font.width(label) > labelWidth
-                    ? Component.literal(font.plainSubstrByWidth(label.getString(), labelWidth - font.width("\u2026")) + "\u2026")
-                    : label;
-            graphics.drawString(font, shown, left + 2, top + (height - font.lineHeight) / 2 + 1, changed ? 0xFFFFFFA0 : 0xFFFFFFFF);
+            int color = changed ? 0xFFFFFFA0 : 0xFFFFFFFF;
+            int width = labelWidth - 2;
+            List<FormattedCharSequence> lines = font.split(label, width);
+            if (lines.size() == 1) {
+                graphics.drawString(font, lines.get(0), left + 2, top + (height - font.lineHeight) / 2 + 1, color);
+            } else {
+                FormattedCharSequence second = lines.size() == 2 ? lines.get(1)
+                        : Language.getInstance().getVisualOrder(FormattedText.of(font.plainSubstrByWidth(
+                        label.getString().substring(lineLength(lines.get(0))).trim(), width - font.width("\u2026")) + "\u2026"));
+                int y = top + (height - 2 * font.lineHeight) / 2 + 1;
+                graphics.drawString(font, lines.get(0), left + 2, y, color);
+                graphics.drawString(font, second, left + 2, y + font.lineHeight, color);
+            }
             if (mouseX >= left && mouseX < left + labelWidth && mouseY >= top && mouseY < top + height) {
                 host.focusParam(param);
             }
+        }
+
+        /** How many characters of the name the first line shows, so the second line goes on from there. */
+        private int lineLength(FormattedCharSequence line) {
+            StringBuilder text = new StringBuilder();
+            line.accept((index, style, codePoint) -> {
+                text.appendCodePoint(codePoint);
+                return true;
+            });
+            return Math.min(label.getString().length(), text.length());
         }
     }
 
