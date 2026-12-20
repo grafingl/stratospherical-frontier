@@ -5,6 +5,7 @@ import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.MiscOverworldFeatures;
 import net.minecraft.server.level.ServerChunkCache;
@@ -65,7 +66,7 @@ public final class SafeSpawn {
                 double angle = 2 * Math.PI * i / points;
                 int x = column.getX() + (int) Math.round(r * Math.cos(angle));
                 int z = column.getZ() + (int) Math.round(r * Math.sin(angle));
-                BlockPos spot = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                BlockPos spot = new BlockPos(x, surfaceY(level, x, z, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES), z);
                 IslandTerrain.Column c = terrain.column(x, z);
                 BlockState ground = level.getBlockState(spot.below());
                 if (spot.getY() > c.bottom + SURFACE_STEP && ground.isFaceSturdy(level, spot.below(), Direction.UP) && ground.getFluidState().isEmpty()) {
@@ -73,7 +74,12 @@ public final class SafeSpawn {
                 }
             }
         }
-        return new BlockPos(column.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ()), column.getZ());
+        return new BlockPos(column.getX(), surfaceY(level, column.getX(), column.getZ(), Heightmap.Types.MOTION_BLOCKING), column.getZ());
+    }
+
+    /** The first free height above the generated ground, generating the chunk if needed. */
+    private static int surfaceY(ServerLevel level, int x, int z, Heightmap.Types type) {
+        return level.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z)).getHeight(type, x, z) + 1;
     }
 
     /**

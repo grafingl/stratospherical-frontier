@@ -49,7 +49,7 @@ public final class FrontierParams {
 
     // Start zone
     public static final FrontierParam START_RADIUS = slider("start.zone_radius", Category.START, Unit.BLOCKS, 0, 3000, 25, 800, false, "distance_size");
-    public static final FrontierParam START_ISLAND = slider("start.island_size", Category.START, Unit.BLOCKS, 64, 2000, 16, 520, false, "island_size");
+    public static final FrontierParam START_ISLAND = slider("start.island_size", Category.START, Unit.BLOCKS, 64, 2000, 8, 520, false, "island_size");
     public static final FrontierParam START_SOLIDITY = slider("start.solidity", Category.START, Unit.PERCENT, 0, 100, 1, 85, false, "fragmentation");
     public static final FrontierParam SPAWN_SAFETY = slider("start.spawn_safety", Category.START, Unit.PERCENT, 0, 100, 1, 80, true, "distance_size");
     public static final FrontierParam TRANSITION = slider("start.transition", Category.START, Unit.PERCENT, 0, 100, 1, 60, true, "distance_size");
@@ -85,7 +85,7 @@ public final class FrontierParams {
     // The Nether, measured in Nether blocks from its origin, which sits under the overworld origin at 1:8
     public static final FrontierParam NETHER_ENABLED = toggle("nether.enabled", Category.NETHER, 1, false, null);
     public static final FrontierParam NETHER_START_SIZE = slider("nether.start_size", Category.NETHER, Unit.BLOCKS, 32, 600, 8, 160, false, null);
-    public static final FrontierParam NETHER_ISLAND_SIZE = slider("nether.island_size", Category.NETHER, Unit.BLOCKS, 16, 400, 4, 90, false, null);
+    public static final FrontierParam NETHER_ISLAND_SIZE = slider("nether.island_size", Category.NETHER, Unit.BLOCKS, 16, 400, 2, 90, false, null);
     public static final FrontierParam NETHER_FAR_SIZE = slider("nether.far_size", Category.NETHER, Unit.BLOCKS, 12, 300, 4, 40, false, null);
     public static final FrontierParam NETHER_SHRINK_DISTANCE = slider("nether.shrink_distance", Category.NETHER, Unit.BLOCKS, 100, 5000, 50, 1000, false, null);
     public static final FrontierParam NETHER_COVERAGE = slider("nether.coverage", Category.NETHER, Unit.PERCENT, 5, 90, 1, 45, false, null);

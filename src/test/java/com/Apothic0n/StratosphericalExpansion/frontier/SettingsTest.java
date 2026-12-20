@@ -14,6 +14,13 @@ import static org.junit.Assert.*;
 
 public class SettingsTest {
     @Test
+    public void defaultsSitOnTheirSliderStep() {
+        for (FrontierParam param : FrontierParams.all()) {
+            assertEquals(param.id(), param.defaultValue(), param.clamp(param.defaultValue()), 1.0E-9);
+        }
+    }
+
+    @Test
     public void jsonRoundTripKeepsEveryValue() {
         for (FrontierPresets.Preset preset : FrontierPresets.BUILT_IN) {
             String json = preset.settings().toJson();

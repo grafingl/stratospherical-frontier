@@ -12,18 +12,23 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
 import javax.annotation.Nullable;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -39,7 +44,9 @@ final class NetherReport {
     private static final int STRUCTURE_SEARCH_CHUNKS = 64;
     private static final int TOP = 127;
     private static final double MIN_START_ROCK = 12;
-    private static final int ORE_RING_POINTS = 8;
+    private static final int ORE_RING_POINTS = 24;
+    /** Fewer sampled chunks than this in one biome make the comparison meaningless. */
+    private static final int MIN_ORE_CHUNKS = 4;
     private static final int ORE_NEAR_RING = 96;
     /** Far ores must reach at least this share of the expected growth, as biomes make the counts noisy. */
     private static final double ORE_GROWTH_SHARE = 0.5;
@@ -177,6 +184,14 @@ final class NetherReport {
             }
         }
         double perColumn = rock / (double) columns;
+        StringBuilder profile = new StringBuilder();
+        DensityFunction density = nether.getChunkSource().randomState().router().finalDensity();
+        for (int y = 0; y < TOP; y += 4) {
+            boolean block = !start.getBlockState(new BlockPos(8, y, 8)).isAir();
+            double value = density.compute(new DensityFunction.SinglePointContext(8, y, 8));
+            profile.append(y).append(block ? "#" : ".").append(value > 0 ? "+" : "-").append(' ');
+        }
+        report.append("nether start column profile (y, block, density): ").append(profile).append('\n');
         report.append(String.format("nether start island: %.1f blocks per column%n", perColumn));
         if (perColumn < MIN_START_ROCK) {
             failures.add("the Nether start island is missing");
@@ -198,7 +213,10 @@ final class NetherReport {
         return new BlockPos(6000, 0, 0);
     }
 
-    /** Ore per rock on two rings of chunk windows: close to the origin and at the full ore distance. */
+    /**
+     * Ore per rock on two rings of chunks, close to the origin and at the full ore distance, counted only in Nether
+     * wastes chunks, as each biome has its own ore features.
+     */
     private static void ores(ServerLevel nether, FrontierSettings settings, StringBuilder report, List<String> failures) {
         int farDistance = (int) settings.get(FrontierParams.NETHER_ORE_DISTANCE);
         int[] near = oreRing(nether, ORE_NEAR_RING);
@@ -206,8 +224,12 @@ final class NetherReport {
         double nearRate = rate(near);
         double farRate = rate(far);
         double expected = OreScaling.netherMultiplier(settings, farDistance, false) / OreScaling.netherMultiplier(settings, ORE_NEAR_RING, false);
-        report.append(String.format("nether quartz+gold per 1000 rock: %.1f near, %.1f at %d (x%.2f, expected x%.2f); ancient debris %d near, %d far%n",
-                nearRate, farRate, farDistance, farRate / Math.max(1.0E-9, nearRate), expected, near[2], far[2]));
+        report.append(String.format("nether wastes quartz+gold per 1000 netherrack: %.1f near (%d chunks), %.1f at %d (%d chunks), x%.2f, expected x%.2f; ancient debris %d near, %d far%n",
+                nearRate, near[3], farRate, farDistance, far[3], farRate / Math.max(1.0E-9, nearRate), expected, near[2], far[2]));
+        if (near[3] < MIN_ORE_CHUNKS || far[3] < MIN_ORE_CHUNKS) {
+            report.append("nether ores: too few Nether wastes chunks to compare\n");
+            return;
+        }
         if (farRate < nearRate * (1 + (expected - 1) * ORE_GROWTH_SHARE)) {
             failures.add("Nether ores do not get richer with distance");
         }
@@ -217,18 +239,26 @@ final class NetherReport {
         return counts[0] == 0 ? 0 : counts[1] * 1000.0 / counts[0];
     }
 
-    /** Rock, quartz and gold ore, and ancient debris in single chunks around a ring. */
+    /** Netherrack, quartz and gold ore, ancient debris and the number of chunks counted, in Nether wastes chunks around a ring. */
     private static int[] oreRing(ServerLevel nether, int radius) {
-        int[] counts = new int[3];
+        int[] counts = new int[4];
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        Set<Long> seen = new HashSet<>();
         for (int i = 0; i < ORE_RING_POINTS; i++) {
             double angle = 2 * Math.PI * i / ORE_RING_POINTS;
-            ChunkAccess chunk = nether.getChunk((int) Math.round(radius * Math.cos(angle)) >> 4, (int) Math.round(radius * Math.sin(angle)) >> 4);
+            int chunkX = (int) Math.round(radius * Math.cos(angle)) >> 4;
+            int chunkZ = (int) Math.round(radius * Math.sin(angle)) >> 4;
+            if (!seen.add(ChunkPos.asLong(chunkX, chunkZ))
+                    || !nether.getBiome(new BlockPos((chunkX << 4) + 8, 64, (chunkZ << 4) + 8)).is(Biomes.NETHER_WASTES)) {
+                continue;
+            }
+            ChunkAccess chunk = nether.getChunk(chunkX, chunkZ);
+            counts[3]++;
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     for (int y = 1; y < TOP; y++) {
                         BlockState state = chunk.getBlockState(pos.set(x, y, z));
-                        if (state.is(Blocks.NETHERRACK) || state.is(Blocks.BLACKSTONE) || state.is(Blocks.BASALT)) {
+                        if (state.is(Blocks.NETHERRACK)) {
                             counts[0]++;
                         } else if (state.is(Blocks.NETHER_QUARTZ_ORE) || state.is(Blocks.NETHER_GOLD_ORE)) {
                             counts[1]++;
