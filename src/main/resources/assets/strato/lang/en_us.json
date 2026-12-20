@@ -308,7 +308,7 @@
   "strato.param.nether.roughness": "Roughness",
   "strato.param.nether.roughness.desc": "Hills on top, spikes below and ragged edges.",
   "strato.param.nether.caves": "Caves",
-  "strato.param.nether.caves.desc": "How much of the usual Nether hollows is cut into the islands. 0% gives solid islands.",
+  "strato.param.nether.caves.desc": "How much of the usual Nether hollows and caves is cut into the islands. 0% gives solid islands. The start island stays free of caves.",
   "strato.param.nether.lava_ocean": "Lava ocean",
   "strato.param.nether.lava_ocean.desc": "Fill the void below with lava up to the set height. Off leaves the void under the islands.",
   "strato.param.nether.lava_level": "Lava level",

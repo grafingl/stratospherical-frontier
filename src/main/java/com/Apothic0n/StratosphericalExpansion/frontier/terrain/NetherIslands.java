@@ -37,6 +37,7 @@ public final class NetherIslands {
     private static final double START_BOOST = 2.6;
     private static final double START_FALLOFF = 10;
     private static final double START_SOLID_BIAS = 1.2;
+    private static final double START_CARVER_MARGIN = 16;
     private static final double START_EDGE_INNER = 0.55;
     private static final double START_EDGE_OUTER = 1.2;
 
@@ -63,6 +64,7 @@ public final class NetherIslands {
     private final TerrainNoises noises;
     private final double startRadius, islandSize, farSize, shrinkDistance, coverage, farCoverage;
     private final double meanHeight, heightSpread, thickness, roughness, caveBias;
+    private final double carverShare;
     private final boolean ceiling, floor;
 
     /** Shape of one column, reused across calls to avoid allocation. */
@@ -89,8 +91,20 @@ public final class NetherIslands {
         this.thickness = settings.get(NETHER_THICKNESS);
         this.roughness = settings.fraction(NETHER_ROUGHNESS);
         this.caveBias = (1 - settings.fraction(NETHER_CAVES)) * SOLID_CAVE_BIAS;
+        this.carverShare = settings.fraction(NETHER_CAVES);
         this.ceiling = settings.enabled(NETHER_CEILING);
         this.floor = settings.enabled(NETHER_FLOOR);
+    }
+
+    /** Share of the vanilla Nether cave carvers kept: carvers made for a solid Nether would shred thin islands. */
+    public double carverShare() {
+        return carverShare;
+    }
+
+    /** Whether a point is on the start island or close to it, where no carver cuts, so the first portal stands on rock. */
+    public boolean isNearStartIsland(int x, int z) {
+        double distance = Math.sqrt((double) x * x + (double) z * z);
+        return distance < startRadius * START_EDGE_OUTER + START_CARVER_MARGIN;
     }
 
     /** 0 at the origin, approaching 1 far away. */

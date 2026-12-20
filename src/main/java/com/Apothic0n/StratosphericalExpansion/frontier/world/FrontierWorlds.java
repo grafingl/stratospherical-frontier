@@ -2,6 +2,8 @@ package com.Apothic0n.StratosphericalExpansion.frontier.world;
 
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.FrontierTerrainFunction;
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
+import com.Apothic0n.StratosphericalExpansion.frontier.terrain.NetherIslands;
+import com.Apothic0n.StratosphericalExpansion.frontier.terrain.NetherTerrainFunction;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.RandomState;
 
@@ -11,9 +13,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 
-/** Finds the island terrain inside a world's random state, telling the island overworld apart from other levels. */
+/** Finds the island terrains inside a world's random state, telling the island dimensions apart from other levels. */
 public final class FrontierWorlds {
     private static final Map<RandomState, Optional<IslandTerrain>> TERRAIN = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<RandomState, Optional<NetherIslands>> NETHER = Collections.synchronizedMap(new WeakHashMap<>());
 
     private FrontierWorlds() {}
 
@@ -21,6 +24,24 @@ public final class FrontierWorlds {
     @Nullable
     public static IslandTerrain terrainOf(RandomState randomState) {
         return TERRAIN.computeIfAbsent(randomState, state -> Optional.ofNullable(find(state.router().finalDensity()))).orElse(null);
+    }
+
+    /** The floating Nether islands this random state generates, or null for any other terrain. */
+    @Nullable
+    public static NetherIslands netherIslandsOf(RandomState randomState) {
+        return NETHER.computeIfAbsent(randomState, state -> Optional.ofNullable(findNether(state.router().finalDensity()))).orElse(null);
+    }
+
+    @Nullable
+    private static NetherIslands findNether(DensityFunction root) {
+        NetherIslands[] found = new NetherIslands[1];
+        root.mapAll(function -> {
+            if (function instanceof NetherTerrainFunction nether && nether.islands() != null) {
+                found[0] = nether.islands();
+            }
+            return function;
+        });
+        return found[0];
     }
 
     @Nullable

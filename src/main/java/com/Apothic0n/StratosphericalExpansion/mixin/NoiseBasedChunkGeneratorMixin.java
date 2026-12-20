@@ -1,5 +1,6 @@
 package com.Apothic0n.StratosphericalExpansion.mixin;
 
+import com.Apothic0n.StratosphericalExpansion.frontier.terrain.NetherIslands;
 import com.Apothic0n.StratosphericalExpansion.frontier.world.FeatureScaling;
 import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierWorlds;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -13,13 +14,17 @@ import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Cave density and size of the island overworld. */
+/** Cave density and size of the island overworld, and caves of the floating Nether. */
 @Mixin(NoiseBasedChunkGenerator.class)
 public abstract class NoiseBasedChunkGeneratorMixin {
     @WrapOperation(method = "applyCarvers", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;isStartChunk(Lnet/minecraft/util/RandomSource;)Z"))
     private boolean strato$caveDensity(ConfiguredWorldCarver<?> carver, RandomSource random, Operation<Boolean> original,
                                        @Local(argsOnly = true) RandomState randomState) {
+        NetherIslands nether = FrontierWorlds.netherIslandsOf(randomState);
+        if (nether != null) {
+            return original.call(carver, random) && random.nextDouble() < nether.carverShare();
+        }
         if (FrontierWorlds.terrainOf(randomState) == null || !(carver.config() instanceof CarverConfiguration config)) {
             return original.call(carver, random);
         }
@@ -33,6 +38,10 @@ public abstract class NoiseBasedChunkGeneratorMixin {
                                     net.minecraft.world.level.levelgen.Aquifer aquifer, net.minecraft.world.level.ChunkPos pos,
                                     net.minecraft.world.level.chunk.CarvingMask mask, Operation<Boolean> original,
                                     @Local(argsOnly = true) RandomState randomState) {
+        NetherIslands nether = FrontierWorlds.netherIslandsOf(randomState);
+        if (nether != null && nether.isNearStartIsland(chunk.getPos().getMiddleBlockX(), chunk.getPos().getMiddleBlockZ())) {
+            return false;
+        }
         FeatureScaling.beginCarving(FrontierWorlds.terrainOf(randomState) != null);
         try {
             return original.call(carver, context, chunk, biomes, random, aquifer, pos, mask);

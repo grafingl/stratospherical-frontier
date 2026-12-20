@@ -9,6 +9,7 @@
 - Floating Nether: islands over the void with a start island at the Nether origin, getting smaller and sparser with distance; Nether biomes, fortresses, bastions and ores stay. Optional lava ocean, bedrock ceiling and floor; ores grow with distance, ancient debris slower.
 - Nether tab with its own presets: Floating Nether, Vanilla Nether, Lava Archipelago, Abyss, Huge Nether Continents, Extreme Nether.
 - Worlds created before keep their vanilla Nether.
+- The spawn is placed on the generated ground, never over a cave opening or a ravine.
 
 ## 1.0.0 (Stratospherical Frontier)
 

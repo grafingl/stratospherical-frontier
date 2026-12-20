@@ -308,7 +308,7 @@
   "strato.param.nether.roughness": "Неровность",
   "strato.param.nether.roughness.desc": "Холмы сверху, сосульки снизу и рваные края.",
   "strato.param.nether.caves": "Пещеры",
-  "strato.param.nether.caves.desc": "Сколько обычных пустот Незера вырезается внутри островов. 0% — сплошные острова.",
+  "strato.param.nether.caves.desc": "Сколько обычных пустот и пещер Незера вырезается внутри островов. 0% — сплошные острова. Стартовый остров пещеры не трогают.",
   "strato.param.nether.lava_ocean": "Лавовый океан",
   "strato.param.nether.lava_ocean.desc": "Залить пустоту внизу лавой до заданной высоты. Выключено — под островами пустота.",
   "strato.param.nether.lava_level": "Уровень лавы",
