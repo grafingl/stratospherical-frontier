@@ -45,7 +45,8 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
 
         Component label(FrontierParam param);
 
-        Component description(FrontierParam param);
+        /** Everything the player needs to know about the parameter, for its tooltip. */
+        Component help(FrontierParam param);
     }
 
     private final Host host;
@@ -71,6 +72,10 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
     /** Brings every row back in line with the settings, after a preset or reset changed many values at once. */
     public void syncAll() {
         children().forEach(Row::sync);
+    }
+
+    public boolean contains(FrontierParam param) {
+        return children().stream().anyMatch(row -> row.param() == param);
     }
 
     @Nullable
@@ -147,11 +152,17 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
             return param;
         }
 
-        Tooltip tooltip() {
-            return Tooltip.create(Component.empty().append(label.copy().withStyle(ChatFormatting.YELLOW)).append("\n")
-                    .append(host.description(param))
-                    .append("\n").append(Component.translatable("strato.tooltip.range",
-                            ValueFormat.withUnit(param, param.min()), ValueFormat.withUnit(param, param.max())).withStyle(ChatFormatting.GRAY)));
+        /**
+         * Keeps the tooltip of the hovered or keyboard-selected control current, as its text names values and
+         * switches that change while the screen is open, and points the side panel at this parameter.
+         */
+        void refreshHelp(AbstractWidget... controls) {
+            for (AbstractWidget control : controls) {
+                if (control.isHovered() || control.isFocused()) {
+                    control.setTooltip(Tooltip.create(host.help(param)));
+                    host.focusParam(param);
+                }
+            }
         }
 
         void layout(AbstractWidget widget, int x, int top, int width) {
@@ -182,7 +193,6 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
         SliderRow(FrontierParam param) {
             super(param);
             slider = new ParamSlider(param);
-            slider.setTooltip(tooltip());
             field = new EditBox(minecraft.font, 0, 0, FIELD_WIDTH, 20, label);
             field.setMaxLength(9);
             field.setTooltip(Tooltip.create(Component.translatable("strato.tooltip.exact_value",
@@ -237,6 +247,10 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
             }
             slider.render(graphics, mouseX, mouseY, partialTick);
             field.render(graphics, mouseX, mouseY, partialTick);
+            refreshHelp(slider);
+            if (field.isFocused()) {
+                host.focusParam(param);
+            }
             reset.render(graphics, mouseX, mouseY, partialTick);
         }
 
@@ -300,7 +314,6 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
                         host.setValue(param, on ? 1 : 0);
                         host.focusParam(param);
                     });
-            toggle.setTooltip(tooltip());
         }
 
         @Override
@@ -317,6 +330,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
             layout(reset, left + width - RESET_WIDTH, top, RESET_WIDTH);
             toggle.render(graphics, mouseX, mouseY, partialTick);
             reset.render(graphics, mouseX, mouseY, partialTick);
+            refreshHelp(toggle);
         }
 
         @Override

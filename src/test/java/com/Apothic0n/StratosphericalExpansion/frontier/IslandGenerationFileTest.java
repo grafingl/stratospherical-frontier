@@ -70,7 +70,7 @@ public class IslandGenerationFileTest {
         assertRejected("{\"format_version\":1,\"overworld\":{\"settings\":{\"islands.nope\":1}}}", "not a parameter of the overworld");
         assertRejected("{\"format_version\":1,\"overworld\":{\"settings\":{\"nether.thickness\":20}},\"nether\":{\"settings\":{}}}", "not a parameter of the overworld");
         assertRejected("{\"format_version\":1,\"overworld\":{\"settings\":{}}}", "\"nether\"");
-        assertRejected("{\"format_version\":1,\"overworld\":{\"settings\":{\"islands.spawn_size\":\"big\"}}}", "must be a number");
+        assertRejected("{\"format_version\":1,\"overworld\":{\"settings\":{\"islands.spawn_size\":\"big\"}}}", "not a number");
         assertRejected("{\"format_version\":1,\"seed\":\"abc\",\"overworld\":{\"settings\":{}}}", "\"seed\"");
     }
 }

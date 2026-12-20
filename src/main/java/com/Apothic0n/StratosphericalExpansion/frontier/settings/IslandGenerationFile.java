@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import net.minecraft.network.chat.Component;
 import net.neoforged.fml.ModList;
 
 import java.io.IOException;
@@ -16,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -32,10 +34,53 @@ public record IslandGenerationFile(FrontierSettings settings, OptionalLong seed)
     private static final String CUSTOM_PRESET = "custom";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
+    /** Why a file cannot be applied. Each has an English text for logs and a translated one for the player. */
+    public enum Problem {
+        UNREADABLE("cannot be read (%s)"),
+        NOT_JSON("is not valid JSON (%s)"),
+        NOT_OBJECT("must hold a JSON object"),
+        NOT_A_NUMBER("is missing or not a number"),
+        UNSUPPORTED_VERSION("version %s is not supported, this mod reads version %s"),
+        MISSING_SECTION("is missing or not an object"),
+        UNKNOWN_PARAMETER("is not a parameter of the %s in this mod version"),
+        OUT_OF_RANGE("%s is outside the allowed range %s to %s"),
+        BAD_SEED("must be a whole number written as a string, like \"12345\""),
+        SEED_MISMATCH("the settings were made for seed %s but the new world has seed %s."
+                + " Put level-seed=%1$s into server.properties, delete the new world folder and start again, or remove the seed line from the file.");
+
+        private final String english;
+
+        Problem(String english) {
+            this.english = english;
+        }
+
+        public String translationKey() {
+            return "strato.error." + name().toLowerCase(Locale.ROOT);
+        }
+    }
+
     /** A file that cannot be applied, with where and why. */
     public static final class InvalidFileException extends RuntimeException {
-        public InvalidFileException(Path file, String field, String problem) {
-            super("Island generation file " + file.toAbsolutePath() + (field.isEmpty() ? "" : ", field \"" + field + "\"") + ": " + problem);
+        private final String field;
+        private final Problem problem;
+        private final Object[] args;
+
+        public InvalidFileException(Path file, String field, Problem problem, Object... args) {
+            super("Island generation file " + file.toAbsolutePath() + (field.isEmpty() ? "" : ", field \"" + field + "\"") + ": "
+                    + String.format(Locale.ROOT, problem.english, args));
+            this.field = field;
+            this.problem = problem;
+            this.args = args;
+        }
+
+        /** What went wrong and what to fix, in the player's language. */
+        public Component describe() {
+            Object[] shown = new Object[args.length];
+            for (int i = 0; i < args.length; i++) {
+                shown[i] = String.valueOf(args[i]);
+            }
+            Component reason = Component.translatable(problem.translationKey(), shown);
+            return field.isEmpty() ? reason : Component.translatable("strato.error.field", field, reason);
         }
     }
 
@@ -73,20 +118,20 @@ public record IslandGenerationFile(FrontierSettings settings, OptionalLong seed)
         try {
             text = Files.readString(file, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new InvalidFileException(file, "", "cannot be read (" + e.getMessage() + ")");
+            throw new InvalidFileException(file, "", Problem.UNREADABLE, e.getMessage());
         }
         JsonElement json;
         try {
             json = JsonParser.parseString(text);
         } catch (JsonParseException e) {
-            throw new InvalidFileException(file, "", "is not valid JSON (" + e.getMessage() + ")");
+            throw new InvalidFileException(file, "", Problem.NOT_JSON, e.getMessage());
         }
         if (!(json instanceof JsonObject root)) {
-            throw new InvalidFileException(file, "", "must hold a JSON object");
+            throw new InvalidFileException(file, "", Problem.NOT_OBJECT);
         }
         int version = integer(file, root, "format_version");
         if (version != FORMAT_VERSION) {
-            throw new InvalidFileException(file, "format_version", "version " + version + " is not supported, this mod reads version " + FORMAT_VERSION);
+            throw new InvalidFileException(file, "format_version", Problem.UNSUPPORTED_VERSION, version, FORMAT_VERSION);
         }
         OptionalLong seed = OptionalLong.empty();
         if (root.has("seed")) {
@@ -100,22 +145,22 @@ public record IslandGenerationFile(FrontierSettings settings, OptionalLong seed)
 
     private static void readSection(Path file, JsonObject root, String name, boolean nether, Map<String, Double> raw) {
         if (!(root.get(name) instanceof JsonObject dimension)) {
-            throw new InvalidFileException(file, name, "is missing or not an object");
+            throw new InvalidFileException(file, name, Problem.MISSING_SECTION);
         }
         if (!(dimension.get("settings") instanceof JsonObject values)) {
-            throw new InvalidFileException(file, name + ".settings", "is missing or not an object");
+            throw new InvalidFileException(file, name + ".settings", Problem.MISSING_SECTION);
         }
         for (Map.Entry<String, JsonElement> entry : values.entrySet()) {
             String field = name + ".settings." + entry.getKey();
             FrontierParam param = FrontierParams.byId(entry.getKey())
                     .filter(found -> FrontierPresets.isNether(found) == nether)
-                    .orElseThrow(() -> new InvalidFileException(file, field, "is not a parameter of the " + name + " in this mod version"));
+                    .orElseThrow(() -> new InvalidFileException(file, field, Problem.UNKNOWN_PARAMETER, name));
             if (!(entry.getValue() instanceof JsonPrimitive primitive) || !primitive.isNumber()) {
-                throw new InvalidFileException(file, field, "must be a number");
+                throw new InvalidFileException(file, field, Problem.NOT_A_NUMBER);
             }
             double value = primitive.getAsDouble();
             if (!param.isValid(value)) {
-                throw new InvalidFileException(file, field, value + " is outside the allowed range " + param.min() + " to " + param.max());
+                throw new InvalidFileException(file, field, Problem.OUT_OF_RANGE, value, param.min(), param.max());
             }
             raw.put(entry.getKey(), value);
         }
@@ -123,7 +168,7 @@ public record IslandGenerationFile(FrontierSettings settings, OptionalLong seed)
 
     private static int integer(Path file, JsonObject root, String field) {
         if (!(root.get(field) instanceof JsonPrimitive primitive) || !primitive.isNumber()) {
-            throw new InvalidFileException(file, field, "is missing or not a number");
+            throw new InvalidFileException(file, field, Problem.NOT_A_NUMBER);
         }
         return primitive.getAsInt();
     }
@@ -136,7 +181,7 @@ public record IslandGenerationFile(FrontierSettings settings, OptionalLong seed)
                 // Reported below.
             }
         }
-        throw new InvalidFileException(file, "seed", "must be a whole number written as a string, like \"12345\"");
+        throw new InvalidFileException(file, "seed", Problem.BAD_SEED);
     }
 
     private static String modVersion() {

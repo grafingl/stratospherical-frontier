@@ -105,10 +105,8 @@ public final class SettingsFiles {
         }
         IslandGenerationFile contents = IslandGenerationFile.read(file);
         if (contents.seed().isPresent() && contents.seed().getAsLong() != worldSeed) {
-            throw new IslandGenerationFile.InvalidFileException(file, "seed", "the settings were made for seed "
-                    + contents.seed().getAsLong() + " but the new world has seed " + worldSeed
-                    + ". Put level-seed=" + contents.seed().getAsLong() + " into server.properties, delete the new world folder and start again,"
-                    + " or remove the seed line from the file.");
+            throw new IslandGenerationFile.InvalidFileException(file, "seed", IslandGenerationFile.Problem.SEED_MISMATCH,
+                    contents.seed().getAsLong(), worldSeed);
         }
         return contents.settings();
     }

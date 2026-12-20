@@ -80,7 +80,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     @Nullable
     private FrontierParam focused;
     private final long seed;
-    private final boolean seedChosen;
+    private boolean seedChosen;
     private long settingsChangedAt;
     private boolean worldDirty = true;
     @Nullable
@@ -110,6 +110,10 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         List<Tab> tabs = new ArrayList<>();
         tabs.add(presets);
         for (FrontierParam.Category category : FrontierParam.Category.values()) {
+            if (category == FrontierParam.Category.START) {
+                // The first island is listed on the islands tab, so the tab names fit at large interface scales.
+                continue;
+            }
             ParamTab tab = new ParamTab(category);
             paramTabs.add(tab);
             tabs.add(tab);
@@ -269,9 +273,25 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         return Component.translatable(param.translationKey());
     }
 
+    private Component description(FrontierParam param) {
+        return Component.translatable(textKey(param) + ".desc");
+    }
+
     @Override
-    public Component description(FrontierParam param) {
-        return Component.translatable(param.id().startsWith(FrontierParams.MOD_ORE_PREFIX) ? "strato.param.mod_ore.desc" : param.descriptionKey());
+    public Component help(FrontierParam param) {
+        return help(param, label(param));
+    }
+
+    private Component help(FrontierParam param, @Nullable Component label) {
+        return ParamHelp.of(param, textKey(param), label, description(param), settings, presetTitle(presetName), base.get(param));
+    }
+
+    /** Where the texts of a parameter live; ores of other mods share one set of texts per field. */
+    private static String textKey(FrontierParam param) {
+        if (param.id().startsWith(FrontierParams.MOD_ORE_PREFIX)) {
+            return param.id().endsWith(".frequency") ? "strato.param.mod_ore.frequency" : "strato.param.mod_ore.size";
+        }
+        return param.translationKey();
     }
 
     private Component presetTitle(String id) {
@@ -287,17 +307,18 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         MultiLineLabel title = MultiLineLabel.create(font, label(param).copy().withStyle(ChatFormatting.BOLD), w);
         title.renderLeftAligned(graphics, x, y, font.lineHeight, 0xFFFFFFFF);
         y += title.getLineCount() * font.lineHeight + 3;
+        // The explanation comes first; the picture follows when there is room left for it.
+        int bottom = preview.visible ? preview.getY() - 4 : area.bottom() - 4;
+        MultiLineLabel text = MultiLineLabel.create(font, help(param, null), w);
+        int lines = Math.min(text.getLineCount(), Math.max(0, (bottom - y) / font.lineHeight));
+        renderLines(graphics, text, x, y, lines);
+        y += lines * font.lineHeight + 6;
         ResourceLocation picture = Illustrations.forParam(param, settings.get(param));
-        if (picture != null) {
-            int ph = w * Illustrations.HEIGHT / Illustrations.WIDTH;
+        int ph = w * Illustrations.HEIGHT / Illustrations.WIDTH;
+        if (picture != null && y + ph <= bottom) {
             graphics.blit(picture, x, y, w, ph, 0, 0, Illustrations.WIDTH, Illustrations.HEIGHT, Illustrations.WIDTH, Illustrations.HEIGHT);
             graphics.renderOutline(x - 1, y - 1, w + 2, ph + 2, 0xFF000000);
-            y += ph + 4;
         }
-        int previewTop = preview.getY();
-        MultiLineLabel text = MultiLineLabel.create(font, description(param), w);
-        int lines = Math.max(0, (previewTop - 4 - y) / font.lineHeight);
-        renderLines(graphics, text, x, y, lines);
     }
 
     private void renderLines(GuiGraphics graphics, MultiLineLabel text, int x, int y, int maxLines) {
@@ -363,7 +384,11 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                     }
                 }
             } else {
-                FrontierParams.all().stream().filter(p -> p.category() == category && p != FrontierParams.MODE).filter(this::shown).forEach(list::addParam);
+                addCategory(category);
+                if (category == FrontierParam.Category.ISLANDS) {
+                    list.addHeader(Component.translatable("strato.header.start"));
+                    addCategory(FrontierParam.Category.START);
+                }
             }
         }
 
@@ -371,6 +396,10 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             if (netherPreset != null) {
                 netherPreset.setValue(FrontierPresets.matchingNether(settings).orElse(FrontierPresets.NETHER_CUSTOM));
             }
+        }
+
+        private void addCategory(FrontierParam.Category shownCategory) {
+            FrontierParams.all().stream().filter(p -> p.category() == shownCategory && p != FrontierParams.MODE).filter(this::shown).forEach(list::addParam);
         }
 
         private boolean shown(FrontierParam param) {
@@ -411,7 +440,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
 
         void renderInfo(GuiGraphics graphics, int mouseX, int mouseY) {
             FrontierParam hovered = list.hoveredParam(mouseX, mouseY);
-            FrontierParam param = hovered != null ? hovered : focused != null && focused.category() == category ? focused : null;
+            FrontierParam param = hovered != null ? hovered : focused != null && list.contains(focused) ? focused : null;
             if (param == null) {
                 param = FrontierParams.all().stream().filter(p -> p.category() == category && p != FrontierParams.MODE).findFirst().orElse(null);
             }
@@ -446,6 +475,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                     .tooltip(Tooltip.create(Component.translatable("strato.button.delete_preset.desc"))).build();
             seedButton = Button.builder(Component.translatable("strato.button.use_seed"), b -> {
                         parent.getUiState().setSeed(Long.toString(seed));
+                        seedChosen = true;
                         showStatus(Component.translatable("strato.status.seed_set", seed));
                         b.visible = false;
                     })
@@ -492,7 +522,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                 showStatus(Component.translatable("strato.status.imported"));
             } catch (IslandGenerationFile.InvalidFileException e) {
                 SystemToast.add(minecraft.getToasts(), SystemToast.SystemToastId.PACK_LOAD_FAILURE,
-                        Component.translatable("strato.status.import_failed"), Component.literal(e.getMessage()));
+                        Component.translatable("strato.status.import_failed"), e.describe());
             }
         }
 

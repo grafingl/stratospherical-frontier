@@ -117,6 +117,29 @@ public final class FrontierParams {
 
     private FrontierParams() {}
 
+    /**
+     * The switch a parameter needs turned on to have any effect, or empty when it always works. Island parameters of
+     * the overworld need the island generation itself, which the "Original generation" variant turns off.
+     */
+    public static Optional<FrontierParam> requires(FrontierParam param) {
+        if (param == MODE || param == NETHER_ENABLED) {
+            return Optional.empty();
+        }
+        if (param == NETHER_LAVA_LEVEL) {
+            return Optional.of(NETHER_LAVA_OCEAN);
+        }
+        if (param.category() == Category.NETHER) {
+            return Optional.of(NETHER_ENABLED);
+        }
+        if (param.category() == Category.BEDROCK && param != BEDROCK_ENABLED) {
+            return Optional.of(BEDROCK_ENABLED);
+        }
+        if (param == ORE_START || param == ORE_MAX || param == ORE_GROWTH || param == ORE_MAX_DISTANCE) {
+            return Optional.of(ORE_DISTANCE);
+        }
+        return Optional.of(MODE);
+    }
+
     public record OreParams(String ore, FrontierParam frequency, FrontierParam size, FrontierParam minY, FrontierParam maxY) {}
 
     public static List<FrontierParam> all() {
