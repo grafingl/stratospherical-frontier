@@ -3,6 +3,7 @@
 ## 1.1.1
 
 - "Bedrock underneath" option: the same single bedrock blocks also appear in the lowest layer of low islands, so bedrock shows from below and on cave ceilings.
+- No ash and spore particles floating in the air of forests, taigas, jungles, plains and swamps.
 
 ## 1.1.0
 

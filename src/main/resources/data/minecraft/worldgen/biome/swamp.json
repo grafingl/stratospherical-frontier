@@ -15,12 +15,6 @@
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2
-    },
-    "particle": {
-      "options": {
-        "type": "minecraft:rain"
-      },
-      "probability": 0.00043
     }
   },
   "spawners": {
@@ -98,7 +92,8 @@
         "weight": 5,
         "minCount": 2,
         "maxCount": 4
-      },{
+      },
+      {
         "type": "minecraft:frog",
         "weight": 60,
         "minCount": 3,
