@@ -74,7 +74,9 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     private PreviewWorld previewWorld;
 
     private FrontierSettings settings;
+    /** The variant last picked, saved or loaded, and its name: what the reset buttons bring back. */
     private FrontierSettings base;
+    private String baseName;
     private String presetName;
     private boolean advanced;
     @Nullable
@@ -96,6 +98,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         this.settings = pending != null ? pending : SettingsFiles.configuredNewWorldSettings();
         this.base = settings;
         this.presetName = FrontierPresets.matching(settings).map(FrontierPresets.Preset::id).orElse("custom");
+        this.baseName = presetName;
         OptionalLong typed = WorldOptions.parseSeed(parent.getUiState().getSeed());
         this.seedChosen = typed.isPresent();
         this.seed = typed.orElseGet(() -> context.options().seed());
@@ -133,7 +136,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                     advanced = value;
                     paramTabs.forEach(ParamTab::rebuild);
                 }));
-        footer.addChild(Button.builder(Component.translatable("strato.button.reset_all"), button -> applySettings(base, presetName))
+        footer.addChild(Button.builder(Component.translatable("strato.button.reset_all"), button -> applySettings(base, baseName))
                 .width(buttonWidth).tooltip(Tooltip.create(Component.translatable("strato.button.reset_all.desc"))).build());
         footer.addChild(Button.builder(Component.translatable("gui.done"), button -> done()).width(buttonWidth).build());
         footer.addChild(Button.builder(Component.translatable("gui.cancel"), button -> onClose()).width(buttonWidth).build());
@@ -226,6 +229,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     private void applySettings(FrontierSettings next, String name) {
         settings = next;
         base = next;
+        baseName = name;
         presetName = name;
         paramTabs.forEach(tab -> tab.list.syncAll());
         settingsChanged();
@@ -284,7 +288,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     }
 
     private Component help(FrontierParam param, @Nullable Component label) {
-        return ParamHelp.of(param, textKey(param), label, description(param), settings, presetTitle(presetName), base.get(param));
+        return ParamHelp.of(param, textKey(param), label, description(param), settings, presetTitle(baseName), base.get(param));
     }
 
     /** Where the texts of a parameter live; ores of other mods share one set of texts per field. */
@@ -571,6 +575,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             SettingsFiles.saveUserPreset(name, settings);
             presetName = "user:" + SettingsFiles.safeFileName(name);
             base = settings;
+            baseName = presetName;
             showStatus(Component.translatable("strato.status.saved", name));
             refreshWidgets();
         }
