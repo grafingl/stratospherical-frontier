@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2
+
+- Optional compatibility with the original Create: The Factory Must Grow 1.2.2 on NeoForge 1.21.1. In newly generated island Overworld chunks, oil deposits and desert wells replace actual bedrock at any height. Attempts without bedrock are skipped.
+- Surface scanners check the full chunk height for oil. Pumpjacks follow industrial pipes down to the world's build limit.
+- Existing chunks are unchanged. See [the setup and verification guide](docs/tfmg.md).
+
 ## 1.1.1
 
 - "Bedrock underneath" option: the same single bedrock blocks also appear in the lowest layer of low islands, so bedrock shows from below and on cave ceilings.

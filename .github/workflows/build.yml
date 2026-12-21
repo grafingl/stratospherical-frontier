@@ -33,6 +33,34 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
+  release-1-1-2:
+    if: github.event_name == 'push' && github.event.before == '6c06010b002f0bf80a5fc421ef9d846336aeca3c' && github.repository == 'grafingl/stratospherical-frontier'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: stratospherical-frontier
+      - name: Publish the tested 1.1.2 jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test -s stratospherical-frontier-1.1.2.jar
+          gh release create v1.1.2 stratospherical-frontier-1.1.2.jar \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Stratospherical Frontier 1.1.2" --notes-file - <<'NOTES'
+          Minecraft 1.21.1 · NeoForge · Requires TerraBlender
+
+          Optional compatibility with the original Create: The Factory Must Grow 1.2.2. Oil deposits and desert wells now use island bedrock at any height. Surface scanners check the full chunk height and pumpjacks follow industrial pipes to the world build limit.
+
+          Explore new chunks to find deposits. Existing chunks are unchanged. Install the same build on client and server.
+
+          Build and unit tests passed. In-game verification with TFMG is pending.
+          NOTES
+
   worldtest:
     runs-on: ubuntu-latest
     needs: [build, screenshots]
