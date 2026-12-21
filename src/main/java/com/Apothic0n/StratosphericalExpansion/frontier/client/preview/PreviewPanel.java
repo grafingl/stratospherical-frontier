@@ -277,8 +277,6 @@ public final class PreviewPanel extends AbstractWidget {
 
     /** The height field as lit boxes, turned by the mouse. */
     private void renderMesh(GuiGraphics graphics, PreviewImage field) {
-        float[] tops = field.tops();
-        float[] bottoms = field.bottoms();
         int size = field.width();
         float cellBlocks = (float) field.request().blocksPerPixel();
         float scale = Math.min(width, height) / (float) size * 1.05f;
@@ -299,22 +297,26 @@ public final class PreviewPanel extends AbstractWidget {
         BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         float half = size / 2f;
         boolean any = false;
-        for (int j = 0; j < size; j++) {
-            for (int i = 0; i < size; i++) {
-                int index = j * size + i;
-                float top = tops[index];
-                if (Float.isNaN(top)) continue;
-                any = true;
-                float x0 = i - half, x1 = x0 + 1, z0 = j - half, z1 = z0 + 1;
-                float yTop = -(top - 80) * heightScale;
-                float yBottom = -(bottoms[index] - 80) * heightScale;
-                int color = field.pixels()[index];
-                quad(buffer, matrix, x0, yTop, z0, x1, yTop, z0, x1, yTop, z1, x0, yTop, z1, color, 1.0f);
-                quad(buffer, matrix, x0, yBottom, z0, x1, yBottom, z0, x1, yBottom, z1, x0, yBottom, z1, 0xFF5A5A60, 0.55f);
-                side(buffer, matrix, tops, size, i + 1, j, yTop, yBottom, heightScale, x1, z0, x1, z1, 0.8f);
-                side(buffer, matrix, tops, size, i - 1, j, yTop, yBottom, heightScale, x0, z0, x0, z1, 0.7f);
-                side(buffer, matrix, tops, size, i, j + 1, yTop, yBottom, heightScale, x0, z1, x1, z1, 0.75f);
-                side(buffer, matrix, tops, size, i, j - 1, yTop, yBottom, heightScale, x0, z0, x1, z0, 0.65f);
+        for (int layer = 0; layer < 2; layer++) {
+            float[] tops = layer == 0 ? field.tops() : field.lowerTops();
+            float[] bottoms = layer == 0 ? field.bottoms() : field.lowerBottoms();
+            for (int j = 0; j < size; j++) {
+                for (int i = 0; i < size; i++) {
+                    int index = j * size + i;
+                    float top = tops[index];
+                    if (Float.isNaN(top)) continue;
+                    any = true;
+                    float x0 = i - half, x1 = x0 + 1, z0 = j - half, z1 = z0 + 1;
+                    float yTop = -(top - 80) * heightScale;
+                    float yBottom = -(bottoms[index] - 80) * heightScale;
+                    int color = layer == 0 ? field.pixels()[index] : 0xFF777780;
+                    quad(buffer, matrix, x0, yTop, z0, x1, yTop, z0, x1, yTop, z1, x0, yTop, z1, color, 1.0f);
+                    quad(buffer, matrix, x0, yBottom, z0, x1, yBottom, z0, x1, yBottom, z1, x0, yBottom, z1, 0xFF5A5A60, 0.55f);
+                    side(buffer, matrix, tops, size, i + 1, j, yTop, yBottom, heightScale, x1, z0, x1, z1, 0.8f);
+                    side(buffer, matrix, tops, size, i - 1, j, yTop, yBottom, heightScale, x0, z0, x0, z1, 0.7f);
+                    side(buffer, matrix, tops, size, i, j + 1, yTop, yBottom, heightScale, x0, z1, x1, z1, 0.75f);
+                    side(buffer, matrix, tops, size, i, j - 1, yTop, yBottom, heightScale, x0, z0, x1, z0, 0.65f);
+                }
             }
         }
         if (any) {

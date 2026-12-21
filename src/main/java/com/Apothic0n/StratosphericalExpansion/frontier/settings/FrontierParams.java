@@ -38,11 +38,11 @@ public final class FrontierParams {
     public static final FrontierParam MIN_HEIGHT = slider("height.min", Category.HEIGHT, Unit.HEIGHT, -40, 160, 1, 8, true, "height_diff");
     public static final FrontierParam MAX_HEIGHT = slider("height.max", Category.HEIGHT, Unit.HEIGHT, 40, 230, 1, 170, true, "height_diff");
     public static final FrontierParam SPREAD = slider("height.spread", Category.HEIGHT, Unit.BLOCKS, 0, 140, 1, 30, false, "height_diff");
-    public static final FrontierParam NEIGHBOR_DIFF = slider("height.neighbor_diff", Category.HEIGHT, Unit.BLOCKS, 0, 200, 1, 24, false, "height_diff");
+    public static final FrontierParam NEIGHBOR_DIFF = slider("height.neighbor_diff", Category.HEIGHT, Unit.BLOCKS, 0, 200, 1, 60, false, "height_diff");
     public static final FrontierParam THICKNESS = slider("height.thickness", Category.HEIGHT, Unit.BLOCKS, 8, 160, 1, 60, false, "thickness");
     public static final FrontierParam ROUGHNESS = slider("height.surface_roughness", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 40, false, "relief");
     public static final FrontierParam STEEPNESS = slider("height.slope_steepness", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 35, true, "slopes");
-    public static final FrontierParam MOUNTAINS = slider("height.mountains", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 45, false, "relief");
+    public static final FrontierParam MOUNTAINS = slider("height.mountains", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 22, false, "relief");
     public static final FrontierParam SMOOTHING = slider("height.smoothing", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 60, true, "slopes");
     public static final FrontierParam UNDERSIDE = slider("height.underside", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 55, true, "thickness");
     public static final FrontierParam HIGH_LOW = slider("height.high_low_frequency", Category.HEIGHT, Unit.PERCENT, 0, 100, 1, 25, true, "height_diff");

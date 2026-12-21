@@ -48,7 +48,7 @@ public final class DungeonIsland {
         for (var box : boxes) {
             var center = box.getCenter();
             terrain.fill(col, center.getX(), center.getZ());
-            if (!col.isLand() || box.maxY() < col.bottom || box.minY() > col.top) outside++;
+            if (!col.intersects(box.minY(), box.maxY())) outside++;
         }
         return outside * 2 >= boxes.size();
     }

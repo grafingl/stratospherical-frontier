@@ -5,6 +5,19 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class BedrockSearchTest {
+    @Test public void fallbackIsSeededAndStaysInsideItsChunk() {
+        int count = 0;
+        for (int x = -50; x < 50; x++) for (int z = -50; z < 50; z++) {
+            BlockPos pos = BedrockSearch.target(42, x, z);
+            assertEquals(pos, BedrockSearch.target(42, x, z));
+            if (pos == null) continue;
+            assertEquals(x, pos.getX() >> 4);
+            assertEquals(z, pos.getZ() >> 4);
+            count++;
+        }
+        assertTrue(count > 2200 && count < 2800);
+    }
+
     @Test public void noBedrockMeansNoDeposit() {
         assertNull(new BedrockSearch(new BlockPos(0, -64, 0)).best());
     }

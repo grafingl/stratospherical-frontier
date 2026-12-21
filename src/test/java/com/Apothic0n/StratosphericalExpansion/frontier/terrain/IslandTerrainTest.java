@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.Assert.*;
+import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.NEIGHBOR_DIFF;
 
 public class IslandTerrainTest {
     private static final long[] SEEDS = {1L, 42L, 12345L, -987654321L};
@@ -47,7 +48,7 @@ public class IslandTerrainTest {
     }
 
     @Test
-    public void neighbouringLandHasModerateHeightDifferences() {
+    public void neighbouringIslandsHaveLargeStepsAcrossAir() {
         for (long seed : SEEDS) {
             IslandTerrain terrain = balanced(seed);
             List<Double> islandHeights = new ArrayList<>();
@@ -56,12 +57,68 @@ public class IslandTerrainTest {
                 IslandTerrain.Column a = terrain.column(x, z);
                 IslandTerrain.Column b = terrain.column(x + 96, z);
                 if (a.isLand() && b.isLand()) {
+                    if (Math.abs(a.baseHeight - b.baseHeight) > 60) {
+                        boolean gap = false;
+                        for (int dx = 1; dx < 96; dx++) {
+                            var mid = terrain.column(x + dx, z);
+                            if (!mid.isLand() && !mid.hasLower()) {
+                                gap = true;
+                                break;
+                            }
+                        }
+                        assertTrue("height step on connected land", gap);
+                    }
                     islandHeights.add(Math.abs(a.baseHeight - b.baseHeight));
                 }
             }
             double[] diffs = islandHeights.stream().mapToDouble(Double::doubleValue).sorted().toArray();
             double p99 = diffs[(int) (diffs.length * 0.99)];
-            assertTrue("seed " + seed + " 99th percentile height step " + p99, p99 < 40);
+            assertTrue("seed " + seed + " 99th percentile height step " + p99, p99 > 60);
+        }
+    }
+
+    @Test
+    public void heightSliderMovesWholeIslandsWithoutChangingTheirRelief() {
+        var settings = FrontierPresets.BALANCED.settings();
+        var noises = TestNoises.create(42);
+        var flat = new IslandTerrain(settings.with(NEIGHBOR_DIFF, 0), noises);
+        var tall = new IslandTerrain(settings.with(NEIGHBOR_DIFF, 160), noises);
+        int moved = 0;
+        for (int i = 0; i < 4000; i++) {
+            double x = i * 19, z = -i * 13;
+            var a = flat.column(x, z);
+            var b = tall.column(x, z);
+            if (!a.isLand()) continue;
+            assertEquals(a.top - a.baseHeight, b.top - b.baseHeight, 1e-8);
+            assertEquals(a.bottom - a.baseHeight, b.bottom - b.baseHeight, 1e-8);
+            if (Math.abs(a.baseHeight - b.baseHeight) > 40) moved++;
+        }
+        assertTrue(moved > 50);
+    }
+
+    @Test
+    public void lowerIslandsContainSolidRockAndLeaveAirAbove() {
+        for (long seed : SEEDS) {
+            var terrain = balanced(seed);
+            int stacks = 0, land = 0, low = 0;
+            var c = new IslandTerrain.Column();
+            for (int i = 0; i < 30000; i++) {
+                terrain.fill(c, (i % 200 - 100) * 73, (i / 200 - 75) * 73);
+                if (c.isLand()) land++;
+                if (c.isLand() && c.top <= 32 && c.bottom < -8) low++;
+                if (c.lowerTop - c.lowerBottom < 12 || c.top - c.bottom < 12) continue;
+                double gap = (c.lowerTop + c.bottom) / 2;
+                assertTrue(terrain.density(c, (c.lowerTop + c.lowerBottom) / 2) > 0);
+                assertTrue(c.bottom - c.lowerTop > 24);
+                assertTrue(terrain.density(c, gap) < 0);
+                assertFalse(c.intersects(gap - 2, gap + 2));
+                assertTrue(c.intersects(c.lowerBottom + 2, c.lowerTop - 2));
+                stacks++;
+            }
+            System.out.printf("Seed %d: land %d, low %d, stacks %d%n", seed, land, low, stacks);
+            assertTrue(stacks > 5 && low > 10);
+            terrain.fill(c, 0, 0);
+            assertFalse(c.hasLower());
         }
     }
 

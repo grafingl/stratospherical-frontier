@@ -97,7 +97,7 @@ public final class PreviewRenderer {
             int depth = 0;
             for (int row = 0; row < height; row++) {
                 int y = WORLD_BOTTOM + WORLD_HEIGHT - 1 - row * 2;
-                boolean solid = column.presence > -0.5 && terrain.density(column, y) > 0;
+                boolean solid = terrain.density(column, y) > 0;
                 if (!solid) {
                     depth = 0;
                     pixels[row * width + i] = SKY;
@@ -177,7 +177,7 @@ public final class PreviewRenderer {
             int x = (int) Math.round(centerX - window / 2.0 + i);
             terrain.fill(column, x, z);
             for (int y = 0; y < WORLD_HEIGHT; y++) {
-                solid[y] = column.presence > -0.5 && terrain.density(column, WORLD_BOTTOM + y) > 0;
+                solid[y] = terrain.density(column, WORLD_BOTTOM + y) > 0;
             }
             int above = 0;
             for (int y = WORLD_HEIGHT - 1; y >= 0; y--) {
@@ -245,12 +245,16 @@ public final class PreviewRenderer {
         int[] colors = new int[size * size];
         float[] tops = new float[size * size];
         float[] bottoms = new float[size * size];
+        float[] lowerTops = new float[size * size];
+        float[] lowerBottoms = new float[size * size];
         IslandTerrain.Column column = new IslandTerrain.Column();
         for (int j = 0; j < size; j++) {
             if (cancelled.getAsBoolean()) return null;
             for (int i = 0; i < size; i++) {
                 terrain.fill(column, request.worldX(i), request.worldZ(j));
                 int index = j * size + i;
+                lowerTops[index] = column.hasLower() ? (float) column.lowerTop : Float.NaN;
+                lowerBottoms[index] = (float) column.lowerBottom;
                 if (column.isLand()) {
                     colors[index] = surfaceColor(world, column);
                     tops[index] = (float) column.top;
@@ -260,7 +264,7 @@ public final class PreviewRenderer {
                 }
             }
         }
-        return new PreviewImage(size, size, colors, request, 0, tops, bottoms);
+        return new PreviewImage(size, size, colors, request, 0, tops, bottoms, lowerTops, lowerBottoms);
     }
 
     private static int surfaceColor(PreviewWorld world, IslandTerrain.Column column) {

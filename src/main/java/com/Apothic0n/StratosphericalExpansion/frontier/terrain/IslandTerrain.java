@@ -10,7 +10,7 @@ import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierP
  * The floating island shape. Islands are a horizontal field: wherever it rises above a threshold there is land.
  * The field scale and threshold depend on the horizontal distance to the world origin, the fixed point the
  * spawn is searched around, so island size and spacing change smoothly with distance and never depend on
- * where the spawn ends up. Each column gets a top and a bottom from low-frequency height noise, and a
+ * where the spawn ends up. Warped cells assign independent base elevations, and a
  * three-dimensional noise roughens the shape near its surfaces.
  */
 public final class IslandTerrain {
@@ -43,9 +43,6 @@ public final class IslandTerrain {
     private static final double RARE_SCALE = 2800;
     private static final double EDGE_SCALE = 26;
     private static final double ISLET_SCALE = 70;
-    private static final double HEIGHT_SCALE = 2200;
-    private static final double NEIGHBOUR_HEIGHT_SCALE = 520;
-    private static final double EXTREME_HEIGHT_SCALE = 1100;
     private static final double THICKNESS_SCALE = 420;
     private static final double MOUNTAIN_SCALE = 650;
     private static final double HILL_SCALE = 110;
@@ -69,8 +66,6 @@ public final class IslandTerrain {
     private static final double MIN_LAND_PRESENCE = 0.9;
     private static final double ISLET_WEIGHT = 0.6;
     private static final double ISLET_THICKNESS = 0.35;
-    /** How strongly the start zone pulls island heights to the average height. */
-    private static final double START_FLATTENING = 0.7;
     private static final double MIN_THICKNESS_FACTOR = 0.55;
     private static final double MAX_THICKNESS_FACTOR = 1.3;
     private static final double MOUNTAIN_HEIGHT = 70;
@@ -78,6 +73,8 @@ public final class IslandTerrain {
     private static final double HILL_HEIGHT = 12;
 
     private final TerrainNoises noises;
+    private final double cellSize, coreRadius;
+    private final long cellSeed;
 
     private final double spawnSize, minSize, maxSize, farSize, largeZone, shrinkLength, fragmentation;
     private final double spacing, spacingLength, largeChance, warpAmount, edgeRoughness;
@@ -123,6 +120,10 @@ public final class IslandTerrain {
         transitionWidth = 150 + 1850 * settings.fraction(TRANSITION);
         minLandRadius = Math.sqrt(settings.get(MIN_LAND) * 1000.0 / Math.PI);
 
+        cellSeed = Double.doubleToLongBits(noises.sample2d(Key.HEIGHT_MID, 1.7, -3.2));
+        cellSize = Mth.clamp(farSize * 2.4, 240, 1100);
+        coreRadius = Math.max(minLandRadius, Math.max(startIsland, startRadius * 0.75));
+
         helperIslands = settings.fraction(HELPER_ISLANDS);
         islandFrequency = settings.fraction(ISLAND_FREQUENCY);
         erosion = settings.fraction(EROSION);
@@ -138,6 +139,18 @@ public final class IslandTerrain {
         /** 0 at an island edge, 1 in its interior. */
         public double interior;
         public double baseHeight, top, bottom, detailAmount;
+
+        public double lowerTop, lowerBottom;
+        private double seam;
+
+        public boolean hasLower() {
+            return lowerTop - lowerBottom > 1;
+        }
+
+        public boolean intersects(double minY, double maxY) {
+            return (isLand() && minY <= top && maxY >= bottom)
+                    || (hasLower() && minY <= lowerTop && maxY >= lowerBottom);
+        }
 
         public boolean isLand() {
             return presence > 0 && top - bottom > 1;
@@ -200,19 +213,15 @@ public final class IslandTerrain {
         }
         boolean isletWins = islet > presence;
         presence = Math.max(presence, islet);
+        // Compress the protected spawn area into the central cell. Farther away the
+        // seed and cell coordinates alone determine height, never the local slope.
+        double scale = Math.max(0, distance - coreRadius) / Math.max(1, distance);
+        elevation(c, (x + 0.35 * (wx - x)) * scale, (z + 0.35 * (wz - z)) * scale);
+        presence = Math.min(presence, (c.seam - 6) / 32);
         c.presence = presence;
-
         double interior = smoothstep(0, INTERIOR_SATURATION, presence);
         c.interior = interior;
-
-        double height = meanHeight + spread * noises.sample2d(Key.HEIGHT, x / HEIGHT_SCALE, z / HEIGHT_SCALE);
-        double midAmount = Math.max(0, neighborDiff - 0.25 * spread) * 0.5 * (0.5 + highLow);
-        height += midAmount * noises.sample2d(Key.HEIGHT_MID, x / NEIGHBOUR_HEIGHT_SCALE, z / NEIGHBOUR_HEIGHT_SCALE);
-        double extreme = noises.sample2d(Key.HEIGHT_EXTREME, x / EXTREME_HEIGHT_SCALE, z / EXTREME_HEIGHT_SCALE);
-        height += Math.signum(extreme) * smoothstep(1.6 - highLow, 2.4 - highLow, Math.abs(extreme)) * (spread + neighborDiff) * highLow * 1.5;
-        height = softClamp(height, minHeight, maxHeight);
-        height = Mth.lerp(START_FLATTENING * startWeight, height, meanHeight);
-        c.baseHeight = height;
+        double height = c.baseHeight;
 
         double thick = thickness * Mth.clamp(0.9 + 0.25 * noises.sample2d(Key.THICKNESS, x / THICKNESS_SCALE, z / THICKNESS_SCALE), MIN_THICKNESS_FACTOR, MAX_THICKNESS_FACTOR);
         if (isletWins) {
@@ -220,7 +229,7 @@ public final class IslandTerrain {
         }
         double calm = 1 - 0.6 * startWeight * safety;
         double rise = (4 + 0.12 * thick) * Math.sqrt(interior);
-        double ridge = Math.max(0, noises.sample2d(Key.MOUNTAINS, x / MOUNTAIN_SCALE, z / MOUNTAIN_SCALE));
+        double ridge = Mth.clamp(noises.sample2d(Key.MOUNTAINS, x / MOUNTAIN_SCALE, z / MOUNTAIN_SCALE), 0, 1.6);
         double mountain = mountains * MOUNTAIN_HEIGHT * Math.pow(ridge, MOUNTAIN_SHARPNESS) * interior * interior * calm;
         double hills = roughness * HILL_HEIGHT * noises.sample2d(Key.RELIEF, x / HILL_SCALE, z / HILL_SCALE) * (1 - 0.75 * smoothing) * interior * calm;
         double edgeProfile = Math.pow(interior, 0.25 + 1.5 * (1 - steepness));
@@ -231,6 +240,51 @@ public final class IslandTerrain {
 
         double detail = (3 + 14 * erosion) * (1 - 0.5 * smoothing) * (0.6 + 0.8 * steepness);
         c.detailAmount = detail * Mth.clamp(interior * 2.5, 0, 1) * calm;
+
+        // Independent, low rock shelves. Taper before touching the upper island,
+        // keeping clear air even when its underside is eroded.
+        c.lowerTop = minHeight - 1;
+        c.lowerBottom = minHeight + 1;
+        if (highLow > 0 && height - minHeight > 64 && startWeight < 1 && spread + neighborDiff >= 32) {
+            double mask = noises.sample2d(Key.HEIGHT_EXTREME, wx / 260, wz / 260);
+            double strength = smoothstep(1.3 - highLow, 2.1 - highLow, mask)
+                    * (1 - startWeight) * smoothstep(0.05, 0.4, interior)
+                    * smoothstep(38, 68, c.bottom - c.detailAmount * 2 - minHeight)
+                    * smoothstep(64, 90, height - minHeight);
+            c.lowerTop += strength * (5 + hills * 0.25);
+            c.lowerBottom -= strength * Math.min(54, thick * (0.72 + hang * 0.1));
+        }
+    }
+
+    private void elevation(Column c, double x, double z) {
+        double u = x / cellSize, v = z / cellSize;
+        int cx = Mth.floor(u + 0.5), cz = Mth.floor(v + 0.5);
+        double first = Double.POSITIVE_INFINITY, second = first;
+        int ax = 0, az = 0;
+        for (int i = cx - 1; i <= cx + 1; i++) {
+            for (int j = cz - 1; j <= cz + 1; j++) {
+                long hash = Mth.getSeed(i, 0, j) ^ cellSeed;
+                hash = (hash ^ (hash >>> 30)) * 0xbf58476d1ce4e5b9L;
+                hash = (hash ^ (hash >>> 27)) * 0x94d049bb133111ebL;
+                double dx = u - i - ((hash & 65535) / 65535.0 - 0.5) * 0.48;
+                double dz = v - j - (((hash >>> 32) & 65535) / 65535.0 - 0.5) * 0.48;
+                double d = dx * dx + dz * dz;
+                if (d < first) {
+                    second = first;
+                    first = d;
+                    ax = i;
+                    az = j;
+                } else second = Math.min(second, d);
+            }
+        }
+        c.seam = (Math.sqrt(second) - Math.sqrt(first)) * cellSize * 0.5;
+        double height = meanHeight;
+        if (ax != 0 || az != 0) {
+            double regional = noises.sample2d(Key.HEIGHT, ax * cellSize / 1800, az * cellSize / 1800);
+            double local = noises.sample2d(Key.HEIGHT_MID, ax * 2.13, az * 2.13);
+            height += spread * regional + neighborDiff * Math.tanh(local * (0.8 + highLow));
+        }
+        c.baseHeight = softClamp(height, minHeight, maxHeight);
     }
 
     /** Density at a block position of a filled column; positive is solid. */
@@ -246,6 +300,11 @@ public final class IslandTerrain {
                 blocks += c.detailAmount * fade * noises.sample3d(Key.DETAIL, c.x / DETAIL_SCALE_XZ, y / DETAIL_SCALE_Y, c.z / DETAIL_SCALE_XZ);
             }
         }
+        // Both cells approach the same negative density at their boundary.
+        if (c.seam < 6) blocks = Mth.lerp(smoothstep(0, 6, c.seam), -12, blocks);
+        // An inverted span contributes only negative density when the shelf fades out.
+        double lower = Math.min(c.lowerTop - y, y - c.lowerBottom);
+        blocks = Math.max(blocks, lower);
         if (y > WORLD_TOP_MARGIN) {
             blocks -= (y - WORLD_TOP_MARGIN) * 2;
         } else if (y < WORLD_BOTTOM_MARGIN) {

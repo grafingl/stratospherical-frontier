@@ -2,6 +2,10 @@ package com.Apothic0n.StratosphericalExpansion.frontier.tfmg;
 
 import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierWorlds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -39,6 +43,34 @@ public final class IslandOil {
             if (Math.abs((pos.getX() >> 4) - center.x) > 1 || Math.abs((pos.getZ() >> 4) - center.z) > 1) return false;
         }
         return level.ensureCanWrite(pos);
+    }
+
+    // Biome modifiers can miss floating terrain. Use a private random stream so
+    // the fallback never changes other ore placement or writes to another chunk.
+    public static void fillMissing(WorldGenLevel level, ChunkAccess chunk, ChunkGenerator generator) {
+        var pos = chunk.getPos();
+        BlockPos target = BedrockSearch.target(level.getSeed(), pos.x, pos.z);
+        if (target == null) return;
+        boolean bedrock = false;
+        for (var section : chunk.getSections()) {
+            if (section.hasOnlyAir()) continue;
+            if (section.maybeHas(state -> state.is(DEPOSIT))) return;
+            if (section.maybeHas(state -> state.is(Blocks.BEDROCK))) bedrock = true;
+        }
+        if (!bedrock) return;
+        BlockPos base = anchor(level, target);
+        if (base == null || !level.getBlockState(base).is(Blocks.BEDROCK)) return;
+
+        var feature = level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE)
+                .getOptional(ResourceLocation.fromNamespaceAndPath("tfmg", "oil_deposit"));
+        if (feature.isEmpty()) return;
+        var context = new PlacementContext(level, generator, feature);
+        for (var modifier : feature.get().placement()) {
+            var id = BuiltInRegistries.PLACEMENT_MODIFIER_TYPE.getKey(modifier.type());
+            if (ResourceLocation.fromNamespaceAndPath("create", "config_filter").equals(id)
+                    && modifier.getPositions(context, RandomSource.create(level.getSeed()), base).findAny().isEmpty()) return;
+        }
+        level.setBlock(base, DEPOSIT.defaultBlockState(), 2);
     }
 
     // TFMG supplies -64 as Y. Only X and Z select a column.

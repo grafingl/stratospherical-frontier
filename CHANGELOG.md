@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.6
+
+- Island elevation now changes across gaps. The default neighbour difference is 60 blocks and mountain strength is 22%. Flat worlds keep a narrow height range.
+- Low islands can form below high ones independently of structures. Dungeon cover and previews account for both layers.
+- TFMG 1.2.2 gets a seeded fallback for chunks with bedrock and no oil deposit. It respects the Create configuration filter.
+- Existing chunks are unchanged. Terrain boundaries may be visible where new chunks meet old ones.
+
 ## 1.1.5
 
 - Exposed underground complexes on floating islands now generate a single rocky island before surface and ore generation. The rim and underside vary with the world seed. Existing chunks are unchanged.
