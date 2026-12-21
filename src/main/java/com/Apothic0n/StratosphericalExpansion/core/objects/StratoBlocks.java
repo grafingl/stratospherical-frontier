@@ -4,6 +4,7 @@ import com.Apothic0n.StratosphericalExpansion.StratosphericalExpansion;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -15,6 +16,18 @@ public final class StratoBlocks {
     private StratoBlocks() {}
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(StratosphericalExpansion.MODID);
+
+    // Stable registry IDs keep existing chunks readable if Numismatics is removed.
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(StratosphericalExpansion.MODID);
+    public static final DeferredBlock<Block> COIN_ORE = BLOCKS.registerSimpleBlock("coin_ore",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE));
+    public static final DeferredBlock<Block> DEEPSLATE_COIN_ORE = BLOCKS.registerSimpleBlock("deepslate_coin_ore",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE_IRON_ORE));
+
+    static {
+        ITEMS.registerSimpleBlockItem(COIN_ORE);
+        ITEMS.registerSimpleBlockItem(DEEPSLATE_COIN_ORE);
+    }
 
     public static final DeferredBlock<AmethystVinesBlock> AMETHYST_VINES = BLOCKS.register("amethyst_vines", () ->
             new AmethystVinesBlock(BlockBehaviour.Properties.ofFullCopy(AMETHYST_CLUSTER)

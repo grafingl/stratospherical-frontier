@@ -21,6 +21,7 @@ public class StratosphericalExpansion {
 
         StratoFeatureRegistry.register(eventBus);
         StratoBlocks.BLOCKS.register(eventBus);
+        StratoBlocks.ITEMS.register(eventBus);
         FrontierRegistry.register(eventBus);
         ScannerMode.register(eventBus);
     }

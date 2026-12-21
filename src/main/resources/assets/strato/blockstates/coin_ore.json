@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "strato:block/coin_ore"
+    }
+  }
+}

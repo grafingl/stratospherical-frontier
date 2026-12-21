@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+
+- Optional [Create: Numismatics coin ore](docs/numismatics.md) in stone and deepslate on islands. One weighted coin per mined block, unaffected by Fortune. Silk Touch returns the ore.
+
 ## 1.1.2
 
 - Optional compatibility with the original Create: The Factory Must Grow 1.2.2 on NeoForge 1.21.1. In newly generated island Overworld chunks, oil deposits and desert wells replace actual bedrock at any height. Attempts without bedrock are skipped.

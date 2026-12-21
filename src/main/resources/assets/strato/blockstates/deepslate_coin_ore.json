@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "strato:block/deepslate_coin_ore"
+    }
+  }
+}

@@ -1,6 +1,8 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.ore;
 
+import com.Apothic0n.StratosphericalExpansion.core.objects.StratoBlocks;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
+import net.neoforged.fml.ModList;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParam;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
@@ -47,15 +49,16 @@ public final class OreScaling {
         ResourceKey<Level> dimension = context.level().getLevel().dimension();
         boolean overworld = dimension == Level.OVERWORLD && settings.isFrontier();
         boolean nether = dimension == Level.NETHER && settings.enabled(NETHER_ENABLED);
-        if (!overworld && !nether) {
-            return null;
-        }
         OreConfiguration config = context.config();
         if (config.targetStates.isEmpty()) {
             return null;
         }
         BlockState ore = config.targetStates.get(0).state;
-        if (!ore.is(Tags.Blocks.ORES)) {
+        // The biome modifier also matches vanilla Overworld biomes shared by other presets.
+        if (ore.is(StratoBlocks.COIN_ORE.get()) && (!overworld || !ModList.get().isLoaded("numismatics"))) {
+            return false;
+        }
+        if ((!overworld && !nether) || !ore.is(Tags.Blocks.ORES)) {
             return null;
         }
         RandomSource random = context.random();
