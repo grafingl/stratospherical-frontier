@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.4
+
+- Coin ore now drops one Spur. Added ten reversible crafting recipes for adjacent Numismatics denominations.
+- Island oil deposits no longer require a second rarity roll after the TFMG placement filter.
+- Added rock around underground structure pieces on islands and checked spawner room clearance.
+
 ## 1.1.3
 
 - Optional [Create: Numismatics coin ore](docs/numismatics.md) in stone and deepslate on islands. One weighted coin per mined block, unaffected by Fortune. Silk Touch returns the ore.

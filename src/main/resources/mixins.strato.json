@@ -12,6 +12,8 @@
     "TfmgPumpMixin",
     "TfmgScannerMixin",
     "CaveWorldCarverMixin",
+    "DungeonCoverMixin",
+    "MonsterRoomMixin",
     "ChunkGeneratorMixin",
     "DripstoneUtilsMixin",
     "NoiseBasedChunkGeneratorAccessor",

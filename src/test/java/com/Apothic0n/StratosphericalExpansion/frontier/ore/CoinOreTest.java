@@ -10,8 +10,7 @@ import org.junit.Test;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Random;
-import java.util.Set;
-import java.util.HashSet;
+
 
 import static org.junit.Assert.*;
 
@@ -29,7 +28,7 @@ public class CoinOreTest {
         assertEquals("numismatics", gate.get("modid").getAsString());
     }
 
-    @Test public void bothTargetsHaveOneWeightedRollIndependentOfFortune() throws IOException {
+    @Test public void bothTargetsHaveOneSpurIndependentOfFortune() throws IOException {
         requiresCoins(read("neoforge/biome_modifier/add_coin_ore"));
         var targets = read("worldgen/configured_feature/coin_ore").getAsJsonObject("config").getAsJsonArray("targets");
         assertEquals(2, targets.size());
@@ -49,15 +48,29 @@ public class CoinOreTest {
             assertEquals(silk.getAsJsonArray("conditions").get(1), inverse.get("term"));
             assertTrue(inverse.toString().contains("minecraft:silk_touch"));
             assertEquals(1, coins.get("rolls").getAsInt());
-            Set<String> names = new HashSet<>();
-            int total = 0;
-            for (var e : coins.getAsJsonArray("entries")) {
-                names.add(e.getAsJsonObject().get("name").getAsString());
-                total += e.getAsJsonObject().get("weight").getAsInt();
+            var entries = coins.getAsJsonArray("entries");
+            assertEquals(1, entries.size());
+            assertEquals("numismatics:spur", entries.get(0).getAsJsonObject().get("name").getAsString());
+        }
+    }
+
+    @Test public void exchangePreservesValueBothWays() throws IOException {
+        String[] names = {"spur", "bevel", "sprocket", "cog", "crown", "sun"};
+        int[] values = {1, 8, 16, 64, 512, 4096};
+        for (int i = 1; i < names.length; i++) {
+            for (int from : new int[]{i - 1, i}) {
+                int to = from == i ? i - 1 : i;
+                var recipe = read("recipe/coins/" + names[from] + "_to_" + names[to]);
+                requiresCoins(recipe);
+                var inputs = recipe.getAsJsonArray("ingredients");
+                assertTrue(inputs.size() > 0 && inputs.size() <= 9);
+                for (var input : inputs) {
+                    assertEquals("numismatics:" + names[from], input.getAsJsonObject().get("item").getAsString());
+                }
+                var result = recipe.getAsJsonObject("result");
+                assertEquals("numismatics:" + names[to], result.get("id").getAsString());
+                assertEquals(inputs.size() * values[from], result.get("count").getAsInt() * values[to]);
             }
-            assertEquals(10000, total);
-            assertEquals(Set.of("numismatics:spur", "numismatics:bevel", "numismatics:sprocket",
-                    "numismatics:cog", "numismatics:crown", "numismatics:sun"), names);
         }
     }
 
