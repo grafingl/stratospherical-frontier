@@ -33,8 +33,8 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
-  release-1-1-3:
-    if: github.event_name == 'push' && github.event.before == 'cb14ecf1e8f551bbac2f5e3cb96fd7e3b209ae14' && github.repository == 'grafingl/stratospherical-frontier'
+  release-1-1-4:
+    if: github.event_name == 'push' && github.event.before == '6b5ce4b5a30d73a8163dac32c54feef0b104a16e' && github.repository == 'grafingl/stratospherical-frontier'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -43,22 +43,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: stratospherical-frontier
-      - name: Publish the tested 1.1.3 jar
+      - name: Publish the tested 1.1.4 jar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          test -s stratospherical-frontier-1.1.3.jar
-          gh release create v1.1.3 stratospherical-frontier-1.1.3.jar \
+          test -s stratospherical-frontier-1.1.4.jar
+          gh release create v1.1.4 stratospherical-frontier-1.1.4.jar \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Stratospherical Frontier 1.1.3" --notes-file - <<'NOTES'
+            --title "Stratospherical Frontier 1.1.4" --notes-file - <<'NOTES'
           Minecraft 1.21.1 · NeoForge · Requires TerraBlender
 
-          Adds optional Create: Numismatics support. New island Overworld chunks can generate coin ore in stone and deepslate. Adjust vein size and frequency in the ore settings.
+          - Underground structures on floating islands now receive surrounding rock. Spawner rooms check for sufficient cover.
+          - TFMG 1.2.2 oil deposits keep the 1-in-4 placement filter and skip the additional 1-in-20 roll on islands. Bedrock is still required.
+          - Numismatics coin ore drops one Spur regardless of Fortune. Silk Touch returns the ore block.
+          - Ten shapeless recipes exchange adjacent denominations in both directions without changing their value.
 
-          Mine with an iron pickaxe or better for one of six coins. Fortune does not affect the amount or denomination. Silk Touch drops the ore block instead. Existing TFMG support is included.
-
-          Install the same build on client and server. Explore new chunks to find the ore. Build and unit tests passed. In-game verification with Numismatics is pending.
+          Install on client and server. Explore new chunks for terrain and oil changes. Build and unit tests passed. In-game verification with both optional mods is pending.
           NOTES
 
   worldtest:
