@@ -33,8 +33,8 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
-  release-1-1-5:
-    if: github.event_name == 'push' && github.event.before == '1653b91d68fa0d65ca0d582c3f2f6aae519c4802' && github.repository == 'grafingl/stratospherical-frontier'
+  release-1-1-6:
+    if: github.event_name == 'push' && github.event.before == 'e8ff29184840fc7189544e48e99836f29c3fa8b4' && github.repository == 'grafingl/stratospherical-frontier'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -43,20 +43,22 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: stratospherical-frontier
-      - name: Publish the tested 1.1.5 jar
+      - name: Publish the tested 1.1.6 jar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          test -s stratospherical-frontier-1.1.5.jar
-          gh release create v1.1.5 stratospherical-frontier-1.1.5.jar \
+          test -s stratospherical-frontier-1.1.6.jar
+          gh release create v1.1.6 stratospherical-frontier-1.1.6.jar \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Stratospherical Frontier 1.1.5" --notes-file - <<'NOTES'
+            --title "Stratospherical Frontier 1.1.6" --notes-file - <<'NOTES'
           Minecraft 1.21.1 · NeoForge · Requires TerraBlender
 
-          Underground complexes with at least half their pieces outside island terrain now get one rocky island. Its outline and tapered underside vary with the world seed. Terrain forms before surface decoration and normal ore placement. Individual pieces retain their protective cover.
+          - Neighbouring islands can sit at very different elevations without adding steep slopes. Default height difference is now 60 blocks and mountain strength is 22%.
+          - Low islands can form beneath higher ones independently of dungeons. The terrain preview and dungeon cover account for both layers.
+          - With TFMG 1.2.2 installed, chunks containing bedrock but no oil deposit get an extra 1-in-4 chance to generate one. The Create configuration filter still applies.
 
-          Install on client and server. Explore new chunks to see the changes. Existing chunks are unchanged. Unit tests passed. In-game verification is pending.
+          Install on client and server. Explore new chunks or start a fresh world. Existing chunks stay unchanged, so terrain seams may appear at their edges. Unit tests passed. In-game verification is pending.
           NOTES
 
   worldtest:
