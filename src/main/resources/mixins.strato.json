@@ -1,11 +1,16 @@
 {
   "compatibilityLevel": "JAVA_21",
   "package": "com.Apothic0n.StratosphericalExpansion.mixin",
+  "plugin": "com.Apothic0n.StratosphericalExpansion.mixin.TfmgPlugin",
   "required": true,
   "injectors": {
     "defaultRequire": 1
   },
   "mixins": [
+    "TfmgDepositMixin",
+    "TfmgWellMixin",
+    "TfmgPumpMixin",
+    "TfmgScannerMixin",
     "CaveWorldCarverMixin",
     "ChunkGeneratorMixin",
     "DripstoneUtilsMixin",
