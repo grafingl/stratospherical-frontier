@@ -1,6 +1,7 @@
 package com.Apothic0n.StratosphericalExpansion.mixin;
 
 import com.Apothic0n.StratosphericalExpansion.frontier.world.DungeonCover;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.DungeonIsland;
 import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierWorlds;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -26,7 +27,7 @@ public abstract class DungeonCoverMixin {
         BoundingBox box = original.call(start);
         if (DungeonCover.underground(start.getStructure())
                 && FrontierWorlds.terrainOf(level.getLevel().getChunkSource().randomState()) != null) {
-            return box.inflatedBy(DungeonCover.MARGIN, 0, DungeonCover.MARGIN);
+            return box.inflatedBy(DungeonIsland.MARGIN, 0, DungeonIsland.MARGIN);
         }
         return box;
     }

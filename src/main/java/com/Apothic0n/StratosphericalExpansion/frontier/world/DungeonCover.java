@@ -11,7 +11,7 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /** Add terrain before the underground pieces carve their rooms. Never write into a neighbour. */
 public final class DungeonCover {
-    public static final int MARGIN = 10;
+    private static final int MARGIN = 10;
     private DungeonCover() {}
 
     public static boolean underground(Structure structure) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5
+
+- Exposed underground complexes on floating islands now generate a single rocky island before surface and ore generation. The rim and underside vary with the world seed. Existing chunks are unchanged.
+
 ## 1.1.4
 
 - Coin ore now drops one Spur. Added ten reversible crafting recipes for adjacent Numismatics denominations.

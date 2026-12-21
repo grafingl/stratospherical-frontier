@@ -6,6 +6,12 @@ import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierWorlds;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.DungeonIsland;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -17,6 +23,13 @@ import org.spongepowered.asm.mixin.injection.At;
 /** Cave density and size of the island overworld, and caves of the floating Nether. */
 @Mixin(NoiseBasedChunkGenerator.class)
 public abstract class NoiseBasedChunkGeneratorMixin {
+    @Inject(method = "buildSurface(Lnet/minecraft/server/level/WorldGenRegion;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/chunk/ChunkAccess;)V", at = @At("HEAD"))
+    private void strato$dungeonIsland(WorldGenRegion region, StructureManager manager, RandomState state,
+                                      ChunkAccess chunk, CallbackInfo ci) {
+        var terrain = FrontierWorlds.terrainOf(state);
+        if (terrain != null) DungeonIsland.generate(manager, chunk, terrain, region.getSeed());
+    }
+
     @WrapOperation(method = "applyCarvers", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;isStartChunk(Lnet/minecraft/util/RandomSource;)Z"))
     private boolean strato$caveDensity(ConfiguredWorldCarver<?> carver, RandomSource random, Operation<Boolean> original,
