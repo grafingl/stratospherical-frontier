@@ -10,7 +10,7 @@ in vec2 uv;
 out vec4 fragColor;
 
 // One filtered lookup yields the lower and upper slices of a 3D noise lattice.
-float noise3(vec3 p) {
+float stratoCloudNoise(vec3 p) {
     vec3 i = floor(p), f = fract(p);
     f = f*f*(3.0-2.0*f);
     vec2 st = i.xz + f.xz + vec2(37.,17.)*i.y;
@@ -21,10 +21,10 @@ float noise3(vec3 p) {
 float field(vec3 p) {
     vec3 q = p * vec3(.014,.028,.014);
     q.xz -= Flow.x * vec2(.014,.004);
-    float broad = noise3(q);
+    float broad = stratoCloudNoise(q);
     q.xz = mat2(.8,.6,-.6,.8)*q.xz;
-    float fold = noise3(q*2.35 + vec3(0.,Flow.x*.003,0.));
-    float fine = noise3(q*5.45 + vec3(fold,0.,Flow.x*.009));
+    float fold = stratoCloudNoise(q*2.35 + vec3(0.,Flow.x*.003,0.));
+    float fine = stratoCloudNoise(q*5.45 + vec3(fold,0.,Flow.x*.009));
     float h = (p.y-Flow.z)/58.;
     float mass = broad*.53 + fold*.30 + fine*.17 - .54 - h*.47;
     return smoothstep(-.095,.19,mass) * smoothstep(-1.75,-.91,h) * (1.-smoothstep(.15,.83,h));

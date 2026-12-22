@@ -30,7 +30,7 @@ public final class FrontierClient {
     public static final class ModEvents {
         private ModEvents() {}
         @SubscribeEvent
-        public static void shaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) throws java.io.IOException {
+        public static void shaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
             DepthFog.register(event);
         }
 

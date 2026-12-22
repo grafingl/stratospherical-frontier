@@ -26,9 +26,19 @@ public final class DepthFog {
     private static DynamicTexture noise;
     private DepthFog() {}
 
-    static void register(RegisterShadersEvent event) throws IOException {
-        event.registerShader(new ShaderInstance(event.getResourceProvider(),
-                ResourceLocation.fromNamespaceAndPath("strato","abyss"),DefaultVertexFormat.POSITION), s -> shader=s);
+    static void register(RegisterShadersEvent event) {
+        // A resource reload invalidates the previous program, even if recompilation fails.
+        shader = null;
+        ShaderInstance next;
+        try {
+            next = new ShaderInstance(event.getResourceProvider(),
+                    ResourceLocation.fromNamespaceAndPath("strato", "abyss"), DefaultVertexFormat.POSITION);
+        } catch (IOException | RuntimeException error) {
+            com.mojang.logging.LogUtils.getLogger().warn(
+                    "Cannot load strato:abyss. Volumetric fog disabled until next resource reload.", error);
+            return;
+        }
+        event.registerShader(next, loaded -> shader = loaded);
     }
 
     private static int noiseTexture() {

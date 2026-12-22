@@ -2,6 +2,8 @@
 
 ## 2.0
 
+- Fixed a startup failure on GLSL compilers that reject redeclaring noise3. If the fog shader fails to load, only volumetric fog is disabled until the next resource reload.
+
 - Added fractured, ring and hollow islands, cave lakes, moss gardens, detached rock fragments and natural stone arches.
 - Some villages have an outlying house on an island separated by a fissure.
 - Underground structures get irregular, soil-covered islands with trees. Similar islands also form without structures.
