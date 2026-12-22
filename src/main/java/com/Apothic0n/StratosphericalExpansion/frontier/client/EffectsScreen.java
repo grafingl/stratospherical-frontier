@@ -35,9 +35,8 @@ final class EffectsScreen extends Screen {
         }
         // At large GUI scales the vanilla disconnect button is close to the bottom.
         if (y+22>pause.height) y=6;
-        event.addListener(Button.builder(text("title"), b ->
-                net.minecraft.client.Minecraft.getInstance().setScreen(new EffectsScreen(pause)))
-                .bounds(x,y,204,20).build());
+        event.addListener(new IslandEffectsButton(x,y,text("title"), b ->
+                net.minecraft.client.Minecraft.getInstance().setScreen(new EffectsScreen(pause))));
     }
 
     private static Component text(String key) { return Component.translatable("strato.effects."+key); }
