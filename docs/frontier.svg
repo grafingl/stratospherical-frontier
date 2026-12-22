@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="360" viewBox="0 0 640 180" role="img" aria-label="Stratospherical Frontier — парящие острова на рассвете">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#08152f"/><stop offset=".48" stop-color="#263f7c"/><stop offset=".83" stop-color="#ac76a7"/><stop offset="1" stop-color="#ffbf90"/></linearGradient>
+<linearGradient id="mist" x2="0" y2="1"><stop stop-color="#89eaff"/><stop offset="1" stop-color="#aeeeff" stop-opacity="0"/></linearGradient>
+<linearGradient id="type" x2="0" y2="1"><stop stop-color="#f2ffff"/><stop offset="1" stop-color="#73ecdc"/></linearGradient>
+<g id="tree"><path fill="#382442" d="M-1 0v-12h3V0z"/><path fill="#135155" d="M-6-6v-8h3v-4h7v3h3v9z"/><path fill="#25957d" d="M-6-9v-5h3v-4h7v3h2v3H0v3z"/><path fill="#8de496" d="M-6-12v-2h3v-4h7v2h-6v4z"/></g>
+<g id="rock">
+<path fill="#101c3d" d="M0 0h110v7h-5v7h-8v6H84v7h-4v7H70v9h-5v5h-8v8h-6v-6h-6v-7H32v-9h-8v-5h-6v-7H9v-8H4V8H0z"/>
+<path fill="#2d3f66" d="M0 3h26v12h6v12h6v10h-6v-5h-8v-5h-6v-7H9v-6H4V8H0zm43 6h13v13h-4v17h-5V28h-4zm28-4h22v11H81v5h-5v7h-5z"/>
+<path fill="#667197" d="M0 1h10v12H4V8H0zm17 3h4v11h-4zm26 5h4v12h-4zm28-4h5v12h-5z"/>
+<path fill="#94566a" d="M0 0h110v5H96v3H80V5H58v5H39V6H20v2H9V5H0z"/>
+<path fill="#218067" d="M0-3h17v-3h27v3h20v-6h25v3h13v3h8v6H88v3H74V3H54v3H35V2H0z"/>
+<path fill="#7ae599" d="M0-4h17v-3h27v3h20v-6h25v3h13v3h8v3H99v-3H86v-3H67v6H41v-3H20v3H0z"/>
+<path fill="#278673" d="M15 0h2v19h-2zm4 0h2v12h-2zm44 0h2v20h-2zm5 0h1v15h-1zm26 0h2v10h-2z"/>
+<use xlink:href="#tree" x="30" y="-6"/><use xlink:href="#tree" x="43" y="-4"/><use xlink:href="#tree" transform="translate(79 -9) scale(1.35)"/><use xlink:href="#tree" x="94" y="-7"/>
+<path fill="url(#mist)" d="M8-3h6v78H8zm45 0h3v62h-3z"/><path fill="#e1fffe" d="M8-3h2v20H8zm3 23h1v11h-1z"/>
+</g>
+</defs>
+<path fill="url(#sky)" d="M0 0h640v180H0z"/>
+<g shape-rendering="crispEdges">
+<path fill="#e2ffff" d="M0 3h1v1h-1z"/>
+<path fill="#84aedf" d="M113 76h1v1h-1z"/>
+<path fill="#84aedf" d="M226 91h1v1h-1z"/>
+<path fill="#84aedf" d="M339 48h1v1h-1z"/>
+<path fill="#e2ffff" d="M452 49h1v1h-1z"/>
+<path fill="#84aedf" d="M565 94h1v1h-1z"/>
+<path fill="#84aedf" d="M38 81h1v1h-1z"/>
+<path fill="#84aedf" d="M151 10h1v1h-1z"/>
+<path fill="#e2ffff" d="M264 85h1v1h-1z"/>
+<path fill="#84aedf" d="M377 102h1v1h-1z"/>
+<path fill="#84aedf" d="M490 61h1v1h-1z"/>
+<path fill="#84aedf" d="M603 64h1v1h-1z"/>
+<path fill="#e2ffff" d="M76 9h1v1h-1z"/>
+<path fill="#84aedf" d="M189 100h1v1h-1z"/>
+<path fill="#84aedf" d="M302 31h1v1h-1z"/>
+<path fill="#84aedf" d="M415 6h1v1h-1z"/>
+<path fill="#e2ffff" d="M528 25h1v1h-1z"/>
+<path fill="#84aedf" d="M1 88h1v1h-1z"/>
+<path fill="#84aedf" d="M114 93h1v1h-1z"/>
+<path fill="#84aedf" d="M227 40h1v1h-1z"/>
+<path fill="#e2ffff" d="M340 31h1v1h-1z"/>
+<path fill="#84aedf" d="M453 66h1v1h-1z"/>
+<path fill="#84aedf" d="M566 43h1v1h-1z"/>
+<path fill="#84aedf" d="M39 64h1v1h-1z"/>
+<path fill="#e2ffff" d="M152 27h1v1h-1z"/>
+<path fill="#84aedf" d="M265 34h1v1h-1z"/>
+<path fill="#84aedf" d="M378 85h1v1h-1z"/>
+<path fill="#84aedf" d="M491 78h1v1h-1z"/>
+<path fill="#e2ffff" d="M604 13h1v1h-1z"/>
+<path fill="#84aedf" d="M77 94h1v1h-1z"/>
+<path fill="#84aedf" d="M190 15h1v1h-1z"/>
+<path fill="#84aedf" d="M303 82h1v1h-1z"/>
+<path fill="#e2ffff" d="M416 91h1v1h-1z"/>
+<path fill="#84aedf" d="M529 42h1v1h-1z"/>
+<path fill="#84aedf" d="M2 37h1v1h-1z"/>
+<path fill="#84aedf" d="M115 76h1v1h-1z"/>
+<path fill="#e2ffff" d="M228 57h1v1h-1z"/>
+<path fill="#84aedf" d="M341 82h1v1h-1z"/>
+<path fill="#84aedf" d="M454 49h1v1h-1z"/>
+<path fill="#84aedf" d="M567 60h1v1h-1z"/>
+<path fill="#e2ffff" d="M40 13h1v1h-1z"/>
+<path fill="#84aedf" d="M153 10h1v1h-1z"/>
+<path fill="#84aedf" d="M266 51h1v1h-1z"/>
+<path fill="#84aedf" d="M379 34h1v1h-1z"/>
+<path fill="#e2ffff" d="M492 61h1v1h-1z"/>
+<path fill="#84aedf" d="M605 30h1v1h-1z"/>
+<path fill="#84aedf" d="M78 43h1v1h-1z"/>
+<path fill="#84aedf" d="M191 100h1v1h-1z"/>
+<path fill="#e2ffff" d="M304 99h1v1h-1z"/>
+<path fill="#84aedf" d="M417 40h1v1h-1z"/>
+<path fill="#84aedf" d="M530 25h1v1h-1z"/>
+<path fill="#84aedf" d="M3 54h1v1h-1z"/>
+<path fill="#e2ffff" d="M116 25h1v1h-1z"/>
+<path fill="#84aedf" d="M229 40h1v1h-1z"/>
+<path fill="#84aedf" d="M342 99h1v1h-1z"/>
+<path fill="#84aedf" d="M455 100h1v1h-1z"/>
+<path fill="#e2ffff" d="M568 43h1v1h-1z"/>
+<path fill="#84aedf" d="M41 30h1v1h-1z"/>
+<path fill="#84aedf" d="M154 61h1v1h-1z"/>
+<path fill="#84aedf" d="M267 34h1v1h-1z"/>
+<path fill="#e2ffff" d="M380 51h1v1h-1z"/>
+<path fill="#84aedf" d="M493 10h1v1h-1z"/>
+<path fill="#84aedf" d="M606 13h1v1h-1z"/>
+<path fill="#84aedf" d="M79 60h1v1h-1z"/>
+<path fill="#e2ffff" d="M192 49h1v1h-1z"/>
+<path fill="#84aedf" d="M305 82h1v1h-1z"/>
+<path fill="#84aedf" d="M418 57h1v1h-1z"/>
+<path fill="#ffe1ab" d="M513 65h16v3h6v6h4v16h-4v6h-6v3h-16v-3h-6v-6h-4V74h4v-6h6z"/>
+<path fill="#e7b5ca" d="M462 85h36v-3h21v3h42v3h-99zm36 8h74v2h-74zM71 69h71v2H71zm-12-8h38v3H59z"/>
+<g opacity=".43"><use xlink:href="#rock" transform="translate(112 106) scale(.43)"/><use xlink:href="#rock" transform="translate(451 116) scale(.38)"/></g>
+<use xlink:href="#rock" transform="translate(-28 100) scale(1.45)"/><use xlink:href="#rock" transform="translate(500 131) scale(1.5)"/>
+<use xlink:href="#rock" transform="translate(549 43) scale(.61)"/><use xlink:href="#rock" transform="translate(76 31) scale(.44)"/>
+<path fill="#ffdec5" opacity=".52" d="M0 164h78v-6h68v-6h64v7h55v6h132v-8h43v-7h36v6h27v5h68v-6h69v25H0z"/>
+<path fill="#554e88" d="M0 149h39v6h34v9h64v5h61v7h191v-4h61v-4h38v-6h102v-9h50v27H0z"/>
+</g>
+<g text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-weight="bold">
+<text x="320" y="46" font-size="8" fill="#addfff" letter-spacing="3">MINECRAFT   /   NEOFORGE   /   1.21.1</text>
+<text x="320" y="76" font-size="23" letter-spacing="2" fill="#fff">STRATOSPHERICAL</text>
+<text x="320" y="119" font-size="47" letter-spacing="3" fill="#101b3d">FRONTIER</text>
+<text x="320" y="115" font-size="47" letter-spacing="3" fill="url(#type)">FRONTIER</text>
+<text x="320" y="139" font-size="10" letter-spacing="1" fill="#fff">ПАРЯЩИЕ ОСТРОВА  •  2.0</text>
+</g></svg>

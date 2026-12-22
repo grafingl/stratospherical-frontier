@@ -5,7 +5,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
@@ -55,10 +54,65 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
     }
 
     private final Host host;
+    private double scrollGoal, speed;
+    private long wheelTime;
+    private boolean gliding;
+
+    @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical) {
+        if (minecraft.options.screenEffectScale().get()==0) return super.mouseScrolled(x,y,horizontal,vertical);
+        if (!gliding) {
+            scrollGoal=getScrollAmount();
+            wheelTime=net.minecraft.Util.getMillis();
+        }
+        scrollGoal=Mth.clamp(scrollGoal-vertical*ROW_HEIGHT/2,0,getMaxScroll());
+        gliding=true;
+        return true;
+    }
+
+    // Keyboard focus, direct scrollbar motion and preset resets always win over inertia.
+    @Override public void setScrollAmount(double amount) {
+        gliding=false;
+        speed=0;
+        super.setScrollAmount(amount);
+    }
+
+    @Override public boolean mouseClicked(double x,double y,int button) {
+        setScrollAmount(getScrollAmount());
+        return super.mouseClicked(x,y,button);
+    }
+
+    @Override public void renderWidget(GuiGraphics g,int mx,int my,float partial) {
+        if (gliding) {
+            long now=net.minecraft.Util.getMillis();
+            double dt=Math.max(0,now-wheelTime)/1000.0;
+            wheelTime=now;
+            double offset=getScrollAmount()-scrollGoal;
+            double k=speed+35*offset, decay=Math.exp(-35*dt);
+            speed=(speed-35*k*dt)*decay;
+            double next=scrollGoal+(offset+k*dt)*decay;
+            if (Math.abs(next-scrollGoal)<.02 && Math.abs(speed)<1) setScrollAmount(scrollGoal);
+            else super.setScrollAmount(next);
+        }
+        super.renderWidget(g,mx,my,partial);
+    }
 
     public ParamList(Minecraft minecraft, Host host, int width, int height, int y) {
         super(minecraft, width, height, y, ROW_HEIGHT);
         this.host = host;
+    }
+
+    @Override protected void renderListBackground(GuiGraphics g) {
+        g.fill(getX(),getY(),getRight(),getBottom(),0xa309142b);
+        g.fill(getRight()-1,getY(),getRight(),getBottom(),0xff355273);
+    }
+
+    @Override protected void renderListSeparators(GuiGraphics g) {
+        g.fill(getX(),getY(),getRight(),getY()+1,0xff355273);
+    }
+
+    private static void row(GuiGraphics g,int left,int top,int width,int height,boolean hovered,int index) {
+        g.fill(left-2,top-1,left+width+1,top+height+1,hovered?0x70305877:index%2==0?0x38293554:0x240e2441);
+        if (hovered) g.fill(left-2,top,left,top+height,0xff72dbf7);
     }
 
     public void addParam(FrontierParam param) {
@@ -258,6 +312,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
 
         @Override
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float partialTick) {
+            row(graphics,left,top,width,height,hovered,index);
             int controls = width - RESET_WIDTH - FIELD_WIDTH - 2 * GAP;
             int sliderWidth = Math.max(MIN_SLIDER_WIDTH, controls - minecraft.font.width(label) - 2 * GAP - 4);
             sliderWidth = Math.min(sliderWidth, (int) (controls * MAX_SLIDER_SHARE));
@@ -290,7 +345,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
         }
 
         /** Slider over the parameter range in its own steps. */
-        private final class ParamSlider extends AbstractSliderButton {
+        private final class ParamSlider extends PhysicalSlider {
             private final FrontierParam param;
 
             ParamSlider(FrontierParam param) {
@@ -348,6 +403,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
 
         @Override
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float partialTick) {
+            row(graphics,left,top,width,height,hovered,index);
             int controls = width - RESET_WIDTH - GAP;
             int labelWidth = Math.max(40, Math.min(minecraft.font.width(label) + 6, (int) (controls * 0.55)));
             renderLabel(graphics, left, top, labelWidth, height, mouseX, mouseY);

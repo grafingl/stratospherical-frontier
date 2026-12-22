@@ -52,6 +52,28 @@ public final class PreviewPanel extends AbstractWidget {
     private boolean autoUpdate = true;
     private boolean stale = true;
     private float yaw = 35, pitch = 35;
+    private double spinX,spinY;
+    private long turnTime,frameTime;
+
+    private void coast() {
+        var client=Minecraft.getInstance();
+        long now=net.minecraft.Util.getMillis();
+        double dt=Math.min(.05,Math.max(0,now-frameTime)*.001);
+        frameTime=now;
+        if (client.mouseHandler.isLeftPressed()) {
+            if (now-turnTime>85) spinX=spinY=0;
+            return;
+        }
+        if (now-turnTime>700 || client.options.screenEffectScale().get()==0) {
+            spinX=spinY=0;
+            return;
+        }
+        double decay=Math.exp(-10*dt);
+        yaw+=(float)(spinX*(1-decay)/10);
+        pitch=Mth.clamp(pitch+(float)(spinY*(1-decay)/10),-89,89);
+        spinX*=decay;
+        spinY*=decay;
+    }
     private int requestedWidth, requestedHeight;
     @Nullable
     private PreviewImage shown;
@@ -76,6 +98,7 @@ public final class PreviewPanel extends AbstractWidget {
 
     public void setMode(PreviewMode mode) {
         this.mode = mode;
+        spinX=spinY=0;
         if (mode == PreviewMode.VIEW_3D && blocksPerPixel > 32) {
             blocksPerPixel = 8;
         }
@@ -161,6 +184,7 @@ public final class PreviewPanel extends AbstractWidget {
                 renderPicture(graphics, mouseX, mouseY);
             }
         }
+        graphics.renderOutline(getX(),getY(),width,height,isHoveredOrFocused()?0xff74e1f4:0xff4a6385);
         if (generator.isBusy()) {
             graphics.drawString(font, Component.translatable("strato.preview.working"), getX() + 4, getBottom() - 12, 0xFFFFFF55);
         } else if (stale) {
@@ -277,6 +301,7 @@ public final class PreviewPanel extends AbstractWidget {
 
     /** The height field as lit boxes, turned by the mouse. */
     private void renderMesh(GuiGraphics graphics, PreviewImage field) {
+        coast();
         int size = field.width();
         float cellBlocks = (float) field.request().blocksPerPixel();
         float scale = Math.min(width, height) / (float) size * 1.05f;
@@ -358,6 +383,11 @@ public final class PreviewPanel extends AbstractWidget {
             return false;
         }
         if (mode == PreviewMode.VIEW_3D && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            long now=net.minecraft.Util.getMillis();
+            double dt=Math.clamp(now-turnTime,8L,64L)*.001;
+            turnTime=now;
+            spinX=Mth.clamp(.65*spinX+.35*dragX/dt,-150,150);
+            spinY=Mth.clamp(.65*spinY+.35*dragY/dt,-110,110);
             yaw += (float) dragX;
             pitch = Mth.clamp(pitch + (float) dragY, -89, 89);
             return true;
@@ -380,6 +410,8 @@ public final class PreviewPanel extends AbstractWidget {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (isMouseOver(mouseX, mouseY)) {
+            spinX=spinY=0;
+            turnTime=net.minecraft.Util.getMillis();
             setFocused(true);
             return true;
         }

@@ -10,7 +10,7 @@ import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierPresets;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.IslandGenerationFile;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.SettingsFiles;
-import com.mojang.blaze3d.systems.RenderSystem;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -178,10 +178,13 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        RenderSystem.enableBlend();
-        graphics.blit(Screen.FOOTER_SEPARATOR, 0, height - layout.getFooterHeight() - 2, 0.0f, 0.0f, width, 2, 32, 2);
-        RenderSystem.disableBlend();
+        controls.begin(mouseX,width);
+        painting=true;
+        try {
+            super.render(graphics, mouseX, mouseY, partialTick);
+        } finally {
+            painting=false;
+        }
         if (tabManager.getCurrentTab() instanceof ParamTab tab) {
             tab.renderInfo(graphics, mouseX, mouseY);
         } else if (tabManager.getCurrentTab() instanceof PresetsTab tab) {
@@ -192,14 +195,34 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         }
     }
 
-    @Override
-    protected void renderMenuBackground(GuiGraphics graphics) {
-        graphics.blit(CreateWorldScreen.TAB_HEADER_BACKGROUND, 0, 0, 0.0f, 0.0f, width, layout.getHeaderHeight(), 16, 16);
-        renderMenuBackground(graphics, 0, layout.getHeaderHeight(), width, height);
+    private final WorldControls controls=new WorldControls();
+    private boolean painting;
+
+    public boolean paintControl(AbstractWidget widget,GuiGraphics graphics) {
+        if (!painting) return false;
+        boolean selected=tabManager.getCurrentTab() instanceof PresetsTab presets
+                && presets.presetButtons.contains(widget) && widget.getMessage().equals(presetTitle(presetName))
+                || previewTab!=null && !widget.active && previewTab.modeButtons.contains(widget);
+        return controls.paint(widget,graphics,selected);
+    }
+
+    @Override public void renderBackground(GuiGraphics g,int mouseX,int mouseY,float partial) {
+        controls.background(g,width,height,layout.getHeaderHeight(),layout.getFooterHeight());
+    }
+
+    @Override public boolean mouseClicked(double x,double y,int button) {
+        if (button==0) controls.press(false);
+        return super.mouseClicked(x,y,button);
+    }
+
+    @Override public boolean mouseReleased(double x,double y,int button) {
+        if (button==0) controls.release();
+        return super.mouseReleased(x,y,button);
     }
 
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (key==257 || key==335 || key==32) controls.press(true);
         return (tabBar != null && tabBar.keyPressed(key)) || super.keyPressed(key, scanCode, modifiers);
     }
 
@@ -662,7 +685,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                 String pictureId = presetName.startsWith("user:") || presetName.equals("custom") ? "custom" : presetName;
                 int pw = ph * Illustrations.WIDTH / Illustrations.HEIGHT;
                 graphics.blit(Illustrations.forPreset(pictureId), x, y, pw, ph, 0, 0, Illustrations.WIDTH, Illustrations.HEIGHT, Illustrations.WIDTH, Illustrations.HEIGHT);
-                graphics.renderOutline(x - 1, y - 1, pw + 2, ph + 2, 0xFF000000);
+                graphics.renderOutline(x - 1, y - 1, pw + 2, ph + 2, 0xff6997bb);
                 y += ph + 4;
             }
             renderLines(graphics, text, x, y, (infoArea.bottom() - y) / font.lineHeight);
@@ -687,7 +710,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                 }).tooltip(Tooltip.create(Component.translatable(mode.translationKey() + ".desc"))).build();
                 modeButtons.add(button);
             }
-            distanceSlider = new AbstractSliderButton(0, 0, 100, 20, Component.empty(), panel.distance() / 20000.0) {
+            distanceSlider = new PhysicalSlider(0, 0, 100, 20, Component.empty(), panel.distance() / 20000.0) {
                 {
                     updateMessage();
                 }
