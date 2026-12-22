@@ -17,7 +17,7 @@ public abstract class TfmgScannerMixin {
     @Inject(method = "hasOil", at = @At("HEAD"), cancellable = true)
     private void strato$scan(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         Level level = ((BlockEntity) (Object) this).getLevel();
-        if (!ScannerMode.enabled() || level == null || level.dimension() != Level.OVERWORLD) return;
+        if (!ScannerMode.oil() || level == null || level.dimension() != Level.OVERWORLD) return;
         if (level.hasChunkAt(pos)) {
             for (var section : level.getChunk(pos).getSections()) {
                 if (!section.maybeHas(s -> s.is(IslandOil.DEPOSIT))) continue;

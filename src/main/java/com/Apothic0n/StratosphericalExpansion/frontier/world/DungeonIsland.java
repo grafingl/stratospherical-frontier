@@ -1,5 +1,7 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.world;
 
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
+import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.StructureManager;
@@ -20,7 +22,7 @@ public final class DungeonIsland {
 
     public static void generate(StructureManager manager, ChunkAccess chunk, IslandTerrain terrain, long seed) {
         var pos = chunk.getPos();
-        for (var start : manager.startsForStructure(pos, DungeonCover::underground)) {
+        if (ActiveSettings.get().enabled(DUNGEON_COVER)) for (var start : manager.startsForStructure(pos, DungeonCover::underground)) {
             var boxes = start.getPieces().stream().map(StructurePiece::getBoundingBox).toList();
             if (!boxes.isEmpty() && exposed(boxes, terrain)) {
                 build(chunk, new Shape(boxes, seed), seed);
@@ -37,7 +39,7 @@ public final class DungeonIsland {
     static BoundingBox companion(int x, int z, long seed) {
         int gx = Math.floorDiv(x, 320), gz = Math.floorDiv(z, 320);
         var random = new java.util.Random(seed ^ gx * 341873128712L ^ gz * 132897987541L);
-        if (random.nextInt(10) >= 6) return null;
+        if (random.nextInt(100) >= ActiveSettings.get().get(LOW_ISLANDS)) return null;
         int cx = gx * 320 + 105 + random.nextInt(110);
         int cz = gz * 320 + 105 + random.nextInt(110);
         int rx = 10 + random.nextInt(46), rz = 10 + random.nextInt(46);
@@ -58,7 +60,7 @@ public final class DungeonIsland {
                         chunk.setBlockState(cursor, (y < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState(), false);
                     }
                 }
-                if (span.top - span.bottom > 6 && chunk.getBlockState(cursor.above()).isAir()) {
+                if (ActiveSettings.get().enabled(DUNGEON_SOIL) && span.top - span.bottom > 6 && chunk.getBlockState(cursor.above()).isAir()) {
                     IslandLife.soil(chunk, x, span.top, z, seed, false);
                 }
             }

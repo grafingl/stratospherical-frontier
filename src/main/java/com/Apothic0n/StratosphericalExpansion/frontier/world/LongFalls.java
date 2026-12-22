@@ -1,5 +1,7 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.world;
 
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
+import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,7 +25,7 @@ public final class LongFalls {
         if (VoidFloor.pools(salt,x,z,pools)) return 0;
         long key = ((x >> 2)*341873128712L + (z >> 2)*132897987541L) ^ salt;
         key = (key ^ (key >>> 30))*0xbf58476d1ce4e5b9L;
-        if (Math.floorMod(key >>> 9, 3) != 0) return 0;
+        if (Math.floorMod(key >>> 9, 100) >= ActiveSettings.get().get(lava ? COOLING : MIST)) return 0;
         return (lava ? 44 : 60) + Math.floorMod(key >>> 24, 33);
     }
 

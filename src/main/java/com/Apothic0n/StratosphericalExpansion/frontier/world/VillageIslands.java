@@ -1,5 +1,7 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.world;
 
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
+import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.StructureTags;
@@ -34,7 +36,7 @@ public final class VillageIslands {
         var pos = chunk.getPos();
         for (var start : manager.startsForStructure(pos,s -> village(manager,s))) {
             var origin = start.getChunkPos();
-            if (Math.floorMod(seed ^ origin.x*341873128712L ^ origin.z*132897987541L, 3) != 0) continue;
+            if (Math.floorMod(seed ^ origin.x*341873128712L ^ origin.z*132897987541L, 100) >= ActiveSettings.get().get(VILLAGES)) continue;
             var homes = start.getPieces().stream().filter(p -> p instanceof PoolElementStructurePiece pool
                     && pool.getElement().getProjection() == StructureTemplatePool.Projection.RIGID)
                     .map(StructurePiece::getBoundingBox).filter(b -> b.getXSpan() >= 5 && b.getZSpan() >= 5).toList();

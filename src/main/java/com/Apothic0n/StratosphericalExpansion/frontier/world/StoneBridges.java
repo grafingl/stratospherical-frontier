@@ -1,5 +1,7 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.world;
 
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
+import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
@@ -40,7 +42,7 @@ public final class StoneBridges {
             int stripe = Math.floorDiv(b,96)*96;
             var random = new java.util.Random(seed ^ center*341873128712L ^ stripe*132897987541L ^ (swap ? 75931 : 0));
             int row = stripe+12+random.nextInt(72);
-            if (row < b-8 || row > b+23 || random.nextInt(3)==0) continue;
+            if (row < b-8 || row > b+23 || random.nextInt(100) >= ActiveSettings.get().get(BRIDGES)) continue;
             var arch = find(terrain,center,row,swap);
             if (arch == null) continue;
             for (int s=Math.max(a,arch.start); s<=Math.min(a+15,arch.end); s++) {

@@ -15,6 +15,6 @@ public abstract class IslandFogMixin {
     @ModifyExpressionValue(method = "setupColor", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/multiplayer/ClientLevel;getMinBuildHeight()I"))
     private static int strato$voidFloor(int floor, @Local(argsOnly = true) ClientLevel level) {
-        return level.dimension() == Level.OVERWORLD && ScannerMode.enabled() ? floor - 32 : floor;
+        return level.dimension() == Level.OVERWORLD && ScannerMode.clearSky() ? floor - 32 : floor;
     }
 }

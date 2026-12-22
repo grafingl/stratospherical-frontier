@@ -31,7 +31,7 @@ final class IslandLife {
         long hash = Mth.getSeed(x, y, z) ^ seed;
         int chance = Math.floorMod(hash, 1000);
         var settings = ActiveSettings.get();
-        if (!cave && chance < 14 * settings.fraction(FrontierParams.TREES)
+        if (!cave && chance < 14 * settings.fraction(FrontierParams.TREES) * settings.fraction(FrontierParams.DUNGEON_TREES)
                 && (x & 15) >= 2 && (x & 15) <= 13 && (z & 15) >= 2 && (z & 15) <= 13) {
             tree(chunk, p, hash);
         } else if (chance < 235 * settings.fraction(FrontierParams.VEGETATION)) {
@@ -61,6 +61,9 @@ final class IslandLife {
     }
 
     static void gardens(ChunkAccess chunk, IslandTerrain terrain, long seed) {
+        boolean gardens = ActiveSettings.get().enabled(FrontierParams.CAVE_GARDENS);
+        boolean lakes = ActiveSettings.get().enabled(FrontierParams.CAVE_LAKES);
+        if (!gardens && !lakes) return;
         var pos = chunk.getPos();
         var col = new IslandTerrain.Column();
         // Hollow interiors sit well inside their elevation cells. Skip distant cells.
@@ -85,7 +88,7 @@ final class IslandLife {
                 while (y >= floor-4 && chunk.getBlockState(new BlockPos(x,y,z)).isAir()) y--;
                 var p = new BlockPos(x,y,z);
                 if (y < floor-4 || !rock(chunk.getBlockState(p))) continue;
-                if (y < water && ceiling > water+2) {
+                if (lakes && y < water && ceiling > water+2) {
                     chunk.setBlockState(p, Blocks.CLAY.defaultBlockState(), false);
                     for (int a=y+1; a<=water; a++) {
                         var q = new BlockPos(x,a,z);
@@ -93,8 +96,8 @@ final class IslandLife {
                         chunk.setBlockState(q, Blocks.WATER.defaultBlockState(), false);
                         chunk.markPosForPostprocessing(q);
                     }
-                } else soil(chunk,x,y,z,seed,true);
-                if (Math.floorMod(Mth.getSeed(x,ceiling,z) ^ seed, 29) == 0) {
+                } else if (gardens) soil(chunk,x,y,z,seed,true);
+                if (gardens && Math.floorMod(Mth.getSeed(x,ceiling,z) ^ seed, 29) == 0) {
                     for (int h=ceiling-3; h<=ceiling+4; h++) {
                         var q = new BlockPos(x,h,z);
                         if (!rock(chunk.getBlockState(q))) continue;

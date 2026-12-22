@@ -1,5 +1,7 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.world;
 
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
+import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
 import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.StructureManager;
@@ -23,6 +25,7 @@ public final class DungeonCover {
 
     public static void fill(StructureManager manager, ChunkAccess chunk, IslandTerrain terrain, long seed) {
         IslandLife.gardens(chunk, terrain, seed);
+        if (!ActiveSettings.get().enabled(DUNGEON_COVER)) return;
         var pos = chunk.getPos();
         var column = new IslandTerrain.Column();
         column.x = Double.NaN;

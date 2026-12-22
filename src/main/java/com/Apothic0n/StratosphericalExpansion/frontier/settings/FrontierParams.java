@@ -72,6 +72,32 @@ public final class FrontierParams {
     public static final FrontierParam ORE_GROWTH = slider("ores.growth_speed", Category.ORES, Unit.PERCENT, 25, 400, 5, 100, true, "ore_distance");
     public static final FrontierParam ORE_MAX_DISTANCE = slider("ores.max_distance", Category.ORES, Unit.BLOCKS, 500, 20000, 100, 6000, false, "ore_distance");
 
+    public static final FrontierParam CLEAR_SKY = toggle("extra.clear_sky", Category.EXTRA, 1, true, null);
+    public static final FrontierParam PLANT_SUPPORT = toggle("extra.plant_support", Category.EXTRA, 1, true, null);
+    public static final FrontierParam HIDDEN_ROOMS = toggle("extra.hidden_rooms", Category.EXTRA, 1, true, null);
+    public static final FrontierParam ISLAND_OIL = toggle("extra.island_oil", Category.EXTRA, 1, true, null);
+    // Island forms and atmosphere
+    public static final FrontierParam DEPTH_FOG = slider("extra.depth_fog", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 100, false, null);
+    public static final FrontierParam FOG_HEIGHT = slider("extra.fog_height", Category.EXTRA, Unit.HEIGHT, -48, 96, 1, 8, false, null);
+    public static final FrontierParam FOG_SPEED = slider("extra.fog_speed", Category.EXTRA, Unit.PERCENT, 0, 300, 5, 100, false, null);
+    public static final FrontierParam FOG_QUALITY = slider("extra.fog_quality", Category.EXTRA, Unit.COUNT, 8, 48, 4, 24, true, null);
+    public static final FrontierParam MIST = slider("extra.mist", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 33, false, null);
+    public static final FrontierParam COOLING = slider("extra.cooling", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 33, false, null);
+    public static final FrontierParam RINGS = slider("extra.rings", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 7, false, null);
+    public static final FrontierParam SPLITS = slider("extra.splits", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 10, false, null);
+    public static final FrontierParam HOLLOWS = slider("extra.hollows", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 8, false, null);
+    public static final FrontierParam CAVE_LAKES = toggle("extra.cave_lakes", Category.EXTRA, 1, false, null);
+    public static final FrontierParam CAVE_GARDENS = toggle("extra.cave_gardens", Category.EXTRA, 1, false, null);
+    public static final FrontierParam BRIDGES = slider("extra.bridges", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 67, false, null);
+    public static final FrontierParam FRAGMENTS = slider("extra.fragments", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 50, false, null);
+    public static final FrontierParam VILLAGES = slider("extra.villages", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 33, false, null);
+    public static final FrontierParam DUNGEON_COVER = toggle("extra.dungeon_cover", Category.EXTRA, 1, false, null);
+    public static final FrontierParam LOW_ISLANDS = slider("extra.low_islands", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 60, false, null);
+    public static final FrontierParam DUNGEON_SOIL = toggle("extra.dungeon_soil", Category.EXTRA, 1, false, null);
+    public static final FrontierParam DUNGEON_TREES = slider("extra.dungeon_trees", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 100, false, null);
+    public static final FrontierParam LUSH = slider("extra.lush", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 10, false, null);
+    public static final FrontierParam STACKS = slider("extra.stacks", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 100, false, null);
+
     // Other generation
     public static final FrontierParam CAVE_DENSITY = slider("extra.cave_density", Category.EXTRA, Unit.PERCENT, 0, 300, 5, 100, false, "caves");
     public static final FrontierParam CAVE_SIZE = slider("extra.cave_size", Category.EXTRA, Unit.PERCENT, 25, 250, 5, 100, false, "caves");
@@ -126,6 +152,7 @@ public final class FrontierParams {
         if (param == MODE || param == NETHER_ENABLED) {
             return Optional.empty();
         }
+        if (param == DUNGEON_TREES) return Optional.of(DUNGEON_SOIL);
         if (param == NETHER_LAVA_LEVEL) {
             return Optional.of(NETHER_LAVA_OCEAN);
         }

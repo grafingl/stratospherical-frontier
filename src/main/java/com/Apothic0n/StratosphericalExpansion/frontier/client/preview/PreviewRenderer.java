@@ -100,7 +100,7 @@ public final class PreviewRenderer {
                 boolean solid = terrain.density(column, y) > 0;
                 if (!solid) {
                     depth = 0;
-                    pixels[row * width + i] = column.cavern() && y > column.caveFloor && y <= column.lake
+                    pixels[row * width + i] = world.settings().enabled(com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.CAVE_LAKES) && column.cavern() && y > column.caveFloor && y <= column.lake
                             && y < column.caveRoof ? 0xFF387EAD : SKY;
                     continue;
                 }

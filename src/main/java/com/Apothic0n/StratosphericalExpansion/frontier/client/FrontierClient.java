@@ -29,6 +29,10 @@ public final class FrontierClient {
     @EventBusSubscriber(modid = StratosphericalExpansion.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class ModEvents {
         private ModEvents() {}
+        @SubscribeEvent
+        public static void shaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) throws java.io.IOException {
+            DepthFog.register(event);
+        }
 
         @SubscribeEvent
         public static void registerPresetEditors(RegisterPresetEditorsEvent event) {

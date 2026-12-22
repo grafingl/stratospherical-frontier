@@ -5,7 +5,10 @@
 - Added fractured, ring and hollow islands, cave lakes, moss gardens, detached rock fragments and natural stone arches.
 - Some villages have an outlying house on an island separated by a fissure.
 - Underground structures get irregular, soil-covered islands with trees. Similar islands also form without structures.
-- Fog thickens below Y=18. Some long waterfalls dissolve into mist and exposed lava streams cool into basalt and pointed dripstone. Streams assigned to pools retain their previous behaviour.
+- Drifting volumetric fog is visible from above. Adjust its density, elevation, motion and sampling quality in Extra.
+- Hover a setting to compare two examples. Hold Shift over its control for the full explanation. Enable advanced options to see every control.
+- Added 24 settings for terrain, atmosphere, structures, vegetation, the low sky and TFMG support. New chunks check plants for missing support after decoration.
+- Some long waterfalls dissolve into mist and exposed lava streams cool into basalt and pointed dripstone. Streams assigned to pools retain their previous behaviour.
 - Includes the sky, foliage and void pool changes from 1.1.7. Use the same build on client and server. Explore fresh chunks for terrain changes.
 
 ## 1.1.7

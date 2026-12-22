@@ -14,7 +14,7 @@ public abstract class IslandSkyMixin {
     // Vanilla draws an opaque black disc below Y=63 in a non-flat world.
     @Inject(method = "getHorizonHeight", at = @At("HEAD"), cancellable = true)
     private void strato$horizon(LevelHeightAccessor height, CallbackInfoReturnable<Double> cir) {
-        if (height instanceof ClientLevel level && level.dimension() == Level.OVERWORLD && ScannerMode.enabled()) {
+        if (height instanceof ClientLevel level && level.dimension() == Level.OVERWORLD && ScannerMode.clearSky()) {
             cir.setReturnValue((double) level.getMinBuildHeight());
         }
     }

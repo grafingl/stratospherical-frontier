@@ -164,7 +164,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
         void refreshHelp(AbstractWidget... controls) {
             for (AbstractWidget control : controls) {
                 if (control.isHovered() || control.isFocused()) {
-                    control.setTooltip(Tooltip.create(host.help(param)));
+                    control.setTooltip(net.minecraft.client.gui.screens.Screen.hasShiftDown() ? Tooltip.create(host.help(param)) : null);
                     host.focusParam(param);
                 }
             }

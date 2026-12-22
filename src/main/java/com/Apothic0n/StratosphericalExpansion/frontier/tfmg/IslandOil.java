@@ -1,6 +1,8 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.tfmg;
 
 import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierWorlds;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
@@ -33,7 +35,7 @@ public final class IslandOil {
     }
 
     public static boolean active(ServerLevel level) {
-        return level.dimension() == Level.OVERWORLD
+        return ActiveSettings.get().enabled(FrontierParams.ISLAND_OIL) && level.dimension() == Level.OVERWORLD
                 && FrontierWorlds.terrainOf(level.getChunkSource().randomState()) != null;
     }
 

@@ -73,6 +73,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     @Nullable
     private PreviewWorld previewWorld;
 
+    private final ParamComparison comparison = new ParamComparison();
     private FrontierSettings settings;
     /** The variant last picked, saved or loaded, and its name: what the reset buttons bring back. */
     private FrontierSettings base;
@@ -215,6 +216,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     }
 
     private void closePreviews() {
+        comparison.close();
         paramTabs.forEach(tab -> tab.preview.close());
         if (previewTab != null) {
             previewTab.panel.close();
@@ -312,18 +314,14 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         MultiLineLabel title = MultiLineLabel.create(font, label(param).copy().withStyle(ChatFormatting.BOLD), w);
         title.renderLeftAligned(graphics, x, y, font.lineHeight, 0xFFFFFFFF);
         y += title.getLineCount() * font.lineHeight + 3;
-        // The explanation comes first; the picture follows when there is room left for it.
         int bottom = preview.visible ? preview.getY() - 4 : area.bottom() - 4;
-        MultiLineLabel text = MultiLineLabel.create(font, help(param, null), w);
-        int lines = Math.min(text.getLineCount(), Math.max(0, (bottom - y) / font.lineHeight));
-        renderLines(graphics, text, x, y, lines);
-        y += lines * font.lineHeight + 6;
-        ResourceLocation picture = Illustrations.forParam(param, settings.get(param));
-        int ph = w * Illustrations.HEIGHT / Illustrations.WIDTH;
-        if (picture != null && y + ph <= bottom) {
-            graphics.blit(picture, x, y, w, ph, 0, 0, Illustrations.WIDTH, Illustrations.HEIGHT, Illustrations.WIDTH, Illustrations.HEIGHT);
-            graphics.renderOutline(x - 1, y - 1, w + 2, ph + 2, 0xFF000000);
+        int ph = Math.min(w/3, bottom-y-font.lineHeight-7);
+        if (ph >= 22) {
+            comparison.render(graphics,font,x,y,w,ph,param,settings);
+            y += ph + font.lineHeight + 7;
         }
+        MultiLineLabel text = MultiLineLabel.create(font, help(param, null), w);
+        renderLines(graphics, text, x, y, Math.max(0, (bottom-y)/font.lineHeight));
     }
 
     private void renderLines(GuiGraphics graphics, MultiLineLabel text, int x, int y, int maxLines) {
@@ -449,7 +447,15 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             if (param == null) {
                 param = FrontierParams.all().stream().filter(p -> p.category() == category && p != FrontierParams.MODE).findFirst().orElse(null);
             }
-            renderParamInfo(graphics, panelArea, param, preview);
+            if (hovered != null && !Screen.hasShiftDown()
+                    && (panelArea.width() <= 0 || panelArea.height() < 130)) {
+                int w = Math.min(196, width-12), h = Math.min(w/3, height/2-28);
+                int x = (width-w)/2, y = mouseY < height/2 ? height-h-20 : 6;
+                graphics.fill(x-4,y-4,x+w+4,y+h+17,0xf0101723);
+                comparison.render(graphics,font,x,y,w,h,hovered,settings);
+            } else {
+                renderParamInfo(graphics, panelArea, param, preview);
+            }
         }
     }
 

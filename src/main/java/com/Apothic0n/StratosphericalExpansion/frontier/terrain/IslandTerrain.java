@@ -75,6 +75,7 @@ public final class IslandTerrain {
     private final TerrainNoises noises;
     private final double cellSize, coreRadius;
     private final long cellSeed;
+    private final double rings, splits, hollows, fragments, stacks, lush;
 
     private final double spawnSize, minSize, maxSize, farSize, largeZone, shrinkLength, fragmentation;
     private final double spacing, spacingLength, largeChance, warpAmount, edgeRoughness;
@@ -86,6 +87,13 @@ public final class IslandTerrain {
 
     public IslandTerrain(FrontierSettings settings, TerrainNoises noises) {
         this.noises = noises;
+        double scale = Math.max(1, settings.fraction(RINGS) + settings.fraction(SPLITS) + settings.fraction(HOLLOWS));
+        rings = settings.get(RINGS) / scale;
+        splits = rings + settings.get(SPLITS) / scale;
+        hollows = splits + settings.get(HOLLOWS) / scale;
+        fragments = settings.fraction(FRAGMENTS);
+        stacks = settings.fraction(STACKS);
+        lush = settings.get(LUSH);
         spawnSize = settings.get(SPAWN_SIZE);
         minSize = settings.get(MIN_SIZE);
         maxSize = Math.max(minSize, settings.get(MAX_SIZE));
@@ -249,11 +257,11 @@ public final class IslandTerrain {
             }
         }
         // Detached rock fragments around broad coasts, outside the protected spawn.
-        if (startWeight < .1 && size > 230 && presence < 0 && presence > -1.05
+        if (fragments > 0 && startWeight < .1 && size > 230 && presence < 0 && presence > -1.05
                 && c.form == Form.NORMAL && islet < 0) {
             double rock = noises.sample2d(Key.TINY, wx / 26, wz / 26);
             double band = Math.min(-presence - .18, presence + 1.05);
-            double fragment = Math.min((rock - 1.25) * .6, band * 2);
+            double fragment = Math.min((rock - 1.25 + .75 * Math.log(2 * fragments)) * .6, band * 2);
             if (fragment > presence) {
                 presence = fragment;
                 c.debris = fragment > 0;
@@ -300,9 +308,9 @@ public final class IslandTerrain {
         // keeping clear air even when its underside is eroded.
         c.lowerTop = minHeight - 1;
         c.lowerBottom = minHeight + 1;
-        if (highLow > 0 && height - minHeight > 64 && startWeight < 1 && spread + neighborDiff >= 32) {
+        if (stacks > 0 && highLow > 0 && height - minHeight > 64 && startWeight < 1 && spread + neighborDiff >= 32) {
             double mask = noises.sample2d(Key.HEIGHT_EXTREME, wx / 260, wz / 260);
-            double strength = smoothstep(1.3 - highLow, 2.1 - highLow, mask)
+            double strength = stacks * smoothstep(1.3 - highLow, 2.1 - highLow, mask)
                     * (1 - startWeight) * smoothstep(0.05, 0.4, interior)
                     * smoothstep(38, 68, c.bottom - c.detailAmount * 2 - minHeight)
                     * smoothstep(64, 90, height - minHeight);
@@ -346,9 +354,9 @@ public final class IslandTerrain {
             c.along = temp;
         }
         int kind = Math.floorMod(roll >>> 20, 100);
-        c.form = ax == 0 && az == 0 ? Form.NORMAL : kind < 7 ? Form.RING
-                : kind < 17 ? Form.SPLIT : kind < 25 ? Form.HOLLOW : Form.NORMAL;
-        c.lush = (ax != 0 || az != 0) && Math.floorMod(roll ^ (roll >>> 31), 10) == 0;
+        c.form = ax == 0 && az == 0 ? Form.NORMAL : kind < rings ? Form.RING
+                : kind < splits ? Form.SPLIT : kind < hollows ? Form.HOLLOW : Form.NORMAL;
+        c.lush = (ax != 0 || az != 0) && Math.floorMod(roll ^ (roll >>> 31), 100) < lush;
         c.seam = (Math.sqrt(second) - Math.sqrt(first)) * cellSize * 0.5;
         double height = meanHeight;
         if (ax != 0 || az != 0) {
