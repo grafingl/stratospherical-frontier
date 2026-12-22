@@ -132,7 +132,13 @@ public final class IslandTerrain {
     }
 
     /** Everything about a column that does not depend on height. */
+    public enum Form { NORMAL, RING, SPLIT, HOLLOW }
+
     public static final class Column {
+        public Form form;
+        public double radial, caveFloor, caveRoof, lake;
+        public boolean debris;
+        private double along, across;
         public double x, z;
         /** Signed distance into the island field: negative means open sky. */
         public double presence;
@@ -148,8 +154,12 @@ public final class IslandTerrain {
             return lowerTop - lowerBottom > 1;
         }
 
+        public boolean cavern() {
+            return caveRoof > caveFloor + 3;
+        }
+
         public boolean intersects(double minY, double maxY) {
-            return (isLand() && minY <= top && maxY >= bottom)
+            return (isLand() && minY <= top && maxY >= bottom && !(cavern() && minY > caveFloor && maxY < caveRoof))
                     || (hasLower() && minY <= lowerTop && maxY >= lowerBottom);
         }
 
@@ -218,6 +228,38 @@ public final class IslandTerrain {
         // seed and cell coordinates alone determine height, never the local slope.
         double scale = Math.max(0, distance - coreRadius) / Math.max(1, distance);
         elevation(c, (x + 0.35 * (wx - x)) * scale, (z + 0.35 * (wz - z)) * scale);
+        c.debris = false;
+        c.caveFloor = c.caveRoof = c.lake = 0;
+        if (c.form != Form.NORMAL) {
+            double radius = Math.min(115, cellSize * .28);
+            double edge = noises.sample2d(Key.TINY, x / 55, z / 55);
+            double r = c.radial + edge * 4;
+            double mass = (radius - r) / 22;
+            presence = Math.max(presence, mass);
+            if (mass > 0) isletWins = false;
+            if (c.form == Form.RING) {
+                presence = Math.min(presence, (r - radius * .42) / 15);
+            } else if (c.form == Form.SPLIT) {
+                double cleft = Math.abs(c.across + 8 * Math.sin(c.along / 26) + 2 * edge);
+                double cut = (cleft - 12) / 14;
+                // A fork off the main fissure produces a third slab on one side.
+                double fork = Math.abs(c.along + c.across * .36 - 20 + 2 * edge);
+                cut = Math.min(cut, Math.max((fork - 8) / 12, -c.across / 14));
+                presence = Math.min(presence, cut);
+            }
+        }
+        // Detached rock fragments around broad coasts, outside the protected spawn.
+        if (startWeight < .1 && size > 230 && presence < 0 && presence > -1.05
+                && c.form == Form.NORMAL && islet < 0) {
+            double rock = noises.sample2d(Key.TINY, wx / 26, wz / 26);
+            double band = Math.min(-presence - .18, presence + 1.05);
+            double fragment = Math.min((rock - 1.25) * .6, band * 2);
+            if (fragment > presence) {
+                presence = fragment;
+                c.debris = fragment > 0;
+                isletWins = true;
+            }
+        }
         presence = Math.min(presence, (c.seam - 6) / 32);
         c.presence = presence;
         double interior = smoothstep(0, INTERIOR_SATURATION, presence);
@@ -241,6 +283,18 @@ public final class IslandTerrain {
 
         double detail = (3 + 14 * erosion) * (1 - 0.5 * smoothing) * (0.6 + 0.8 * steepness);
         c.detailAmount = detail * Mth.clamp(interior * 2.5, 0, 1) * calm;
+
+        if (c.form == Form.HOLLOW && interior > 0) {
+            double radius = Math.min(115, cellSize * .28);
+            double strength = smoothstep(.96, .62, c.radial / radius) * smoothstep(.3, .92, interior);
+            double ripple = noises.sample2d(Key.SMALL, x / 34, z / 34);
+            double level = height - 23;
+            c.bottom = Math.min(c.bottom, height - strength * (42 + hang * 4));
+            c.lake = level;
+            double basin = (c.radial / radius - .27) * 28 + ripple * 2;
+            c.caveFloor = Math.max(c.bottom + 8, level + Mth.clamp(basin, -5, 6));
+            c.caveRoof = Math.min(c.top - 10, level - 9 + strength * (25 + ripple * 3));
+        }
 
         // Independent, low rock shelves. Taper before touching the upper island,
         // keeping clear air even when its underside is eroded.
@@ -273,6 +327,8 @@ public final class IslandTerrain {
                 if (d < first) {
                     second = first;
                     first = d;
+                    c.across = dx * cellSize;
+                    c.along = dz * cellSize;
                     ax = i;
                     az = j;
                 } else second = Math.min(second, d);
@@ -283,6 +339,15 @@ public final class IslandTerrain {
         long roll = cellSeed ^ (ax * 341873128712L + az * 132897987541L);
         roll = (roll ^ (roll >>> 30)) * 0xbf58476d1ce4e5b9L;
         roll = (roll ^ (roll >>> 27)) * 0x94d049bb133111ebL;
+        c.radial = Math.sqrt(first) * cellSize;
+        if ((roll & 1) != 0) {
+            double temp = c.across;
+            c.across = c.along;
+            c.along = temp;
+        }
+        int kind = Math.floorMod(roll >>> 20, 100);
+        c.form = ax == 0 && az == 0 ? Form.NORMAL : kind < 7 ? Form.RING
+                : kind < 17 ? Form.SPLIT : kind < 25 ? Form.HOLLOW : Form.NORMAL;
         c.lush = (ax != 0 || az != 0) && Math.floorMod(roll ^ (roll >>> 31), 10) == 0;
         c.seam = (Math.sqrt(second) - Math.sqrt(first)) * cellSize * 0.5;
         double height = meanHeight;
@@ -306,6 +371,9 @@ public final class IslandTerrain {
             if (fade > 0) {
                 blocks += c.detailAmount * fade * noises.sample3d(Key.DETAIL, c.x / DETAIL_SCALE_XZ, y / DETAIL_SCALE_Y, c.z / DETAIL_SCALE_XZ);
             }
+        }
+        if (c.form == Form.HOLLOW && c.caveRoof > c.caveFloor) {
+            blocks = Math.min(blocks, Math.max(c.caveFloor - y, y - c.caveRoof));
         }
         // Both cells approach the same negative density at their boundary.
         if (c.seam < 6) blocks = Mth.lerp(smoothstep(0, 6, c.seam), -12, blocks);

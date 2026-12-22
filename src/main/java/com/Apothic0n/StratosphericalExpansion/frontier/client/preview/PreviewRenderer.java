@@ -100,7 +100,8 @@ public final class PreviewRenderer {
                 boolean solid = terrain.density(column, y) > 0;
                 if (!solid) {
                     depth = 0;
-                    pixels[row * width + i] = SKY;
+                    pixels[row * width + i] = column.cavern() && y > column.caveFloor && y <= column.lake
+                            && y < column.caveRoof ? 0xFF387EAD : SKY;
                     continue;
                 }
                 pixels[row * width + i] = depth == 0 ? surfaceColor(world, column) : depth < 2 ? DIRT : y < STONE_LINE ? DEEPSLATE : STONE;

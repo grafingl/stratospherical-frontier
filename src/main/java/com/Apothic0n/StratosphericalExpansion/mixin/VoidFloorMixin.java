@@ -1,6 +1,7 @@
 package com.Apothic0n.StratosphericalExpansion.mixin;
 
 import com.Apothic0n.StratosphericalExpansion.frontier.world.VoidFloor;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.LongFalls;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
@@ -21,6 +22,10 @@ public abstract class VoidFloorMixin {
     // flow must not encounter artificial holes at the next patch boundary.
     @Inject(method = "spread", at = @At("HEAD"), cancellable = true)
     private void strato$drain(Level world, BlockPos pos, FluidState state, CallbackInfo ci) {
+        if (world instanceof ServerLevel server && LongFalls.stop(server, pos, state)) {
+            ci.cancel();
+            return;
+        }
         if (pos.getY() == world.getMinBuildHeight() && world instanceof ServerLevel level
                 && !state.isEmpty() && (state.isSource() || state.getValue(FlowingFluid.FALLING))
                 && VoidFloor.active(level)

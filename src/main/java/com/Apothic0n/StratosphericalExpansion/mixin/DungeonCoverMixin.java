@@ -2,6 +2,7 @@ package com.Apothic0n.StratosphericalExpansion.mixin;
 
 import com.Apothic0n.StratosphericalExpansion.frontier.world.DungeonCover;
 import com.Apothic0n.StratosphericalExpansion.frontier.world.DungeonIsland;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.VillageIslands;
 import com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierWorlds;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -23,9 +24,10 @@ public abstract class DungeonCoverMixin {
     @WrapOperation(method = "createReferences", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/levelgen/structure/StructureStart;getBoundingBox()Lnet/minecraft/world/level/levelgen/structure/BoundingBox;"))
     private BoundingBox strato$coverBounds(StructureStart start, Operation<BoundingBox> original,
-                                           @Local(argsOnly = true) WorldGenLevel level) {
+                                           @Local(argsOnly = true) WorldGenLevel level,
+                                           @Local(argsOnly = true) StructureManager manager) {
         BoundingBox box = original.call(start);
-        if (DungeonCover.underground(start.getStructure())
+        if ((DungeonCover.underground(start.getStructure()) || VillageIslands.village(manager, start.getStructure()))
                 && FrontierWorlds.terrainOf(level.getLevel().getChunkSource().randomState()) != null) {
             return box.inflatedBy(DungeonIsland.MARGIN, 0, DungeonIsland.MARGIN);
         }
@@ -34,8 +36,7 @@ public abstract class DungeonCoverMixin {
 
     @Inject(method = "applyBiomeDecoration", at = @At("HEAD"))
     private void strato$cover(WorldGenLevel level, ChunkAccess chunk, StructureManager manager, CallbackInfo ci) {
-        if (FrontierWorlds.terrainOf(level.getLevel().getChunkSource().randomState()) != null) {
-            DungeonCover.fill(manager, chunk);
-        }
+        var terrain = FrontierWorlds.terrainOf(level.getLevel().getChunkSource().randomState());
+        if (terrain != null) DungeonCover.fill(manager, chunk, terrain, level.getSeed());
     }
 }

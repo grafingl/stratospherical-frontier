@@ -1,5 +1,6 @@
 package com.Apothic0n.StratosphericalExpansion.frontier.world;
 
+import com.Apothic0n.StratosphericalExpansion.frontier.terrain.IslandTerrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -20,8 +21,11 @@ public final class DungeonCover {
                 || structure.type() == StructureType.STRONGHOLD;
     }
 
-    public static void fill(StructureManager manager, ChunkAccess chunk) {
+    public static void fill(StructureManager manager, ChunkAccess chunk, IslandTerrain terrain, long seed) {
+        IslandLife.gardens(chunk, terrain, seed);
         var pos = chunk.getPos();
+        var column = new IslandTerrain.Column();
+        column.x = Double.NaN;
         for (var start : manager.startsForStructure(pos, DungeonCover::underground)) {
             for (var piece : start.getPieces()) {
                 var box = piece.getBoundingBox();
@@ -29,7 +33,11 @@ public final class DungeonCover {
                         pos.getMaxBlockX() + MARGIN, pos.getMaxBlockZ() + MARGIN)) continue;
                 cover(box, pos.getMinBlockX(), pos.getMinBlockZ(), chunk.getMinBuildHeight(),
                         chunk.getMaxBuildHeight(), cursor -> {
-                            if (chunk.getBlockState(cursor).is(Blocks.AIR)) {
+                            if (!chunk.getBlockState(cursor).isAir()) return;
+                            if (column.x != cursor.getX() || column.z != cursor.getZ())
+                                terrain.fill(column, cursor.getX(), cursor.getZ());
+                            // Repair cuts inside terrain only. Never extrude a piece into open sky.
+                            if (terrain.density(column, cursor.getY()) > 0) {
                                 chunk.setBlockState(cursor, (cursor.getY() < 0 ? Blocks.DEEPSLATE : Blocks.STONE)
                                         .defaultBlockState(), false);
                             }

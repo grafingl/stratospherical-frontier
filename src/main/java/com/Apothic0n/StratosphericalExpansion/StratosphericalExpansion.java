@@ -6,6 +6,7 @@ import com.Apothic0n.StratosphericalExpansion.core.objects.StratoBlocks;
 import com.Apothic0n.StratosphericalExpansion.frontier.FrontierRegistry;
 import com.Apothic0n.StratosphericalExpansion.frontier.tfmg.ScannerMode;
 import com.Apothic0n.StratosphericalExpansion.frontier.world.VoidFloor;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.LongFalls;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -27,6 +28,7 @@ public class StratosphericalExpansion {
         FrontierRegistry.register(eventBus);
         ScannerMode.register(eventBus);
         NeoForge.EVENT_BUS.addListener(VoidFloor::onLoad);
+        NeoForge.EVENT_BUS.addListener(LongFalls::cool);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

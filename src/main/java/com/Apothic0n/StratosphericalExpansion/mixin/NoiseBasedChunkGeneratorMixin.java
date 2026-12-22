@@ -7,6 +7,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.Apothic0n.StratosphericalExpansion.frontier.world.DungeonIsland;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.StoneBridges;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.VillageIslands;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -27,7 +29,11 @@ public abstract class NoiseBasedChunkGeneratorMixin {
     private void strato$dungeonIsland(WorldGenRegion region, StructureManager manager, RandomState state,
                                       ChunkAccess chunk, CallbackInfo ci) {
         var terrain = FrontierWorlds.terrainOf(state);
-        if (terrain != null) DungeonIsland.generate(manager, chunk, terrain, region.getSeed());
+        if (terrain != null) {
+            StoneBridges.generate(chunk, terrain, region.getSeed());
+            VillageIslands.generate(manager, chunk, region.getSeed());
+            DungeonIsland.generate(manager, chunk, terrain, region.getSeed());
+        }
     }
 
     @WrapOperation(method = "applyCarvers", at = @At(value = "INVOKE",

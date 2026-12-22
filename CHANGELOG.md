@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0
+
+- Added fractured, ring and hollow islands, cave lakes, moss gardens, detached rock fragments and natural stone arches.
+- Some villages have an outlying house on an island separated by a fissure.
+- Underground structures get irregular, soil-covered islands with trees. Similar islands also form without structures.
+- Fog thickens below Y=18. Some long waterfalls dissolve into mist and exposed lava streams cool into basalt and pointed dripstone. Streams assigned to pools retain their previous behaviour.
+- Includes the sky, foliage and void pool changes from 1.1.7. Use the same build on client and server. Explore fresh chunks for terrain changes.
+
 ## 1.1.7
 
 - Added a void pool slider under Extra. At 0% streams drain, at 100% liquids spread across the lowest layer. The default 50% mixes both outcomes in seeded 4×4 patches. Below-world tails are visual only. Use this same build on client and server.

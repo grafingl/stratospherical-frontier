@@ -12,45 +12,72 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** A single rocky landmass around the horizontal hull of an exposed underground complex. */
+/** A single vegetated landmass around the horizontal hull of an exposed underground complex. */
 public final class DungeonIsland {
-    // One block around the hull plus the maximum rim width (18 + 5 + 2).
-    public static final int MARGIN = 26;
+    // One block around the hull plus the maximum rim width (29 + 9 + 4).
+    public static final int MARGIN = 43;
     private DungeonIsland() {}
 
     public static void generate(StructureManager manager, ChunkAccess chunk, IslandTerrain terrain, long seed) {
         var pos = chunk.getPos();
-        var cursor = new BlockPos.MutableBlockPos();
         for (var start : manager.startsForStructure(pos, DungeonCover::underground)) {
             var boxes = start.getPieces().stream().map(StructurePiece::getBoundingBox).toList();
-            if (boxes.isEmpty() || !exposed(boxes, terrain)) continue;
-            var shape = new Shape(boxes, seed);
-            for (int x = pos.getMinBlockX(); x <= pos.getMaxBlockX(); x++) {
-                for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z++) {
-                    var span = shape.column(x, z, chunk.getMinBuildHeight(), chunk.getMaxBuildHeight());
-                    if (span == null) continue;
-                    for (int y = span.bottom; y <= span.top; y++) {
-                        cursor.set(x, y, z);
-                        if (chunk.getBlockState(cursor).is(Blocks.AIR)) {
-                            chunk.setBlockState(cursor, (y < 0 ? Blocks.DEEPSLATE : Blocks.STONE)
-                                    .defaultBlockState(), false);
-                        }
+            if (!boxes.isEmpty() && exposed(boxes, terrain)) {
+                build(chunk, new Shape(boxes, seed), seed);
+            }
+        }
+        // Each candidate fits inside its 320-block cell, including the widest rim.
+        var wild = companion(pos.getMiddleBlockX(), pos.getMiddleBlockZ(), seed);
+        if (wild != null && wild.intersects(pos.getMinBlockX() - MARGIN, pos.getMinBlockZ() - MARGIN,
+                pos.getMaxBlockX() + MARGIN, pos.getMaxBlockZ() + MARGIN)) {
+            build(chunk, new Shape(List.of(wild), seed), seed);
+        }
+    }
+
+    static BoundingBox companion(int x, int z, long seed) {
+        int gx = Math.floorDiv(x, 320), gz = Math.floorDiv(z, 320);
+        var random = new java.util.Random(seed ^ gx * 341873128712L ^ gz * 132897987541L);
+        if (random.nextInt(10) >= 6) return null;
+        int cx = gx * 320 + 105 + random.nextInt(110);
+        int cz = gz * 320 + 105 + random.nextInt(110);
+        int rx = 10 + random.nextInt(46), rz = 10 + random.nextInt(46);
+        int y = -54 + random.nextInt(71);
+        return new BoundingBox(cx-rx, y, cz-rz, cx+rx, y + 6 + random.nextInt(13), cz+rz);
+    }
+
+    private static void build(ChunkAccess chunk, Shape shape, long seed) {
+        var pos = chunk.getPos();
+        var cursor = new BlockPos.MutableBlockPos();
+        for (int x = pos.getMinBlockX(); x <= pos.getMaxBlockX(); x++) {
+            for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z++) {
+                var span = shape.column(x, z, chunk.getMinBuildHeight(), chunk.getMaxBuildHeight());
+                if (span == null) continue;
+                for (int y = span.bottom; y <= span.top; y++) {
+                    cursor.set(x, y, z);
+                    if (chunk.getBlockState(cursor).isAir()) {
+                        chunk.setBlockState(cursor, (y < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState(), false);
                     }
+                }
+                if (span.top - span.bottom > 6 && chunk.getBlockState(cursor.above()).isAir()) {
+                    IslandLife.soil(chunk, x, span.top, z, seed, false);
                 }
             }
         }
     }
 
-    // Decide from the same world-space samples in every chunk, never from partial chunk contents.
+    // Test corners and centres. A single exposed wing can give away the whole complex.
     static boolean exposed(List<BoundingBox> boxes, IslandTerrain terrain) {
-        int outside = 0;
         var col = new IslandTerrain.Column();
-        for (var box : boxes) {
-            var center = box.getCenter();
-            terrain.fill(col, center.getX(), center.getZ());
-            if (!col.intersects(box.minY(), box.maxY())) outside++;
+        for (var b : boxes) {
+            for (int x : new int[]{b.minX()-3, b.getCenter().getX(), b.maxX()+3}) {
+                for (int z : new int[]{b.minZ()-3, b.getCenter().getZ(), b.maxZ()+3}) {
+                    terrain.fill(col,x,z);
+                    if (terrain.density(col,b.minY()-4) <= 0 || terrain.density(col,b.maxY()+5) <= 0
+                            || terrain.density(col,b.getCenter().getY()) <= 0) return true;
+                }
+            }
         }
-        return outside * 2 >= boxes.size();
+        return false;
     }
 
     record Span(int bottom, int top) {}
@@ -72,7 +99,7 @@ public final class DungeonIsland {
             }
             low = min;
             high = max;
-            var random = new java.util.Random(seed);
+            var random = new java.util.Random(seed ^ min * 341873128712L ^ max * 132897987541L);
             phase = random.nextDouble() * Math.TAU;
             offset = random.nextDouble() * Math.TAU;
             corners.sort(Comparator.comparingInt(Point::x).thenComparingInt(Point::z));
@@ -116,15 +143,15 @@ public final class DungeonIsland {
             double d = distance(x,z);
             double swell = Math.sin(x*.103 + z*.071 + phase) * Math.cos(z*.152 - x*.041 + offset);
             double crag = Math.sin(x*.39 - z*.23 + offset) * Math.cos(z*.47 + phase);
-            double rim = 18 + 5*swell + 2*crag;
+            double rim = 29 + 9*swell + 4*crag;
             if (d >= rim) return null;
             double t = Math.clamp(1 - d/rim, 0, 1);
             double core = Math.clamp(-d/18, 0, 1);
             double mid = (low + high)*.5;
-            double cap = high - mid + 12 + 4*swell + 2*crag + 4*core;
+            double cap = high - mid + 17 + 3*swell + crag + 4*core + 2*Math.sin(x*.044 + z*.06 + phase);
             double keel = mid - low + 15 + 5*crag + 4*swell + core*(12 + 8*swell);
             // Compress the underside when the structure is very close to the world floor.
-            double available = Math.max(0, low - minY - 1);
+            double available = Math.max(0, low - minY - 1) * (.78 + .13*swell + .09*crag);
             keel = mid - low + Math.min(available, keel - (mid - low));
             int bottom = Math.max(minY, (int)Math.floor(mid - keel * Math.pow(t, .84)));
             int top = Math.min(maxY-1, (int)Math.ceil(mid + cap * Math.sqrt(t)));
