@@ -2,6 +2,8 @@
 
 ## 2.0
 
+- Added a local pixel font for Cyrillic and Latin lettering and brought the world setup controls to Esc → Island effects.
+
 - World controls now use carved stone, wood and grass accents. Slider caps recoil separately from their markers, changed digits bounce and labels respond to input.
 
 - Added spring-loaded controls, smooth wheel scrolling, a layered sky and inertial 3D rotation in world setup. Setting Minecraft screen effects to zero disables the extra motion.

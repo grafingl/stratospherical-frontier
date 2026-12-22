@@ -164,7 +164,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
         private final Component title;
 
         HeaderRow(Component title) {
-            this.title = title.copy().withStyle(ChatFormatting.BOLD);
+            this.title = FrontierText.pixel(title).withStyle(ChatFormatting.BOLD);
         }
 
         @Override
@@ -200,7 +200,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
 
         ParamRow(FrontierParam param) {
             this.param = param;
-            this.label = host.label(param);
+            this.label = FrontierText.pixel(host.label(param));
             this.reset = Button.builder(Component.literal("\u00AB"), button -> {
                         host.setValue(param, host.resetValue(param));
                         sync();
@@ -249,7 +249,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
             lastDraw=time;
             graphics.pose().pushPose();
             if(minecraft.options.screenEffectScale().get()>0) {
-                graphics.pose().translate(Math.round(slide.x*2),Math.clamp(bump.x,-1.2,1.2),0);
+                graphics.pose().translate(Math.round(slide.x*2),Math.round(Math.clamp(bump.x,-1.2,1.2)),0);
             }
             int color = changed ? 0xFFFFFFA0 : 0xFFFFFFFF;
             int width = labelWidth - 2;
@@ -292,6 +292,9 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
             slider = new ParamSlider(param);
             field = new EditBox(minecraft.font, 0, 0, FIELD_WIDTH, 20, label);
             field.setMaxLength(9);
+            field.setFormatter((value,offset) -> field.isFocused()
+                    ? Component.literal(value).getVisualOrderText()
+                    : FrontierText.pixel(Component.literal(value)).getVisualOrderText());
             field.setTooltip(Tooltip.create(Component.translatable("strato.tooltip.exact_value",
                     ValueFormat.withUnit(param, param.min()), ValueFormat.withUnit(param, param.max()))));
             field.setValue(ValueFormat.number(param, host.value(param)));
@@ -346,7 +349,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
             slider.render(graphics, mouseX, mouseY, partialTick);
             graphics.pose().pushPose();
             if (!field.isFocused() && minecraft.options.screenEffectScale().get()>0) {
-                graphics.pose().translate(0,Math.clamp(-bump.x,-1,1),0);
+                graphics.pose().translate(0,Math.round(Math.clamp(-bump.x,-1,1)),0);
             }
             field.render(graphics, mouseX, mouseY, partialTick);
             graphics.pose().popPose();

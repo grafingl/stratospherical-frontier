@@ -68,11 +68,12 @@ final class ParamComparison {
                     g.blit(ID,xx,y,w,h,side*W,0,W,H,2*W,H);
                 }
             }
-            g.renderOutline(xx-1,y-1,w+2,h+2,0xff172332);
+            g.renderOutline(xx-1,y-1,w+2,h+2,0xff251d13);
             Component label=effect?Component.translatable(side==0?"strato.compare.off":"strato.compare.on")
                     :ValueFormat.withUnit(p,v);
-            if (font.width(label)>w) label=Component.literal(ValueFormat.number(p,v));
-            g.drawCenteredString(font,label,xx+w/2,y+h+3,side==0?0xffd0dce8:0xff9beba5);
+            label=FrontierText.pixel(label);
+            if (font.width(label)>w) label=FrontierText.pixel(Component.literal(ValueFormat.number(p,v)));
+            g.drawCenteredString(font,label,xx+w/2,y+h+3,side==0?0xffeadfc9:0xffb6ef74);
         }
     }
 }

@@ -72,7 +72,7 @@ final class WorldControls {
         if (still) state.snap(now,hot,down,target);
         else state.advance(now,hot,down,target,down && kind==Kind.SLIDER);
         var font=Minecraft.getInstance().font;
-        var message=widget.getMessage();
+        var message=FrontierText.pixel(widget.getMessage());
         String caption=message.getString();
         state.caption(caption,now,still);
         int length=font.width(message);
@@ -82,7 +82,7 @@ final class WorldControls {
         int right=x+w-(kind==Kind.SWITCH && !compact?27:3);
         int color=disabled?0xffaaa9a1:hot?0xffffffaa:0xffffffff;
         int available=right-x-3;
-        float scale=still?1:(float)Math.min(state.textScale(),available/(double)Math.max(1,length));
+
         if (length>available || length<=0) {
             AbstractWidget.renderScrollingString(g,font,message,x+3,y+center-5,right,y+center+5,color);
             return true;
@@ -92,16 +92,15 @@ final class WorldControls {
         // independently, with the least significant digit moving first.
         var pose=g.pose();
         pose.pushPose();
-        pose.translate(x+3+available*.5,y+center+(still?0:state.text.x),0);
-        pose.scale(scale,scale,1);
+        pose.translate(x+3+available/2,y+center+(still?0:Math.round(state.text.x*1.6)),0);
         int left=-length/2;
-        if (kind==Kind.SLIDER && !still && !font.isBidirectional() && length==font.width(caption)) {
+        if (kind==Kind.SLIDER && !still && state.rolling(now) && !font.isBidirectional() && length==font.width(FrontierText.pixel(net.minecraft.network.chat.Component.literal(caption)))) {
             for(int i=0;i<caption.length();) {
                 int cp=caption.codePointAt(i);
-                String glyph=Character.toString(cp);
+                var glyph=FrontierText.pixel(net.minecraft.network.chat.Component.literal(Character.toString(cp)));
                 double kick=Character.isDigit(cp)?state.digitOffset(i,now):0;
                 pose.pushPose();
-                pose.translate(0,Math.clamp(kick,-1.7,1.7),0);
+                pose.translate(0,Math.round(Math.clamp(kick,-1.7,1.7)),0);
                 g.drawString(font,glyph,left,-4,Math.abs(kick)>.4?0xffffff88:color);
                 pose.popPose();
                 left+=font.width(glyph);

@@ -334,7 +334,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             return;
         }
         int x = area.left(), y = area.top() + 4, w = area.width() - 8;
-        MultiLineLabel title = MultiLineLabel.create(font, label(param).copy().withStyle(ChatFormatting.BOLD), w);
+        MultiLineLabel title = MultiLineLabel.create(font, FrontierText.pixel(label(param)).withStyle(ChatFormatting.BOLD), w);
         title.renderLeftAligned(graphics, x, y+controls.heading(param), font.lineHeight, 0xffffe39b);
         y += title.getLineCount() * font.lineHeight + 3;
         int bottom = preview.visible ? preview.getY() - 4 : area.bottom() - 4;
@@ -343,7 +343,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             comparison.render(graphics,font,x,y,w,ph,param,settings);
             y += ph + font.lineHeight + 7;
         }
-        MultiLineLabel text = MultiLineLabel.create(font, help(param, null), w);
+        MultiLineLabel text = MultiLineLabel.create(font, FrontierText.pixel(help(param, null)), w);
         renderLines(graphics, text, x, y, Math.max(0, (bottom-y)/font.lineHeight));
     }
 
@@ -670,13 +670,13 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         void renderInfo(GuiGraphics graphics) {
             int x = infoArea.left(), y = infoArea.top(), w = infoArea.width();
             Component title = Component.translatable("strato.screen.current", presetTitle(presetName));
-            graphics.drawString(font, title.copy().withStyle(ChatFormatting.BOLD), x, y+controls.heading(presetName), 0xffffe39b);
+            graphics.drawString(font, FrontierText.pixel(title).withStyle(ChatFormatting.BOLD), x, y+controls.heading(presetName), 0xffffe39b);
             y += 12;
             String descKey = presetName.startsWith("user:") ? "strato.preset.user.desc" : "strato.preset." + presetName + ".desc";
             MultiLineLabel text = MultiLineLabel.create(font, w,
-                    Component.translatable(descKey),
-                    Component.translatable("strato.screen.existing_worlds").withStyle(ChatFormatting.GOLD),
-                    Component.translatable(seedChosen ? "strato.screen.seed" : "strato.screen.seed_random", seed).withStyle(ChatFormatting.GRAY));
+                    FrontierText.pixel(Component.translatable(descKey)),
+                    FrontierText.pixel(Component.translatable("strato.screen.existing_worlds")).withStyle(ChatFormatting.GOLD),
+                    FrontierText.pixel(Component.translatable(seedChosen ? "strato.screen.seed" : "strato.screen.seed_random", seed)).withStyle(ChatFormatting.GRAY));
             // The text always fits; the picture takes what room is left.
             int space = infoArea.bottom() - y;
             int ph = Math.min(Math.min(w * Illustrations.HEIGHT / Illustrations.WIDTH, space * 2 / 5),

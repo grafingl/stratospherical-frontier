@@ -89,9 +89,7 @@ final class ControlArt {
             double t=Math.max(0,(now-changed-Math.min(right,4)*10)*.001);
             return direction*3.1*Math.exp(-15*t)*Math.cos(30*t);
         }
-        double textScale() {
-            return Math.clamp(1+.055*lift.x-.12*press.x-.1*text.x,.82,1.12);
-        }
+        boolean rolling(long now) { return now-changed<330; }
         void snap(long now,boolean hot,boolean down,double target) {
             last=now;
             impact=-1000;
@@ -127,7 +125,7 @@ final class ControlArt {
     }
 
     // Square bevels, stone flecks, oak planks and an inset experience-bar track.
-    private static void block(Paint p,int x,int y,int w,int h,int base) {
+    static void block(Paint p,int x,int y,int w,int h,int base) {
         p.box(x,y,w,h,0xff0a0909);
         p.box(x+1,y+1,w-2,h-2,base);
         p.box(x+1,y+1,w-2,1,blend(base,0xffffff,.53));

@@ -16,14 +16,47 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import java.util.EnumMap;
 import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
 
-final class EffectsScreen extends Screen {
+public final class EffectsScreen extends Screen {
     private final Screen parent;
     private final ParamComparison comparison = new ParamComparison();
     private final EnumMap<LocalEffects, CycleButton<Boolean>> controls = new EnumMap<>(LocalEffects.class);
     private LocalEffects selected = LocalEffects.FOG;
     private FrontierSettings example;
     private int left, top, buttonWidth, panelX, panelWidth;
-    private boolean failed;
+    private boolean failed,painting;
+    private final WorldControls skin=new WorldControls();
+
+    public boolean paintControl(AbstractWidget widget,GuiGraphics g) {
+        return painting && skin.paint(widget,g,false);
+    }
+
+    @Override public boolean mouseClicked(double x,double y,int button) {
+        if(button==0) skin.press(false);
+        return super.mouseClicked(x,y,button);
+    }
+
+    @Override public boolean mouseReleased(double x,double y,int button) {
+        if(button==0) skin.release();
+        return super.mouseReleased(x,y,button);
+    }
+
+    @Override public boolean keyPressed(int key,int scanCode,int modifiers) {
+        if(key==257 || key==335 || key==32) skin.press(true);
+        return super.keyPressed(key,scanCode,modifiers);
+    }
+
+    @Override public void renderBackground(GuiGraphics g,int mx,int my,float partial) {
+        super.renderBackground(g,mx,my,partial);
+        int right=panelX+panelWidth;
+        ControlArt.block((x,y,w,h,color)->g.fill(x,y,x+w,y+h,color),
+                left-6,top-41,right-left+12,201,0xff76604a);
+        g.fill(left-4,top-39,right+4,top+156,0xff241e18);
+        g.fillGradient(left-3,top-38,right+3,top-7,0xff875c34,0xff53351e);
+        g.fill(left-3,top-38,right+3,top-36,0xff87b852);
+        g.fill(left-3,top-7,right+3,top-6,0xff100c09);
+        g.fill(panelX-3,top-1,right+3,top+122,0xff0f0f0e);
+        g.renderOutline(panelX-4,top-2,panelWidth+8,125,0xff6c6051);
+    }
 
     static void addButton(ScreenEvent.Init.Post event) {
         if (!(event.getScreen() instanceof PauseScreen pause) || !pause.showsPauseMenu()) return;
@@ -39,7 +72,7 @@ final class EffectsScreen extends Screen {
                 net.minecraft.client.Minecraft.getInstance().setScreen(new EffectsScreen(pause))));
     }
 
-    private static Component text(String key) { return Component.translatable("strato.effects."+key); }
+    private static Component text(String key) { return FrontierText.pixel(Component.translatable("strato.effects."+key)); }
 
     private EffectsScreen(Screen parent) {
         super(text("title"));
@@ -75,15 +108,21 @@ final class EffectsScreen extends Screen {
     @Override public void removed() { comparison.close(); }
 
     @Override public void render(GuiGraphics g,int mouseX,int mouseY,float partial) {
-        super.render(g,mouseX,mouseY,partial);
+        skin.begin(mouseX,width);
+        painting=true;
+        try {
+            super.render(g,mouseX,mouseY,partial);
+        } finally {
+            painting=false;
+        }
         for (var entry : controls.entrySet()) {
             if (entry.getValue().isFocused()) selected=entry.getKey();
         }
         for (var entry : controls.entrySet()) if (entry.getValue().isHovered()) selected=entry.getKey();
-        g.drawCenteredString(font,title,width/2,top-34,0xffffffff);
-        g.drawCenteredString(font,text(failed?"failed":"local"),width/2,top-19,failed?0xffff7777:0xffcedce9);
-        g.renderOutline(left-1,controls.get(selected).getY()-1,buttonWidth+2,22,0xff88d8ff);
-        int h=Math.min(73,panelWidth/3), y=top+3;
+        g.drawCenteredString(font,title.copy().withStyle(net.minecraft.ChatFormatting.BOLD),width/2,top-33,0xffffeeaa);
+        g.drawCenteredString(font,text(failed?"failed":"local"),width/2,top-19,failed?0xffff7777:0xfff0e5cf);
+        g.renderOutline(left-1,controls.get(selected).getY()-1,buttonWidth+2,22,0xffe6c46c);
+        int h=Math.min(68,panelWidth/3), y=top+3;
         if (selected==LocalEffects.FOG || selected==LocalEffects.SKY) {
             comparison.render(g,font,panelX,y,panelWidth,h,
                     selected==LocalEffects.FOG?DEPTH_FOG:CLEAR_SKY,example);
@@ -92,15 +131,19 @@ final class EffectsScreen extends Screen {
             for (int i=0;i<2;i++) {
                 int x=panelX+i*(w+4);
                 particles(g,x,y,w,h,i==1);
-                g.drawCenteredString(font,Component.translatable(i==0?"strato.compare.off":"strato.compare.on"),
-                        x+w/2,y+h+3,i==0?0xffd0dce8:0xff9beba5);
+                g.drawCenteredString(font,FrontierText.pixel(Component.translatable(i==0?"strato.compare.off":"strato.compare.on")),
+                        x+w/2,y+h+3,i==0?0xffeadfc9:0xffb6ef74);
             }
         }
         String info=selected.key()+".desc";
         if (!ScannerMode.enabled() || selected==LocalEffects.FOG && ScannerMode.current().fog()==0
                 || selected==LocalEffects.SKY && !ScannerMode.clearSky()) info="inactive";
         if (selected==LocalEffects.FOG && !DepthFog.available()) info="unavailable";
-        g.drawWordWrap(font,text(info),panelX,y+h+17,panelWidth,0xffe6f4ff);
+        int descY=y+h+17+skin.heading(selected);
+        for (var line:font.split(text(info),panelWidth)) {
+            g.drawString(font,line,panelX,descY,0xffefe6ce);
+            descY+=font.lineHeight;
+        }
     }
 
     // The fall and rock are identical in both panels. Only the local particle layer changes.

@@ -1,0 +1,22 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "strato:font/frontier.png",
+      "height": 8,
+      "ascent": 7,
+      "chars": [
+        "ABCDEFGHIJKLMNOP",
+        "QRSTUVWXYZabcdef",
+        "ghijklmnopqrstuv",
+        "wxyzАВЕКМНОРСТХа",
+        "еорсухБГДЁЖЗИЙЛП",
+        "УФЦЧШЩЪЫЬЭЮЯбвгд",
+        "ёжзийклмнптфцчшщ",
+        "ъыьэюя0123456789",
+        "%:.,+-!?«»·\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {"type": "reference", "id": "minecraft:default"}
+  ]
+}
