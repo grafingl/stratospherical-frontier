@@ -1,4 +1,8 @@
 {
+  "strato.effects.sounds": "Sounds",
+  "strato.effects.sounds.desc": "Menu clicks, slider ticks and input sounds.",
+  "strato.effects.springs": "Springs",
+  "strato.effects.springs.desc": "Spring motion on buttons, labels and sliders.",
   "strato.effects.title": "Island effects",
   "strato.effects.local": "Only you · all worlds and servers",
   "strato.effects.failed": "Could not save preferences to disk",

@@ -26,6 +26,28 @@ final class ControlArt {
         long impact=-1000;
         private double previous, speed;
         private boolean dragging;
+        private boolean warm,wasDown,chosen,initialized;
+        final Spring impulse=new Spring(0);
+
+        boolean ready() { return initialized; }
+        boolean selected() { return chosen; }
+        boolean changedTo(double target) { return previous!=target; }
+
+        void selection(boolean selected) {
+            if(initialized && selected!=chosen) impulse.velocity=selected?-70:34;
+            chosen=selected;
+            initialized=true;
+        }
+
+        void release() {
+            press.velocity=-26;
+            text.velocity=-32;
+            impulse.velocity=-42;
+        }
+
+        void nudge(double strength) {
+            impulse.velocity=Math.clamp(strength,-72,72);
+        }
         private String caption;
         private String before;
         private long changed;
@@ -45,10 +67,18 @@ final class ControlArt {
         void advance(long now,boolean hot,boolean down,double target,boolean drag) {
             double dt=Math.max(0,now-last)/1000.0;
             last=now;
+            if (warm!=hot) impulse.velocity=hot?-39:24;
+            if (wasDown && !down) release();
+            wasDown=down;
+            warm=hot;
+            impulse.step(0,dt);
             lift.step(hot?1:0,dt);
             press.step(down || now<hold?1:0,dt);
             double diff=target-previous;
-            if(diff!=0) direction=diff>0?1:-1;
+            if(diff!=0) {
+                direction=diff>0?1:-1;
+                if(drag && (target==0 || target==1)) nudge(-58);
+            }
             if(dragging && !drag) {
                 // Inertia is limited to the thumb cap. The indicator stays on the exact step.
                 recoil.velocity=Math.clamp(speed*50,-120,120);
@@ -93,6 +123,9 @@ final class ControlArt {
         void snap(long now,boolean hot,boolean down,double target) {
             last=now;
             impact=-1000;
+            impulse.x=impulse.velocity=0;
+            warm=hot;
+            wasDown=down;
             previous=position.x=target;
             press.x=down?1:0;
             lift.x=hot?1:0;
@@ -148,7 +181,7 @@ final class ControlArt {
             default -> selected?0x548139:0x686966;
         };
         base=disabled?0xff373839:blend(base,0xfffbdd,.17*hot);
-        int top=Math.clamp((int)Math.round(1+2.7*m.press.x-1.3*hot),0,h<16?2:3);
+        int top=Math.clamp((int)Math.round(1+2.7*m.press.x-.7*hot+m.impulse.x),0,h<16?2:3);
         int bottom=Math.min(h,h-2+top);
         p.box(0,top,w,h-top,0xff090806);
         p.box(1,bottom-1,w-2,h-bottom,blend(base,0x0a0909,.65));
@@ -196,7 +229,7 @@ final class ControlArt {
             p.box(3,rail+1,indicator+1,3,0xff4d9b21);
             p.box(3,rail+1,indicator+1,1,0xffbcff53);
             for(int i=1;i<10;i++) p.box(4+i*(w-8)/10,rail+1,1,3,0x98070504);
-            int thumb=rail-3+(int)Math.round(Math.clamp(m.press.x,0,1));
+            int thumb=rail-3+(int)Math.round(Math.clamp(m.press.x+m.impulse.x,-1,1));
             block(p,cap,thumb,8,8,0xffce8838);
             p.box(cap+3+offset,thumb+2,2,3,0xffffe8a4);
             p.box(indicator+3,h-2,2,1,0xffffffff);

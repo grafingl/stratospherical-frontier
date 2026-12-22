@@ -64,7 +64,13 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     private final CreateWorldScreen parent;
     private final WorldCreationContext context;
     private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
-    private final TabManager tabManager = new TabManager(this::addRenderableWidget, this::removeWidget);
+    private final TabManager tabManager = new TabManager(this::addRenderableWidget, this::removeWidget) {
+        @Override public void setCurrentTab(Tab tab,boolean sound) {
+            boolean changed=getCurrentTab()!=tab;
+            super.setCurrentTab(tab,false);
+            if (changed && sound) MenuFeedback.play(MenuFeedback.Cue.TAB,0);
+        }
+    };
     private final List<ParamTab> paramTabs = new ArrayList<>();
     @Nullable
     private TabNavigationBar tabBar;
@@ -108,6 +114,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
 
     @Override
     protected void init() {
+        MenuFeedback.play(MenuFeedback.Cue.OPEN,0);
         paramTabs.clear();
         PresetsTab presets = new PresetsTab();
         PreviewTab preview = new PreviewTab();
@@ -184,6 +191,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             super.render(graphics, mouseX, mouseY, partialTick);
         } finally {
             painting=false;
+            controls.end();
         }
         if (tabManager.getCurrentTab() instanceof ParamTab tab) {
             tab.renderInfo(graphics, mouseX, mouseY);
@@ -191,7 +199,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             tab.renderInfo(graphics);
         }
         if (status != null && Util.getMillis() < statusUntil) {
-            graphics.drawCenteredString(font, status, width / 2, height - layout.getFooterHeight() - 12, 0xFFFFFF55);
+            graphics.drawCenteredString(font, status, width / 2, height - layout.getFooterHeight() - 12+controls.resultShift(), 0xFFFFFF55);
         }
     }
 
@@ -215,6 +223,11 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         return super.mouseClicked(x,y,button);
     }
 
+    @Override public boolean keyReleased(int key,int scanCode,int modifiers) {
+        if (key==257 || key==335 || key==32) controls.keyboardRelease();
+        return super.keyReleased(key,scanCode,modifiers);
+    }
+
     @Override public boolean mouseReleased(double x,double y,int button) {
         if (button==0) controls.release();
         return super.mouseReleased(x,y,button);
@@ -228,6 +241,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
 
     @Override
     public void onClose() {
+        MenuFeedback.play(MenuFeedback.Cue.CLOSE,0);
         closePreviews();
         minecraft.setScreen(parent);
     }
@@ -247,6 +261,8 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     }
 
     private void showStatus(Component message) {
+        String key=message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t?t.getKey():"";
+        controls.notifyResult(key.contains("failed") || key.contains("needed") || key.contains("delete_builtin"));
         status = message;
         statusUntil = Util.getMillis() + 3000;
     }

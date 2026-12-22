@@ -12,12 +12,41 @@ final class WorldControls {
     private final WeakHashMap<AbstractWidget,Motion> motion=new WeakHashMap<>();
     private AbstractWidget held,hovered,focused;
     private long now;
+    private AbstractWidget previousHot,previousFocus;
+    private final WeakHashMap<AbstractWidget,String> edits=new WeakHashMap<>();
+    private boolean started;
+    private final Spring notification=new Spring(0);
+    private long notificationTime;
+
+    void end() {
+        if (started && (hovered!=previousHot || focused!=previousFocus)) {
+            if (hovered!=null || focused!=null && focused!=previousFocus)
+                MenuFeedback.play(MenuFeedback.Cue.ENTER,0);
+            else MenuFeedback.play(MenuFeedback.Cue.LEAVE,0);
+        }
+        started=true;
+        previousHot=hovered;
+        previousFocus=focused;
+    }
+
+    void notifyResult(boolean error) {
+        notification.x=4;
+        notification.velocity=-48;
+        notificationTime=Util.getMillis();
+        MenuFeedback.play(error?MenuFeedback.Cue.ERROR:MenuFeedback.Cue.RESULT,0);
+    }
+
+    int resultShift() {
+        notification.step(0,Math.max(0,now-notificationTime)*.001);
+        notificationTime=now;
+        return still?0:(int)Math.round(notification.x);
+    }
     private boolean still;
     private final Spring camera=new Spring(0);
 
     void begin(int x,int width) {
         long time=Util.getMillis();
-        still=Minecraft.getInstance().options.screenEffectScale().get()==0;
+        still=LocalEffects.still();
         camera.step(still?0:(double)x/Math.max(1,width)-.5,(time-now)/1000.0);
         now=time;
         hovered=focused=null;
@@ -25,17 +54,44 @@ final class WorldControls {
 
     void press(boolean keyboard) {
         AbstractWidget target=keyboard?focused:hovered;
-        if (target==null || !target.active) return;
+        if (target==null || !target.active || keyboard && target instanceof EditBox) return;
         if (!keyboard) held=target;
+        if (target instanceof PhysicalSlider || target instanceof EditBox)
+            MenuFeedback.play(MenuFeedback.Cue.DOWN,0);
         motion.get(target).click(Util.getMillis());
     }
-    void release() { held=null; }
+    void release() {
+        if (held!=null) {
+            motion.get(held).release();
+            MenuFeedback.play(MenuFeedback.Cue.UP,MenuFeedback.wood(held)?1:0);
+            held=null;
+        }
+    }
+
+    void keyboardRelease() {
+        if (focused!=null && focused.active && !(focused instanceof EditBox)) {
+            motion.get(focused).release();
+            MenuFeedback.play(MenuFeedback.Cue.UP,MenuFeedback.wood(focused)?1:0);
+        }
+    }
 
     boolean paint(AbstractWidget widget,GuiGraphics g,boolean selected) {
         int x=widget.getX(), y=widget.getY(), w=widget.getWidth(), h=widget.getHeight();
         if (w<10 || h<12) return false;
-        if (widget instanceof EditBox) {
-            g.renderOutline(x-1,y-1,w+2,h+2,widget.isFocused()?0xffffea92:0xff77746a);
+        if (widget instanceof EditBox box) {
+            Motion field=motion.computeIfAbsent(widget,k->new Motion(now,0));
+            boolean hot=box.isHoveredOrFocused();
+            if (box.isHovered()) hovered=box;
+            if (box.isFocused()) focused=box;
+            String previous=edits.put(widget,box.getValue());
+            if (previous!=null && !previous.equals(box.getValue()) && box.isFocused()) {
+                field.nudge(-60);
+                MenuFeedback.play(MenuFeedback.Cue.TYPE,0);
+            }
+            if (still) field.snap(now,hot,held==widget,0);
+            else field.advance(now,hot,held==widget,0,false);
+            int pad=1+(int)Math.round(Math.clamp(-field.impulse.x,0,1));
+            g.renderOutline(x-pad,y-pad,w+2*pad,h+2*pad,hot?0xffffea92:0xff77746a);
             return false;
         }
         Kind kind;
@@ -64,7 +120,12 @@ final class WorldControls {
             state=new Motion(now,target);
             motion.put(widget,state);
         }
-        if (widget.isHovered()) hovered=widget;
+        if (widget.isHovered() && widget.active) hovered=widget;
+        if (kind==Kind.SWITCH && state.ready() && selected!=state.selected() && widget.isHoveredOrFocused())
+            MenuFeedback.play(MenuFeedback.Cue.TOGGLE,selected?1:0);
+        if (kind==Kind.SLIDER && state.changedTo(target) && (widget==held || widget.isFocused()))
+            MenuFeedback.play(MenuFeedback.Cue.STEP,target);
+        state.selection(selected);
         if (widget.isFocused()) focused=widget;
         boolean down=held==widget;
         boolean disabled=!widget.active && !selected;

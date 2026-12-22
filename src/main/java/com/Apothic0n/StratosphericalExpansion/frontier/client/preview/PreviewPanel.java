@@ -4,6 +4,8 @@ import com.Apothic0n.StratosphericalExpansion.StratosphericalExpansion;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.Apothic0n.StratosphericalExpansion.frontier.client.LocalEffects;
+import com.Apothic0n.StratosphericalExpansion.frontier.client.MenuFeedback;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -53,6 +55,12 @@ public final class PreviewPanel extends AbstractWidget {
     private boolean stale = true;
     private float yaw = 35, pitch = 35;
     private double spinX,spinY;
+    private long impact=-1000;
+
+    private void feedback(MenuFeedback.Cue cue,double tone) {
+        MenuFeedback.play(cue,tone);
+        impact=net.minecraft.Util.getMillis();
+    }
     private long turnTime,frameTime;
 
     private void coast() {
@@ -64,7 +72,7 @@ public final class PreviewPanel extends AbstractWidget {
             if (now-turnTime>85) spinX=spinY=0;
             return;
         }
-        if (now-turnTime>700 || client.options.screenEffectScale().get()==0) {
+        if (now-turnTime>700 || LocalEffects.still()) {
             spinX=spinY=0;
             return;
         }
@@ -185,6 +193,12 @@ public final class PreviewPanel extends AbstractWidget {
             }
         }
         graphics.renderOutline(getX(),getY(),width,height,isHoveredOrFocused()?0xfffce59f:0xff8e8067);
+        double time=(net.minecraft.Util.getMillis()-impact)*.001;
+        if (!LocalEffects.still() && time>=0 && time<.34) {
+            int inset=1+(int)Math.round(4*Math.exp(-10*time)*Math.abs(Math.sin(28*time)));
+            graphics.renderOutline(getX()+inset,getY()+inset,width-2*inset,height-2*inset,
+                    (int)(210*(1-time/.34))<<24|0xffdb7a);
+        }
         if (generator.isBusy()) {
             graphics.drawString(font, Component.translatable("strato.preview.working"), getX() + 4, getBottom() - 12, 0xFFFFFF55);
         } else if (stale) {
@@ -388,6 +402,7 @@ public final class PreviewPanel extends AbstractWidget {
             turnTime=now;
             spinX=Mth.clamp(.65*spinX+.35*dragX/dt,-150,150);
             spinY=Mth.clamp(.65*spinY+.35*dragY/dt,-110,110);
+            MenuFeedback.play(MenuFeedback.Cue.DRAG,0);
             yaw += (float) dragX;
             pitch = Mth.clamp(pitch + (float) dragY, -89, 89);
             return true;
@@ -399,6 +414,7 @@ public final class PreviewPanel extends AbstractWidget {
         double cos = Math.cos(Math.toRadians(yaw)), sin = Math.sin(Math.toRadians(yaw));
         double dx = mode == PreviewMode.VIEW_3D ? dragX * cos + dragY * sin : dragX;
         double dz = mode == PreviewMode.VIEW_3D ? dragY * cos - dragX * sin : dragY;
+        MenuFeedback.play(MenuFeedback.Cue.DRAG,0);
         centerX -= dx * screenBlocks;
         if (mode != PreviewMode.SIDE) {
             centerZ -= dz * screenBlocks;
@@ -410,6 +426,7 @@ public final class PreviewPanel extends AbstractWidget {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (isMouseOver(mouseX, mouseY)) {
+            feedback(MenuFeedback.Cue.DOWN,1);
             spinX=spinY=0;
             turnTime=net.minecraft.Util.getMillis();
             setFocused(true);
@@ -418,11 +435,17 @@ public final class PreviewPanel extends AbstractWidget {
         return false;
     }
 
+    @Override public void onRelease(double x,double y) {
+        feedback(MenuFeedback.Cue.UP,1);
+        super.onRelease(x,y);
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (!isMouseOver(mouseX, mouseY) || mode == PreviewMode.SECTION) {
             return false;
         }
+        feedback(MenuFeedback.Cue.SCROLL,scrollY>0?1:0);
         blocksPerPixel = Mth.clamp(blocksPerPixel * Math.pow(0.8, scrollY), MIN_ZOOM, MAX_ZOOM);
         refresh();
         return true;

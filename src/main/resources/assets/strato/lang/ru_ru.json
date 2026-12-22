@@ -1,4 +1,8 @@
 {
+  "strato.effects.sounds": "Звуки",
+  "strato.effects.sounds.desc": "Щелчки кнопок, шаги ползунков и звуки меню.",
+  "strato.effects.springs": "Пружины",
+  "strato.effects.springs.desc": "Упругий отклик кнопок, подписей и ползунков.",
   "strato.effects.title": "Эффекты островов",
   "strato.effects.local": "Только у тебя · для всех миров и серверов",
   "strato.effects.failed": "Не удалось сохранить настройки на диск",

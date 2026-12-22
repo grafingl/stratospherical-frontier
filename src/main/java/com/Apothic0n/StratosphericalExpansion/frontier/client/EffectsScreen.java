@@ -35,6 +35,11 @@ public final class EffectsScreen extends Screen {
         return super.mouseClicked(x,y,button);
     }
 
+    @Override public boolean keyReleased(int key,int scanCode,int modifiers) {
+        if (key==257 || key==335 || key==32) skin.keyboardRelease();
+        return super.keyReleased(key,scanCode,modifiers);
+    }
+
     @Override public boolean mouseReleased(double x,double y,int button) {
         if(button==0) skin.release();
         return super.mouseReleased(x,y,button);
@@ -76,6 +81,7 @@ public final class EffectsScreen extends Screen {
 
     private EffectsScreen(Screen parent) {
         super(text("title"));
+        MenuFeedback.play(MenuFeedback.Cue.OPEN,0);
         this.parent=parent;
     }
 
@@ -93,7 +99,11 @@ public final class EffectsScreen extends Screen {
                 FOG_HEIGHT.id(),(double)mode.height(),FOG_SPEED.id(),(double)(mode.motion()&1023),
                 FOG_QUALITY.id(),(double)(mode.motion()>>10)));
         for (var effect : LocalEffects.values()) {
-            var control=CycleButton.onOffBuilder(effect.visible()).create(left,top+24*effect.ordinal(),buttonWidth,20,
+            boolean preference=effect==LocalEffects.SOUNDS || effect==LocalEffects.SPRINGS;
+            int slot=(total-8)/3;
+            int x=preference?left+(effect==LocalEffects.SOUNDS?0:slot+4):left;
+            int y=preference?top+132:top+24*effect.ordinal();
+            var control=CycleButton.onOffBuilder(effect.visible()).create(x,y,preference?slot:buttonWidth,20,
                     text(effect.key()),(button,value)-> {
                         selected=effect;
                         failed=!effect.setVisible(value);
@@ -101,10 +111,10 @@ public final class EffectsScreen extends Screen {
             controls.put(effect,addRenderableWidget(control));
         }
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE,b -> onClose())
-                .bounds(width/2-75,top+132,150,20).build());
+                .bounds(left+2*((total-8)/3+4),top+132,total-2*((total-8)/3+4),20).build());
     }
 
-    @Override public void onClose() { minecraft.setScreen(parent); }
+    @Override public void onClose() { MenuFeedback.play(MenuFeedback.Cue.CLOSE,0); minecraft.setScreen(parent); }
     @Override public void removed() { comparison.close(); }
 
     @Override public void render(GuiGraphics g,int mouseX,int mouseY,float partial) {
@@ -114,6 +124,7 @@ public final class EffectsScreen extends Screen {
             super.render(g,mouseX,mouseY,partial);
         } finally {
             painting=false;
+            skin.end();
         }
         for (var entry : controls.entrySet()) {
             if (entry.getValue().isFocused()) selected=entry.getKey();
@@ -121,7 +132,8 @@ public final class EffectsScreen extends Screen {
         for (var entry : controls.entrySet()) if (entry.getValue().isHovered()) selected=entry.getKey();
         g.drawCenteredString(font,title.copy().withStyle(net.minecraft.ChatFormatting.BOLD),width/2,top-33,0xffffeeaa);
         g.drawCenteredString(font,text(failed?"failed":"local"),width/2,top-19,failed?0xffff7777:0xfff0e5cf);
-        g.renderOutline(left-1,controls.get(selected).getY()-1,buttonWidth+2,22,0xffe6c46c);
+        var choice=controls.get(selected);
+        g.renderOutline(choice.getX()-1,choice.getY()-1,choice.getWidth()+2,22,0xffe6c46c);
         int h=Math.min(68,panelWidth/3), y=top+3;
         if (selected==LocalEffects.FOG || selected==LocalEffects.SKY) {
             comparison.render(g,font,panelX,y,panelWidth,h,
@@ -130,7 +142,9 @@ public final class EffectsScreen extends Screen {
             int w=(panelWidth-4)/2;
             for (int i=0;i<2;i++) {
                 int x=panelX+i*(w+4);
-                particles(g,x,y,w,h,i==1);
+                if(selected==LocalEffects.SOUNDS || selected==LocalEffects.SPRINGS)
+                    sample(g,x,y,w,h,i==1);
+                else particles(g,x,y,w,h,i==1);
                 g.drawCenteredString(font,FrontierText.pixel(Component.translatable(i==0?"strato.compare.off":"strato.compare.on")),
                         x+w/2,y+h+3,i==0?0xffeadfc9:0xffb6ef74);
             }
@@ -139,10 +153,33 @@ public final class EffectsScreen extends Screen {
         if (!ScannerMode.enabled() || selected==LocalEffects.FOG && ScannerMode.current().fog()==0
                 || selected==LocalEffects.SKY && !ScannerMode.clearSky()) info="inactive";
         if (selected==LocalEffects.FOG && !DepthFog.available()) info="unavailable";
+        if(selected==LocalEffects.SOUNDS || selected==LocalEffects.SPRINGS) info=selected.key()+".desc";
         int descY=y+h+17+skin.heading(selected);
         for (var line:font.split(text(info),panelWidth)) {
             g.drawString(font,line,panelX,descY,0xffefe6ce);
             descY+=font.lineHeight;
+        }
+    }
+
+    private void sample(GuiGraphics g,int x,int y,int w,int h,boolean enabled) {
+        g.fill(x,y,x+w,y+h,0xff302a22);
+        int middle=y+h/2;
+        long phase=LocalEffects.still()?130:Util.getMillis()%1400;
+        if (selected==LocalEffects.SOUNDS) {
+            for(int j=-5;j<=5;j++) {
+                int amp=enabled?2+(int)((h/3-2)*Math.abs(Math.sin(phase*Math.PI/350+j*.73))):1;
+                int u=x+w/2+j*5;
+                g.fill(u-1,middle-amp,u+2,middle+amp,enabled?0xff94d352:0xff887e70);
+            }
+        } else {
+            var demo=new ControlArt.Motion(0,0);
+            if(enabled) {
+                demo.click(0);
+                demo.advance(Math.min(phase,85),true,true,0,false);
+                if (phase>85) demo.advance(phase,true,false,0,false);
+            }
+            ControlArt.draw((u,v,a,b,col)->g.fill(x+5+u,middle-10+v,x+5+u+a,middle-10+v+b,col),
+                    w-10,20,ControlArt.Kind.KEY,demo,false,false,false);
         }
     }
 

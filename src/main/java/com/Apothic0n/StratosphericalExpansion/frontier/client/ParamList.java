@@ -59,7 +59,8 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
     private boolean gliding;
 
     @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical) {
-        if (minecraft.options.screenEffectScale().get()==0) return super.mouseScrolled(x,y,horizontal,vertical);
+        if (vertical!=0) MenuFeedback.play(MenuFeedback.Cue.SCROLL,vertical>0?1:0);
+        if (LocalEffects.still()) return super.mouseScrolled(x,y,horizontal,vertical);
         if (!gliding) {
             scrollGoal=getScrollAmount();
             wheelTime=net.minecraft.Util.getMillis();
@@ -248,7 +249,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
             previousValue=value;
             lastDraw=time;
             graphics.pose().pushPose();
-            if(minecraft.options.screenEffectScale().get()>0) {
+            if(!LocalEffects.still()) {
                 graphics.pose().translate(Math.round(slide.x*2),Math.round(Math.clamp(bump.x,-1.2,1.2)),0);
             }
             int color = changed ? 0xFFFFFFA0 : 0xFFFFFFFF;
@@ -307,6 +308,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
             }
             double value = ValueFormat.parse(text);
             boolean valid = param.isValid(value);
+            if (!valid && !invalid && !text.isBlank() && !text.equals("-")) MenuFeedback.play(MenuFeedback.Cue.ERROR,0);
             invalid = !valid;
             field.setTextColor(valid ? VALID_COLOR : INVALID_COLOR);
             if (valid) {
@@ -348,7 +350,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
             }
             slider.render(graphics, mouseX, mouseY, partialTick);
             graphics.pose().pushPose();
-            if (!field.isFocused() && minecraft.options.screenEffectScale().get()>0) {
+            if (!field.isFocused() && !LocalEffects.still()) {
                 graphics.pose().translate(0,Math.round(Math.clamp(-bump.x,-1,1)),0);
             }
             field.render(graphics, mouseX, mouseY, partialTick);

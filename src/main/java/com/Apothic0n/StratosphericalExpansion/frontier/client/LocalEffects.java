@@ -11,7 +11,11 @@ import java.util.Properties;
 
 /** Local display preferences. Never sent to a server or written into a world. */
 public enum LocalEffects {
-    FOG, SPLASH, SPRAY, SMOKE, SKY;
+    FOG, SPLASH, SPRAY, SMOKE, SKY, SOUNDS, SPRINGS;
+
+    public static boolean still() {
+        return !SPRINGS.visible() || net.minecraft.client.Minecraft.getInstance().options.screenEffectScale().get()==0;
+    }
 
     private static final class Preferences {
         static final Path FILE = SettingsFiles.configDirectory().resolve("effects.properties");
