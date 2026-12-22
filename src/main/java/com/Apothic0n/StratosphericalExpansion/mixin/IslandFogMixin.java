@@ -1,6 +1,7 @@
 package com.Apothic0n.StratosphericalExpansion.mixin;
 
 import com.Apothic0n.StratosphericalExpansion.frontier.tfmg.ScannerMode;
+import com.Apothic0n.StratosphericalExpansion.frontier.client.LocalEffects;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -15,6 +16,6 @@ public abstract class IslandFogMixin {
     @ModifyExpressionValue(method = "setupColor", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/multiplayer/ClientLevel;getMinBuildHeight()I"))
     private static int strato$voidFloor(int floor, @Local(argsOnly = true) ClientLevel level) {
-        return level.dimension() == Level.OVERWORLD && ScannerMode.clearSky() ? floor - 32 : floor;
+        return level.dimension() == Level.OVERWORLD && ScannerMode.clearSky() && LocalEffects.SKY.visible() ? floor - 32 : floor;
     }
 }

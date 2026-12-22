@@ -2,6 +2,8 @@
 
 ## 2.0
 
+- Esc → Island effects: preview and toggle fog, splashes, waterfall mist, cooling lava smoke and the bright void sky locally. Preferences are stored in config/stratospherical/effects.properties. Works with the previous 2.0 server.
+
 - Fixed a startup failure on GLSL compilers that reject redeclaring noise3. If the fog shader fails to load, only volumetric fog is disabled until the next resource reload.
 
 - Added fractured, ring and hollow islands, cave lakes, moss gardens, detached rock fragments and natural stone arches.

@@ -59,14 +59,14 @@ public final class LongFalls {
         if (!lava) {
             boolean nearby = level.hasNearbyAlivePlayer(pos.getX(),pos.getY(),pos.getZ(),48);
             if (nearby) {
-                level.sendParticles(ParticleTypes.CLOUD,pos.getX()+.5,pos.getY()-.35,pos.getZ()+.5,9,.65,.48,.65,.018);
-                level.sendParticles(ParticleTypes.SPLASH,pos.getX()+.5,pos.getY(),pos.getZ()+.5,12,.43,.18,.43,.06);
+                FallBurst.SPRAY.send(level,pos,ParticleTypes.CLOUD);
+                FallBurst.SPLASH.send(level,pos,ParticleTypes.SPLASH);
             }
             level.scheduleTick(pos, fluid.getType(), nearby ? 10 : 80);
         } else {
             if (!level.getBlockState(pos).is(Blocks.LAVA)) return false;
             level.setBlock(pos,Blocks.BASALT.defaultBlockState(),3);
-            level.sendParticles(ParticleTypes.LARGE_SMOKE,pos.getX()+.5,pos.getY(),pos.getZ()+.5,8,.35,.3,.35,.025);
+            FallBurst.COOLING.send(level,pos,ParticleTypes.LARGE_SMOKE);
             TIPS.computeIfAbsent(level,k -> new ArrayDeque<>()).addLast(
                     new Tip(pos.immutable(),4+length%5,0,level.getGameTime()+20));
         }
@@ -93,7 +93,7 @@ public final class LongFalls {
                         .setValue(PointedDripstoneBlock.THICKNESS,DripstoneThickness.TIP);
                 level.setBlock(p,point,3);
             }
-            level.sendParticles(ParticleTypes.SMOKE,p.getX()+.5,p.getY(),p.getZ()+.5,4,.2,.1,.2,.02);
+            FallBurst.TIP.send(level,p,ParticleTypes.SMOKE);
             if (tip.grown+1 < tip.length) queue.addLast(new Tip(tip.base,tip.length,tip.grown+1,now+20));
         }
     }

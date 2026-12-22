@@ -25,6 +25,7 @@
   ],
   "client": [
     "IslandSkyMixin",
+    "LocalParticlesMixin",
     "VoidStreamMixin",
     "IslandFogMixin"
   ],

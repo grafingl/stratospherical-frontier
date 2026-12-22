@@ -61,7 +61,7 @@ public final class DepthFog {
         if (event.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL || shader==null) return;
         var mode = ScannerMode.current();
         var mc = Minecraft.getInstance();
-        if (!mode.islands() || mode.fog()==0 || mc.level==null || mc.level.dimension()!=Level.OVERWORLD
+        if (!mode.islands() || mode.fog()==0 || !LocalEffects.FOG.visible() || mc.level==null || mc.level.dimension()!=Level.OVERWORLD
                 || event.getCamera().getFluidInCamera()!=FogType.NONE) return;
         var main = mc.getMainRenderTarget();
         if (main.width<=0 || main.height<=0 || main.getDepthTextureId()<0) return;
@@ -82,6 +82,8 @@ public final class DepthFog {
         float time = (event.getRenderTick()+partial)*.05f;
         draw(false,time*(mode.motion()&1023)*.016f,mode.fog(),mode.height(),mode.motion()>>10);
     }
+
+    static boolean available() { return shader != null; }
 
     static boolean example(int x,int y,int w,int h,double power,double altitude,double speed,double quality) {
         if (shader==null) return false;

@@ -1,0 +1,137 @@
+package com.Apothic0n.StratosphericalExpansion.frontier.client;
+
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
+import com.Apothic0n.StratosphericalExpansion.frontier.tfmg.ScannerMode;
+import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+
+import java.util.EnumMap;
+import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
+
+final class EffectsScreen extends Screen {
+    private final Screen parent;
+    private final ParamComparison comparison = new ParamComparison();
+    private final EnumMap<LocalEffects, CycleButton<Boolean>> controls = new EnumMap<>(LocalEffects.class);
+    private LocalEffects selected = LocalEffects.FOG;
+    private FrontierSettings example;
+    private int left, top, buttonWidth, panelX, panelWidth;
+    private boolean failed;
+
+    static void addButton(ScreenEvent.Init.Post event) {
+        if (!(event.getScreen() instanceof PauseScreen pause) || !pause.showsPauseMenu()) return;
+        int x = pause.width/2-102, y = pause.height/4+48;
+        for (var listener : event.getListenersList()) {
+            if (listener instanceof AbstractWidget button && button.visible && button.getX()<x+204
+                    && button.getRight()>x && button.getY()<pause.height-20)
+                y=Math.max(y,button.getBottom()+4);
+        }
+        // At large GUI scales the vanilla disconnect button is close to the bottom.
+        if (y+22>pause.height) y=6;
+        event.addListener(Button.builder(text("title"), b ->
+                net.minecraft.client.Minecraft.getInstance().setScreen(new EffectsScreen(pause)))
+                .bounds(x,y,204,20).build());
+    }
+
+    private static Component text(String key) { return Component.translatable("strato.effects."+key); }
+
+    private EffectsScreen(Screen parent) {
+        super(text("title"));
+        this.parent=parent;
+    }
+
+    @Override protected void init() {
+        int total=Math.min(540,width-16);
+        left=(width-total)/2;
+        top=(height-118)/2;
+        buttonWidth=Math.min(190,total/2);
+        panelX=left+buttonWidth+10;
+        panelWidth=total-buttonWidth-10;
+        controls.clear();
+        var mode=ScannerMode.current();
+        example=FrontierSettings.of(java.util.Map.of(
+                DEPTH_FOG.id(),mode.fog()>0?(double)mode.fog():100.0,
+                FOG_HEIGHT.id(),(double)mode.height(),FOG_SPEED.id(),(double)(mode.motion()&1023),
+                FOG_QUALITY.id(),(double)(mode.motion()>>10)));
+        for (var effect : LocalEffects.values()) {
+            var control=CycleButton.onOffBuilder(effect.visible()).create(left,top+24*effect.ordinal(),buttonWidth,20,
+                    text(effect.key()),(button,value)-> {
+                        selected=effect;
+                        failed=!effect.setVisible(value);
+                    });
+            controls.put(effect,addRenderableWidget(control));
+        }
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE,b -> onClose())
+                .bounds(width/2-75,top+132,150,20).build());
+    }
+
+    @Override public void onClose() { minecraft.setScreen(parent); }
+    @Override public void removed() { comparison.close(); }
+
+    @Override public void render(GuiGraphics g,int mouseX,int mouseY,float partial) {
+        super.render(g,mouseX,mouseY,partial);
+        for (var entry : controls.entrySet()) {
+            if (entry.getValue().isFocused()) selected=entry.getKey();
+        }
+        for (var entry : controls.entrySet()) if (entry.getValue().isHovered()) selected=entry.getKey();
+        g.drawCenteredString(font,title,width/2,top-34,0xffffffff);
+        g.drawCenteredString(font,text(failed?"failed":"local"),width/2,top-19,failed?0xffff7777:0xffcedce9);
+        g.renderOutline(left-1,controls.get(selected).getY()-1,buttonWidth+2,22,0xff88d8ff);
+        int h=Math.min(73,panelWidth/3), y=top+3;
+        if (selected==LocalEffects.FOG || selected==LocalEffects.SKY) {
+            comparison.render(g,font,panelX,y,panelWidth,h,
+                    selected==LocalEffects.FOG?DEPTH_FOG:CLEAR_SKY,example);
+        } else {
+            int w=(panelWidth-4)/2;
+            for (int i=0;i<2;i++) {
+                int x=panelX+i*(w+4);
+                particles(g,x,y,w,h,i==1);
+                g.drawCenteredString(font,Component.translatable(i==0?"strato.compare.off":"strato.compare.on"),
+                        x+w/2,y+h+3,i==0?0xffd0dce8:0xff9beba5);
+            }
+        }
+        String info=selected.key()+".desc";
+        if (!ScannerMode.enabled() || selected==LocalEffects.FOG && ScannerMode.current().fog()==0
+                || selected==LocalEffects.SKY && !ScannerMode.clearSky()) info="inactive";
+        if (selected==LocalEffects.FOG && !DepthFog.available()) info="unavailable";
+        g.drawWordWrap(font,text(info),panelX,y+h+17,panelWidth,0xffe6f4ff);
+    }
+
+    // The fall and rock are identical in both panels. Only the local particle layer changes.
+    private void particles(GuiGraphics g,int x,int y,int w,int h,boolean enabled) {
+        boolean lava=selected==LocalEffects.SMOKE;
+        int mid=x+w/2, end=y+h*3/5;
+        g.fillGradient(x,y,x+w,y+h,0xff466897,0xff9fc2e8);
+        g.fill(x,y,mid+4,y+h/5,0xff676876);
+        g.fill(x,y,mid+4,y+3,0xff79ad56);
+        g.fill(mid-4,y,mid+4,end,lava?0xffec541e:0xff236ec8);
+        g.fill(mid-2,y,mid+1,end,lava?0xffffbc25:0xff8adffc);
+        if (lava) for (int i=0;i<5;i++)
+            g.fill(mid-6+i,end+i*3,mid+6-i,end+3+i*3,0xff423d47+i*0x00050504);
+        if (!enabled) return;
+        double time=(Util.getMillis()%60000)/1000.0;
+        g.enableScissor(x,y,x+w,y+h);
+        for (int i=0;i<22;i++) {
+            double t=(time*(selected==LocalEffects.SPLASH?1.5:.75)+i*.618)%1;
+            double drift=Math.sin(i*42.1)*t*w*.32;
+            int px=mid+(int)drift;
+            if (selected==LocalEffects.SPLASH) {
+                int py=end+(int)(h*(.62*t*t-.26*t));
+                g.fill(px,py,px+2,py+3,0xffd2f6ff);
+            } else {
+                int py=end+(int)(h*t*(lava?-.48:.29));
+                int r=1+(int)(t*h*.09);
+                int color=((int)(155*(1-t))<<24)|(lava?0x343340:0xf5ffff);
+                g.fill(px-r,py-r,px+r,py+r,color);
+            }
+        }
+        g.disableScissor();
+    }
+}

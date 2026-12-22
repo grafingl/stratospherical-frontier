@@ -26,6 +26,11 @@ public final class FrontierClient {
 
     private FrontierClient() {}
 
+    @SubscribeEvent
+    public static void onPauseInit(ScreenEvent.Init.Post event) {
+        EffectsScreen.addButton(event);
+    }
+
     @EventBusSubscriber(modid = StratosphericalExpansion.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class ModEvents {
         private ModEvents() {}
