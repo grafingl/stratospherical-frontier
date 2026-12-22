@@ -64,17 +64,18 @@ public final class EffectsScreen extends Screen {
     }
 
     static void addButton(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof PauseScreen pause) || !pause.showsPauseMenu()) return;
-        int x = pause.width/2-102, y = pause.height/4+48;
-        for (var listener : event.getListenersList()) {
-            if (listener instanceof AbstractWidget button && button.visible && button.getX()<x+204
-                    && button.getRight()>x && button.getY()<pause.height-20)
-                y=Math.max(y,button.getBottom()+4);
+        Screen parent=event.getScreen();
+        boolean title=parent instanceof net.minecraft.client.gui.screens.TitleScreen;
+        if (!title && !(parent instanceof PauseScreen pause && pause.showsPauseMenu())) return;
+        var widgets=new java.util.ArrayList<IslandButtonSlot.Bounds>();
+        for (var listener:event.getListenersList()) {
+            if (listener instanceof IslandEffectsButton) return;
+            if (listener instanceof AbstractWidget button && button.visible)
+                widgets.add(new IslandButtonSlot.Bounds(button.getX(),button.getY(),button.getRight(),button.getBottom()));
         }
-        // At large GUI scales the vanilla disconnect button is close to the bottom.
-        if (y+22>pause.height) y=6;
-        event.addListener(new IslandEffectsButton(x,y,text("title"), b ->
-                net.minecraft.client.Minecraft.getInstance().setScreen(new EffectsScreen(pause))));
+        var slot=IslandButtonSlot.find(parent.width,parent.height,title,widgets);
+        if (slot!=null) event.addListener(new IslandEffectsButton(slot,text("title"), b ->
+                net.minecraft.client.Minecraft.getInstance().setScreen(new EffectsScreen(parent))));
     }
 
     private static Component text(String key) { return FrontierText.pixel(Component.translatable("strato.effects."+key)); }

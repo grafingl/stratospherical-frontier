@@ -28,6 +28,12 @@ public class FrontierFontTest {
                     char ch=row.charAt(x);
                     if(ch==0) continue;
                     assertTrue(glyphs.add(ch));
+                    if ("руpqygдцщ".indexOf(ch)>=0) {
+                        int mask=0;
+                        for(int i=0;i<8;i++) for(int j=0;j<8;j++)
+                            if(img.getRGB(x*8+i,y*8+j)>>>24!=0) mask|=1<<j;
+                        assertEquals("Descender "+ch,0xfc,mask);
+                    }
                     boolean visible=false;
                     for(int i=0;i<8;i++) for(int j=0;j<8;j++)
                         visible|=img.getRGB(x*8+i,y*8+j)>>>24!=0;

@@ -27,7 +27,7 @@ public final class FrontierClient {
     private FrontierClient() {}
 
     @SubscribeEvent
-    public static void onPauseInit(ScreenEvent.Init.Post event) {
+    public static void onMenuInit(ScreenEvent.Init.Post event) {
         EffectsScreen.addButton(event);
     }
 

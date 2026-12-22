@@ -14,11 +14,13 @@ final class IslandEffectsButton extends Button {
     private long lastFrame;
     private double hover;
 
-    IslandEffectsButton(int x,int y,Component title,OnPress press) {
-        super(x,y,204,20,FrontierText.pixel(title).withStyle(ChatFormatting.BOLD),press,DEFAULT_NARRATION);
+    IslandEffectsButton(IslandButtonSlot slot,Component title,OnPress press) {
+        super(slot.x(),slot.y(),slot.width(),20,FrontierText.pixel(title).withStyle(ChatFormatting.BOLD),press,DEFAULT_NARRATION);
+        if (slot.width()==24) setTooltip(net.minecraft.client.gui.components.Tooltip.create(title));
     }
 
     @Override protected void renderWidget(GuiGraphics g,int mouseX,int mouseY,float partial) {
+        if (alpha<.02f) return;
         long now=Util.getMillis();
         boolean hot=isHoveredOrFocused();
         if (hot!=wasHot) MenuFeedback.play(hot?MenuFeedback.Cue.ENTER:MenuFeedback.Cue.LEAVE,0);
@@ -31,10 +33,10 @@ final class IslandEffectsButton extends Button {
         if (!still) g.pose().translate(0,-Math.round(1.4*lift.x),0);
         int x=getX(), y=getY();
         var font=Minecraft.getInstance().font;
-        IslandButtonArt.draw((u,v,w,h,color)->g.fill(x+u,y+v,x+u+w,y+v+h,color),
+        IslandButtonArt.draw((u,v,w,h,color)->g.fill(x+u,y+v,x+u+w,y+v+h,(color&0xffffff)|Math.round((color>>>24)*alpha)<<24),
                 getWidth(),font.width(getMessage()),still?0:Math.floorMod(now,4000)/1000.0,hover);
         int inset=font.width(getMessage())<=getWidth()-100?50:28;
-        renderScrollingString(g,font,getMessage(),x+inset,y,getRight()-inset,getBottom(),isHoveredOrFocused()?0xffffff99:0xffffffff);
+        if(getWidth()>24) renderScrollingString(g,font,getMessage(),x+inset,y,getRight()-inset,getBottom(),(hot?0xffff99:0xffffff)|Math.round(255*alpha)<<24);
         g.pose().popPose();
     }
 }

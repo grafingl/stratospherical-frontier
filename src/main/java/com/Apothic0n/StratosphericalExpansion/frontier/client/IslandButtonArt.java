@@ -6,41 +6,24 @@ final class IslandButtonArt {
         void rect(int x,int y,int width,int height,int argb);
     }
 
-    private static int mix(int a,int b,double t) {
-        int r=(int)((a>>16&255)*(1-t)+(b>>16&255)*t);
-        int g=(int)((a>>8&255)*(1-t)+(b>>8&255)*t);
-        int blue=(int)((a&255)*(1-t)+(b&255)*t);
-        return 0xff000000 | r<<16 | g<<8 | blue;
-    }
-
     static void draw(Canvas c,int w,int textWidth,double time,double hover) {
-        double wave=.5+.5*Math.sin(time*Math.PI/2);
-        int glow=(int)(28+wave*21+hover*46);
-        for(int i=3;i>0;i--) {
-            int color=(glow/i)<<24 | 0x54ddff;
-            c.rect(1-i,-i,w+2*i-2,20+2*i,color);
+        int wood=ControlArt.blend(0x80552f,0xb37b43,hover);
+        ControlArt.block(c::rect,0,0,w,20,wood);
+        c.rect(2,2,w-4,2,ControlArt.blend(0x80b74a,0xc0ec70,hover));
+        for(int x=3;x<w-5;x+=8) c.rect(x,4,3,1,0xff658e38);
+        c.rect(2,11,w-4,1,0x54261003);
+        for(int x=3;x<w-7;x+=6) c.rect(x,6+(x*7%10),5,1,x%4==1?0x24ffffff:0x30261003);
+        if(hover>.05) {
+            int edge=ControlArt.blend(0x100d09,0xfff4cd,hover);
+            c.rect(0,0,w,1,edge);
+            c.rect(0,19,w,1,edge);
+            c.rect(0,1,1,18,edge);
+            c.rect(w-1,1,1,18,edge);
         }
-        c.rect(1,0,w-2,20,0xff061023);
-        c.rect(0,1,w,18,0xff061023);
-        // A dark band behind the text, turquoise and violet towards the ends.
-        for(int i=0;i<50;i++) {
-            double u=(i+.5)/50;
-            double edge=Math.pow(Math.abs(2*u-1),2);
-            int base=mix(0x102651,0x293d7f,hover);
-            int tint=mix(0x047983,0x8739ba,u);
-            c.rect(2+i*(w-4)/50,2,(i+1)*(w-4)/50-i*(w-4)/50,16,mix(base,tint,edge));
-            double distance=Math.abs(u-((time/4)%1)*1.5+.25);
-            double shine=Math.max(0,1-distance*9);
-            int rim=mix(mix(0x4af9e6,0xc793ff,u),0xffffff,.25*wave+.4*hover+.32*shine);
-            int x=2+i*(w-4)/50, width=2+(i+1)*(w-4)/50-x;
-            c.rect(x,1,width,1,rim);
-            c.rect(x,18,width,1,mix(rim,0x18265e,.34*(1-hover)));
-            if (shine>0) c.rect(x,2,width,16,((int)(shine*30)<<24)|0xeaffff);
+        if(w>24) {
+            ControlArt.block(c::rect,24,4,w-48,13,ControlArt.blend(0x423023,0x57412a,hover));
+            ControlArt.block(c::rect,w-20,5,15,12,ControlArt.blend(0x525552,0x6d913e,hover));
         }
-        c.rect(1,2,1,16,0xff78f8e9);
-        c.rect(w-2,2,1,16,0xffd9b7ff);
-        c.rect(26,4,1,12,0x7055ebe9);
-        c.rect(w-24,4,1,12,0x709a95ff);
         int y=10+(int)Math.round(Math.sin(time*Math.PI/2));
         // A tree above a tapered rock with a thin waterfall.
         c.rect(12,y-5,2,6,0xffb87543);
@@ -54,20 +37,21 @@ final class IslandButtonArt {
         c.rect(15,y+3,4,1,0xff57557d);
         c.rect(8,y,2,6,0xff39caff);
         c.rect(8,y+(int)(time*5%4),1,2,0xffceffff);
+        if(w<=24) return;
         for(int i=0;i<8;i++) {
             int x=(i%2==0?32+(i*7)%18:w-32-(i*7)%18);
             if (Math.abs(x-w/2)<textWidth/2+4) continue;
             double phase=(time*.5+i*.381966)%1;
             int sy=16-(int)(phase*13);
             double intensity=Math.sin(phase*Math.PI);
-            int col=(int)(intensity*225)<<24 | 0xd7ffff;
+            int col=(int)(intensity*225)<<24 | 0xffde80;
             c.rect(x,sy,1,1,col);
             if (i%3==0 && intensity>.88) {
                 c.rect(x-1,sy,3,1,col);
                 c.rect(x,sy-1,1,3,col);
             }
         }
-        int arrow=w-16+(int)Math.round(hover*2);
-        for(int j=-3;j<=3;j++) c.rect(arrow+3-Math.abs(j),10+j,3,1,0xffffed98);
+        int arrow=w-15+(int)Math.round(hover);
+        for(int j=-3;j<=3;j++) c.rect(arrow+3-Math.abs(j),10+j,2,1,0xffffed98);
     }
 }
