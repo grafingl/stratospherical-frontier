@@ -82,6 +82,7 @@ public final class FrontierParams {
     public static final FrontierParam STRUCTURES = slider("extra.structures", Category.EXTRA, Unit.PERCENT, 25, 300, 5, 100, false, null);
     public static final FrontierParam TREES = slider("extra.trees", Category.EXTRA, Unit.PERCENT, 0, 300, 5, 100, false, null);
     public static final FrontierParam WATERFALLS = slider("extra.waterfalls", Category.EXTRA, Unit.PERCENT, 0, 300, 5, 100, true, null);
+    public static final FrontierParam VOID_POOLS = slider("extra.void_pools", Category.EXTRA, Unit.PERCENT, 0, 100, 5, 50, false, null);
 
     // The Nether, measured in Nether blocks from its origin, which sits under the overworld origin at 1:8
     public static final FrontierParam NETHER_ENABLED = toggle("nether.enabled", Category.NETHER, 1, false, null);

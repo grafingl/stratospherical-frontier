@@ -13,6 +13,7 @@
     "TfmgPumpMixin",
     "TfmgScannerMixin",
     "CaveWorldCarverMixin",
+    "VoidFloorMixin",
     "DungeonCoverMixin",
     "MonsterRoomMixin",
     "ChunkGeneratorMixin",
@@ -24,6 +25,7 @@
   ],
   "client": [
     "IslandSkyMixin",
+    "VoidStreamMixin",
     "IslandFogMixin"
   ],
   "server": [

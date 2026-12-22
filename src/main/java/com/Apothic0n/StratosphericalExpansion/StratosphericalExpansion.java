@@ -5,6 +5,8 @@ import com.Apothic0n.StratosphericalExpansion.api.biome.features.StratoFeatureRe
 import com.Apothic0n.StratosphericalExpansion.core.objects.StratoBlocks;
 import com.Apothic0n.StratosphericalExpansion.frontier.FrontierRegistry;
 import com.Apothic0n.StratosphericalExpansion.frontier.tfmg.ScannerMode;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.VoidFloor;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -24,6 +26,7 @@ public class StratosphericalExpansion {
         StratoBlocks.ITEMS.register(eventBus);
         FrontierRegistry.register(eventBus);
         ScannerMode.register(eventBus);
+        NeoForge.EVENT_BUS.addListener(VoidFloor::onLoad);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

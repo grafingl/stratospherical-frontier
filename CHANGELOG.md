@@ -2,6 +2,8 @@
 
 ## 1.1.7
 
+- Added a void pool slider under Extra. At 0% streams drain, at 100% liquids spread across the lowest layer. The default 50% mixes both outcomes in seeded 4×4 patches. Below-world tails are visual only. Use this same build on client and server.
+
 - Lowered the black sky horizon and void fog beneath the lowest islands in the Frontier Overworld.
 - Dense cave growth is now limited to roughly one in ten elevation regions outside the central spawn region. Ordinary surface trees remain. Existing chunks keep their vegetation.
 
