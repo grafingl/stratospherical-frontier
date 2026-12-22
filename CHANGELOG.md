@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2.0
+- Render splashes and spray locally on loaded waterfalls from three falling blocks high, including existing worlds and spectator cameras.
 
 - Esc → Island effects: preview and toggle fog, splashes, waterfall mist, cooling lava smoke and the bright void sky locally. Preferences are stored in config/stratospherical/effects.properties. Works with the previous 2.0 server.
 

@@ -106,7 +106,7 @@ final class EffectsScreen extends Screen {
     // The fall and rock are identical in both panels. Only the local particle layer changes.
     private void particles(GuiGraphics g,int x,int y,int w,int h,boolean enabled) {
         boolean lava=selected==LocalEffects.SMOKE;
-        int mid=x+w/2, end=y+h*3/5;
+        int mid=x+w/2, end=y+(lava?h*3/5:h*4/5);
         g.fillGradient(x,y,x+w,y+h,0xff466897,0xff9fc2e8);
         g.fill(x,y,mid+4,y+h/5,0xff676876);
         g.fill(x,y,mid+4,y+3,0xff79ad56);
@@ -114,6 +114,10 @@ final class EffectsScreen extends Screen {
         g.fill(mid-2,y,mid+1,end,lava?0xffffbc25:0xff8adffc);
         if (lava) for (int i=0;i<5;i++)
             g.fill(mid-6+i,end+i*3,mid+6-i,end+3+i*3,0xff423d47+i*0x00050504);
+        if (!lava) {
+            g.fill(x,end,x+w,y+h,0xff225398);
+            g.fill(x,end,x+w,end+2,0xff73cbff);
+        }
         if (!enabled) return;
         double time=(Util.getMillis()%60000)/1000.0;
         g.enableScissor(x,y,x+w,y+h);
@@ -121,11 +125,17 @@ final class EffectsScreen extends Screen {
             double t=(time*(selected==LocalEffects.SPLASH?1.5:.75)+i*.618)%1;
             double drift=Math.sin(i*42.1)*t*w*.32;
             int px=mid+(int)drift;
-            if (selected==LocalEffects.SPLASH) {
-                int py=end+(int)(h*(.62*t*t-.26*t));
+            if (!lava && i%4==0) {
+                int side=i%8==0?1:-1;
+                px=mid+side*(4+(int)(t*w*.10));
+                int py=y+h/5+(int)(t*t*h*.58);
+                int r=selected==LocalEffects.SPLASH?1:2;
+                g.fill(px-r,py-r,px+r,py+r,selected==LocalEffects.SPLASH?0xffbeecff:0x76edffff);
+            } else if (selected==LocalEffects.SPLASH) {
+                int py=end+(int)(h*(.75*t*t-.79*t));
                 g.fill(px,py,px+2,py+3,0xffd2f6ff);
             } else {
-                int py=end+(int)(h*t*(lava?-.48:.29));
+                int py=end+(int)(h*t*(lava?-.48:-.24));
                 int r=1+(int)(t*h*.09);
                 int color=((int)(155*(1-t))<<24)|(lava?0x343340:0xf5ffff);
                 g.fill(px-r,py-r,px+r,py+r,color);
