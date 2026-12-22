@@ -35,7 +35,7 @@ final class WorldControls {
         int x=widget.getX(), y=widget.getY(), w=widget.getWidth(), h=widget.getHeight();
         if (w<10 || h<12) return false;
         if (widget instanceof EditBox) {
-            g.renderOutline(x-1,y-1,w+2,h+2,widget.isFocused()?0xff75ffdc:0xff435680);
+            g.renderOutline(x-1,y-1,w+2,h+2,widget.isFocused()?0xffffea92:0xff77746a);
             return false;
         }
         Kind kind;
@@ -69,24 +69,66 @@ final class WorldControls {
         boolean down=held==widget;
         boolean disabled=!widget.active && !selected;
         boolean hot=widget.isHoveredOrFocused() && !disabled;
-        if (still) {
-            state.position.x=target;
-            state.lift.x=hot?1:0;
-            state.press.x=down?1:0;
-            state.last=now;
-        } else state.advance(now,hot,down,target,down && kind==Kind.SLIDER);
+        if (still) state.snap(now,hot,down,target);
+        else state.advance(now,hot,down,target,down && kind==Kind.SLIDER);
         var font=Minecraft.getInstance().font;
-        boolean compact=kind==Kind.SWITCH && font.width(widget.getMessage())>w-31;
+        var message=widget.getMessage();
+        String caption=message.getString();
+        state.caption(caption,now,still);
+        int length=font.width(message);
+        boolean compact=kind==Kind.SWITCH && (w<34 || length>w-34);
         int center=ControlArt.draw((u,v,a,b,col)->g.fill(x+u,y+v,x+u+a,y+v+b,col),
                 w,h,kind,state,selected,disabled,compact);
-        int right=x+w-(kind==Kind.SWITCH && !compact?26:3);
-        int color=disabled?0xff94a0bc:kind==Kind.RESET?0xffffda8b:0xfff3fcff;
-        AbstractWidget.renderScrollingString(g,font,widget.getMessage(),x+3,y+center-5,right,y+center+5,color);
+        int right=x+w-(kind==Kind.SWITCH && !compact?27:3);
+        int color=disabled?0xffaaa9a1:hot?0xffffffaa:0xffffffff;
+        int available=right-x-3;
+        float scale=still?1:(float)Math.min(state.textScale(),available/(double)Math.max(1,length));
+        if (length>available || length<=0) {
+            AbstractWidget.renderScrollingString(g,font,message,x+3,y+center-5,right,y+center+5,color);
+            return true;
+        }
+
+        // Draw the current value on every frame. Individual changed glyphs settle
+        // independently, with the least significant digit moving first.
+        var pose=g.pose();
+        pose.pushPose();
+        pose.translate(x+3+available*.5,y+center+(still?0:state.text.x),0);
+        pose.scale(scale,scale,1);
+        int left=-length/2;
+        if (kind==Kind.SLIDER && !still && !font.isBidirectional() && length==font.width(caption)) {
+            for(int i=0;i<caption.length();) {
+                int cp=caption.codePointAt(i);
+                String glyph=Character.toString(cp);
+                double kick=Character.isDigit(cp)?state.digitOffset(i,now):0;
+                pose.pushPose();
+                pose.translate(0,Math.clamp(kick,-1.7,1.7),0);
+                g.drawString(font,glyph,left,-4,Math.abs(kick)>.4?0xffffff88:color);
+                pose.popPose();
+                left+=font.width(glyph);
+                i+=Character.charCount(cp);
+            }
+        } else g.drawString(font,message,left,-4,color);
+        pose.popPose();
         return true;
     }
 
+    private final Spring title=new Spring(0);
+    private Object lastTitle;
+    private long titleTime;
+
+    int heading(Object key) {
+        title.step(0,Math.max(0,now-titleTime)*.001);
+        titleTime=now;
+        if (!key.equals(lastTitle)) {
+            lastTitle=key;
+            title.x=3;
+            title.velocity=-18;
+        }
+        return still?0:(int)Math.round(title.x);
+    }
+
     void background(GuiGraphics g,int width,int height,int header,int footer) {
-        g.fillGradient(0,0,width,height,0xff081126,0xff343569);
+        g.fillGradient(0,0,width,height,0xff182738,0xff667b79);
         double t=still?0:(now%240000)/1000.0;
         for(int i=0;i<80;i++) {
             int x=Math.floorMod(i*197+(int)(camera.x*(i%13)),width);
@@ -100,16 +142,21 @@ final class WorldControls {
             int r=18+i*4;
             for(int j=0;j<10;j++) {
                 int half=r*(10-j)/10;
-                g.fill(x-half,y+3*j,x+half,y+3*j+3,0xff151f43);
+                g.fill(x-half,y+3*j,x+half,y+3*j+3,0xff332b26);
             }
-            g.fill(x-r,y-2,x+r,y+1,0xff285269);
-            g.fill(x-6,y-9,x-4,y-2,0xff151f43);
-            g.fill(x-10,y-14,x,y-7,0xff244357);
+            g.fill(x-r,y-2,x+r,y+1,0xff60843d);
+            g.fill(x-6,y-9,x-4,y-2,0xff332b26);
+            g.fill(x-10,y-14,x,y-7,0xff284623);
             g.fill(x+r/2,y,x+r/2+2,height,0x3534d9ea);
         }
-        g.fill(0,header,width,height-footer,0x66060d22);
-        g.fill(0,0,width,header,0xee0b1429);
-        g.fill(0,height-footer,width,height,0xef0c152c);
-        g.fill(0,height-footer,width,height-footer+1,0xff416481);
+        g.fill(0,header,width,height-footer,0x8c100e0b);
+        g.fill(0,0,width,header,0xff211c16);
+        g.fill(0,height-footer,width,height,0xff271f18);
+        for(int i=0;i<width;i+=9) {
+            int u=(i*17)%Math.max(1,footer-3);
+            g.fill(i,height-footer+u,i+5,height-footer+u+3,0x24ad8660);
+            g.fill(i,i%Math.max(1,header-2),i+4,i%Math.max(1,header-2)+2,0x28b79165);
+        }
+        g.fill(0,height-footer,width,height-footer+1,0xff987955);
     }
 }

@@ -184,7 +184,7 @@ public final class PreviewPanel extends AbstractWidget {
                 renderPicture(graphics, mouseX, mouseY);
             }
         }
-        graphics.renderOutline(getX(),getY(),width,height,isHoveredOrFocused()?0xff74e1f4:0xff4a6385);
+        graphics.renderOutline(getX(),getY(),width,height,isHoveredOrFocused()?0xfffce59f:0xff8e8067);
         if (generator.isBusy()) {
             graphics.drawString(font, Component.translatable("strato.preview.working"), getX() + 4, getBottom() - 12, 0xFFFFFF55);
         } else if (stale) {

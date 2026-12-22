@@ -335,7 +335,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         }
         int x = area.left(), y = area.top() + 4, w = area.width() - 8;
         MultiLineLabel title = MultiLineLabel.create(font, label(param).copy().withStyle(ChatFormatting.BOLD), w);
-        title.renderLeftAligned(graphics, x, y, font.lineHeight, 0xFFFFFFFF);
+        title.renderLeftAligned(graphics, x, y+controls.heading(param), font.lineHeight, 0xffffe39b);
         y += title.getLineCount() * font.lineHeight + 3;
         int bottom = preview.visible ? preview.getY() - 4 : area.bottom() - 4;
         int ph = Math.min(w/3, bottom-y-font.lineHeight-7);
@@ -670,7 +670,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         void renderInfo(GuiGraphics graphics) {
             int x = infoArea.left(), y = infoArea.top(), w = infoArea.width();
             Component title = Component.translatable("strato.screen.current", presetTitle(presetName));
-            graphics.drawString(font, title.copy().withStyle(ChatFormatting.BOLD), x, y, 0xFFFFFFFF);
+            graphics.drawString(font, title.copy().withStyle(ChatFormatting.BOLD), x, y+controls.heading(presetName), 0xffffe39b);
             y += 12;
             String descKey = presetName.startsWith("user:") ? "strato.preset.user.desc" : "strato.preset." + presetName + ".desc";
             MultiLineLabel text = MultiLineLabel.create(font, w,
@@ -685,7 +685,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                 String pictureId = presetName.startsWith("user:") || presetName.equals("custom") ? "custom" : presetName;
                 int pw = ph * Illustrations.WIDTH / Illustrations.HEIGHT;
                 graphics.blit(Illustrations.forPreset(pictureId), x, y, pw, ph, 0, 0, Illustrations.WIDTH, Illustrations.HEIGHT, Illustrations.WIDTH, Illustrations.HEIGHT);
-                graphics.renderOutline(x - 1, y - 1, pw + 2, ph + 2, 0xff6997bb);
+                graphics.renderOutline(x - 1, y - 1, pw + 2, ph + 2, 0xff9f907c);
                 y += ph + 4;
             }
             renderLines(graphics, text, x, y, (infoArea.bottom() - y) / font.lineHeight);

@@ -40,4 +40,29 @@ public class ControlArtTest {
         m.advance(1500,false,false,.8,false);
         assertEquals(0,m.press.x,1e-7);
     }
+
+    @Test public void onlyChangedDigitsBounceAndReducedMotionStopsThem() {
+        var m=new ControlArt.Motion(0,.27);
+        m.caption("27%",0,false);
+        m.caption("28%",20,false);
+        assertEquals(0,m.digitOffset(0,20),0);
+        assertTrue(m.digitOffset(1,20)>2);
+        assertEquals(0,m.digitOffset(2,20),0);
+        assertEquals(0,m.digitOffset(1,400),0);
+        m.caption("98%",420,true);
+        assertEquals(0,m.digitOffset(0,420),0);
+    }
+
+    @Test public void thumbReboundsButMarkerKeepsExactPosition() {
+        var m=new ControlArt.Motion(0,.25);
+        m.advance(16,true,true,.5,true);
+        m.advance(32,true,false,.5,false);
+        assertTrue(m.recoil.x>0);
+        assertEquals(.5,m.position.x,0);
+        m.advance(700,false,false,.5,false);
+        assertEquals(0,m.recoil.x,.001);
+        m.snap(800,false,false,.25);
+        assertEquals(0,m.run.x,0);
+        assertEquals(.25,m.position.x,0);
+    }
 }

@@ -102,17 +102,17 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
     }
 
     @Override protected void renderListBackground(GuiGraphics g) {
-        g.fill(getX(),getY(),getRight(),getBottom(),0xa309142b);
-        g.fill(getRight()-1,getY(),getRight(),getBottom(),0xff355273);
+        g.fill(getX(),getY(),getRight(),getBottom(),0xb415130f);
+        g.fill(getRight()-1,getY(),getRight(),getBottom(),0xff796449);
     }
 
     @Override protected void renderListSeparators(GuiGraphics g) {
-        g.fill(getX(),getY(),getRight(),getY()+1,0xff355273);
+        g.fill(getX(),getY(),getRight(),getY()+1,0xff796449);
     }
 
     private static void row(GuiGraphics g,int left,int top,int width,int height,boolean hovered,int index) {
-        g.fill(left-2,top-1,left+width+1,top+height+1,hovered?0x70305877:index%2==0?0x38293554:0x240e2441);
-        if (hovered) g.fill(left-2,top,left,top+height,0xff72dbf7);
+        g.fill(left-2,top-1,left+width+1,top+height+1,hovered?0x70527234:index%2==0?0x38615040:0x2410110e);
+        if (hovered) g.fill(left-2,top,left,top+height,0xffb7e668);
     }
 
     public void addParam(FrontierParam param) {
@@ -193,6 +193,10 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
         final FrontierParam param;
         final Component label;
         final Button reset;
+        final ControlArt.Spring slide=new ControlArt.Spring(0);
+        final ControlArt.Spring bump=new ControlArt.Spring(0);
+        long lastDraw;
+        double previousValue=Double.NaN;
 
         ParamRow(FrontierParam param) {
             this.param = param;
@@ -233,7 +237,20 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
         /** The name on one line, or on two when it is too long; only a name too long even for two lines is cut. */
         void renderLabel(GuiGraphics graphics, int left, int top, int labelWidth, int height, int mouseX, int mouseY) {
             Font font = minecraft.font;
-            boolean changed = Math.abs(host.value(param) - host.resetValue(param)) > 1.0E-9;
+            double value=host.value(param);
+            boolean changed=Math.abs(value-host.resetValue(param))>1.0E-9;
+            long time=net.minecraft.Util.getMillis();
+            boolean hot=mouseY>=top && mouseY<top+height && mouseX>=left && mouseX<getRight();
+            double elapsed=Math.max(0,time-lastDraw)*.001;
+            slide.step(hot?1:0,elapsed);
+            if(value!=previousValue && elapsed<.15) bump.velocity=-45;
+            bump.step(0,elapsed);
+            previousValue=value;
+            lastDraw=time;
+            graphics.pose().pushPose();
+            if(minecraft.options.screenEffectScale().get()>0) {
+                graphics.pose().translate(Math.round(slide.x*2),Math.clamp(bump.x,-1.2,1.2),0);
+            }
             int color = changed ? 0xFFFFFFA0 : 0xFFFFFFFF;
             int width = labelWidth - 2;
             List<FormattedCharSequence> lines = font.split(label, width);
@@ -247,6 +264,7 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
                 graphics.drawString(font, lines.get(0), left + 2, y, color);
                 graphics.drawString(font, second, left + 2, y + font.lineHeight, color);
             }
+            graphics.pose().popPose();
             if (mouseX >= left && mouseX < left + labelWidth && mouseY >= top && mouseY < top + height) {
                 host.focusParam(param);
             }
@@ -326,7 +344,12 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
                 sync();
             }
             slider.render(graphics, mouseX, mouseY, partialTick);
+            graphics.pose().pushPose();
+            if (!field.isFocused() && minecraft.options.screenEffectScale().get()>0) {
+                graphics.pose().translate(0,Math.clamp(-bump.x,-1,1),0);
+            }
             field.render(graphics, mouseX, mouseY, partialTick);
+            graphics.pose().popPose();
             refreshHelp(slider);
             if (field.isFocused()) {
                 host.focusParam(param);
