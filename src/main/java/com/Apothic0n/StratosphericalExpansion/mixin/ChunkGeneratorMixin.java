@@ -33,7 +33,7 @@ public abstract class ChunkGeneratorMixin {
             target = "Lnet/minecraft/world/level/levelgen/placement/PlacedFeature;placeWithBiomeCheck(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)Z"))
     private boolean strato$scaleDecoration(PlacedFeature feature, WorldGenLevel level, ChunkGenerator generator, RandomSource random,
                                           BlockPos origin, Operation<Boolean> original) {
-        FeatureScaling.place(level, feature, random, () -> original.call(feature, level, generator, random, origin));
+        FeatureScaling.place(level, feature, origin, random, () -> original.call(feature, level, generator, random, origin));
         return true;
     }
 

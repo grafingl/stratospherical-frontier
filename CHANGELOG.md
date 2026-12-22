@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.7
+
+- Lowered the black sky horizon and void fog beneath the lowest islands in the Frontier Overworld.
+- Dense cave growth is now limited to roughly one in ten elevation regions outside the central spawn region. Ordinary surface trees remain. Existing chunks keep their vegetation.
+
 ## 1.1.6
 
 - Island elevation now changes across gaps. The default neighbour difference is 60 blocks and mountain strength is 22%. Flat worlds keep a narrow height range.

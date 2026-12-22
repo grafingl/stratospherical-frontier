@@ -23,6 +23,8 @@
     "RandomSpreadStructurePlacementMixin"
   ],
   "client": [
+    "IslandSkyMixin",
+    "IslandFogMixin"
   ],
   "server": [
   ]

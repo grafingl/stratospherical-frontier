@@ -142,6 +142,7 @@ public final class IslandTerrain {
 
         public double lowerTop, lowerBottom;
         private double seam;
+        public boolean lush;
 
         public boolean hasLower() {
             return lowerTop - lowerBottom > 1;
@@ -277,6 +278,12 @@ public final class IslandTerrain {
                 } else second = Math.min(second, d);
             }
         }
+        // One seeded choice per elevation cell, shared by both layers and all decorations.
+        // Leave the large central spawn island free of the dense cave canopy.
+        long roll = cellSeed ^ (ax * 341873128712L + az * 132897987541L);
+        roll = (roll ^ (roll >>> 30)) * 0xbf58476d1ce4e5b9L;
+        roll = (roll ^ (roll >>> 27)) * 0x94d049bb133111ebL;
+        c.lush = (ax != 0 || az != 0) && Math.floorMod(roll ^ (roll >>> 31), 10) == 0;
         c.seam = (Math.sqrt(second) - Math.sqrt(first)) * cellSize * 0.5;
         double height = meanHeight;
         if (ax != 0 || az != 0) {

@@ -4,6 +4,9 @@ import com.Apothic0n.StratosphericalExpansion.api.biome.features.types.CatchingF
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParam;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -19,6 +22,7 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 import javax.annotation.Nullable;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 
@@ -34,6 +38,22 @@ public final class FeatureScaling {
     private static final ThreadLocal<Integer> CURRENT_STEP = ThreadLocal.withInitial(() -> -1);
     private static final ThreadLocal<Float> CAVE_SIZE = ThreadLocal.withInitial(() -> 1.0f);
     private static final Map<PlacedFeature, Kind> KINDS = new ConcurrentHashMap<>();
+
+    private static final Set<String> LUSH = Set.of(
+            "minecraft:classic_vines_cave_feature", "minecraft:cave_vines",
+            "minecraft:lush_caves_ceiling_vegetation", "minecraft:lush_caves_vegetation",
+            "minecraft:lush_caves_clay", "minecraft:spore_blossom", "minecraft:rooted_azalea_tree",
+            "strato:lush_spore_blossom", "strato:lush_cave_vines", "strato:sparse_lush_cave_vines",
+            "strato:lush_cave_vine", "strato:lush_caves_vegetation", "strato:sparse_lush_caves_vegetation",
+            "strato:cave_leaf_vines", "strato:cave_ceiling_shrubbery", "strato:dense_rooted_azalea_trees",
+            "strato:clay_pool_with_dripleaves", "strato:dirt_pool_with_dripleaves",
+            "strato:rooted_big_tall_birch_trees", "strato:rooted_tilted_tall_birch_trees",
+            "strato:rooted_normal_tall_birch_trees", "strato:rooted_towering_jungle_trees",
+            "strato:rooted_branching_jungle_trees", "strato:rooted_jungle_bushes");
+
+    static boolean lushFeature(@Nullable ResourceLocation id) {
+        return id != null && LUSH.contains(id.toString());
+    }
 
     private FeatureScaling() {}
 
@@ -60,12 +80,16 @@ public final class FeatureScaling {
     }
 
     /** Places a decoration feature as often as the settings for its kind ask. */
-    public static void place(WorldGenLevel level, PlacedFeature feature, RandomSource random, BooleanSupplier placeOnce) {
+    public static void place(WorldGenLevel level, PlacedFeature feature, BlockPos origin, RandomSource random, BooleanSupplier placeOnce) {
         FrontierSettings settings = ActiveSettings.get();
         FrontierParam param = settings.isFrontier() && level.getLevel().dimension() == Level.OVERWORLD ? paramFor(feature) : null;
         if (param == null) {
             placeOnce.getAsBoolean();
             return;
+        }
+        if (lushFeature(level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE).getKey(feature))) {
+            var terrain = FrontierWorlds.terrainOf(level.getLevel().getChunkSource().randomState());
+            if (terrain != null && !terrain.column(origin.getX() + 8, origin.getZ() + 8).lush) return;
         }
         double amount = settings.fraction(param);
         int times = Mth.floor(amount);
