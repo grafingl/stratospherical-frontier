@@ -387,6 +387,36 @@ public final class WorldReport {
                 break search;
             }
         }
+        // Locate by the same seed-based plans, then inspect generated blocks, not just the plan.
+        var checks=new java.util.HashSet<String>();
+        for(int i=2;i<26 && checks.size()<4;i++) for(int j=-4;j<=4 && checks.size()<4;j++) {
+            var mid=terrain.waters.sample(i*448,j*448);
+            if(mid==null || mid.upper()==null || !(mid.upper().kind().marine() || mid.upper().kind().river())) continue;
+            for(int x=i*448-196;x<i*448+196;x++) for(int z=j*448-196;z<j*448+196;z++) {
+                var cell=terrain.waters.sample(x,z);
+                if(cell==null || cell.upper()==null) continue;
+                var p=cell.upper();
+                if(p.landmark()!=0 && p.v()==0 && p.u()==(p.landmark()==1?0:4)) {
+                    String name=p.landmark()==1?"temple":"ship";
+                    if(checks.add(name)) {
+                        var at=new BlockPos(x,p.floor()+(p.landmark()==1?3:2),z);
+                        if(!(level.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)
+                                || chest.getLootTable()==null) failures.add("missing loot "+name);
+                        out.append("watercheck ").append(name).append(" ").append(at).append(" ").append(level.getBlockState(at)).append("\n");
+                    }
+                }
+                if(cell.lower()==null || !cell.lower().wet() || !p.spill() || !p.wet()) continue;
+                String name=p.kind().river()?"cascade":"tier";
+                if(checks.contains(name)) continue;
+                var at=new BlockPos(x,p.level(),z);
+                var base=new BlockPos(x,cell.lower().level(),z);
+                if(!level.getFluidState(at).isSource() || !level.getFluidState(base).isSource()) continue;
+                if(!level.getBlockState(new BlockPos(x,(p.bottom()+base.getY())/2,z)).isAir()) continue;
+                checks.add(name);
+                out.append("watercheck ").append(name).append(" ").append(at).append(" to ").append(base).append("\n");
+            }
+        }
+        if(checks.size()!=4) failures.add("landmarks and tiers "+checks);
         if(seen.size()!=13) failures.add("found "+seen.size()+" of 13 water types");
     }
 }

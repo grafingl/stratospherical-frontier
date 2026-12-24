@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1 — Skybound Waters
+
+- Added 13 weighted aquatic island types, local water levels, waterfalls into lower basins, spillways, trenches and ocean drains.
+- Added coral patches, sea islets, frozen fissures, custom sunken ships and prismarine shrines with loot.
+- Added a Water tab with 33 settings, comparisons, map and section previews and English and Russian labels.
+- New terrain appears in new chunks. Back up existing worlds before upgrading. Turn off Water islands to keep the 2.0 terrain layout.
+
 ## 2.0
 
 - Added material-specific menu sounds, spring feedback for hover, focus, selection, release and editing, and local Sounds and Springs switches.
