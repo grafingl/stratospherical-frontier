@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.1 — Oil wells and ore heights
+
+- Added separate TFMG 1.2.2 deposit, desert well and extra oil controls to the Ores tab, including bedrock height, exclusion radius and well column height.
+- Added per-ore height overrides from Y −64 to 319, including supported mod ores. Choose uniform or centre-weighted starts.
+- New Overworld defaults keep original vein size and attempt counts. Distance scaling and extra abyss clusters are opt-in. Existing saved values are respected.
+- Updated Russian and English help, comparisons and server settings tests.
+
 ## 2.1 — Skybound Waters
 
 - Added Beta-style terrain, a rare panorama island and experimental support for YUNG’s structures.
