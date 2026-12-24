@@ -72,15 +72,9 @@ public final class SkyWaters {
         while(pick>=weights[index]) index++;
         Kind k=KINDS[index];
         boolean river=k.river(), sea=k.marine();
-        double radius=switch(k) {
-            case OCEAN -> s.get(W_OCEAN_SIZE)*.5;
-            case SEA -> s.get(W_OCEAN_SIZE)*.36;
-            case RIVER,CAVE_RIVER -> 114;
-            case POND -> s.get(W_LAKE_SIZE)*.14;
-            case SWAMP,ATOLL,GLACIER -> s.get(W_LAKE_SIZE)*.72;
-            default -> s.get(W_LAKE_SIZE)*.5;
-        };
+        double radius=radius(k);
         boolean tier=river?chance(h,2,W_CASCADES):sea && chance(h,2,W_TIERS);
+        tier &= s.get(MAX_HEIGHT)-s.get(MIN_HEIGHT)>=s.get(W_DROP);
         if(tier) radius=min(radius,118);
         int jitter=(int)max(4,GRID/2-radius-(tier?98:57));
         int cx=a*GRID+floorMod(hash(h+3),2*jitter+1)-jitter;
@@ -89,6 +83,29 @@ public final class SkyWaters {
         double u=x-cx,v=z-cz;
         if((h&1)==0){double t=u;u=v;v=t;}
         if((h&2)==0) u=-u;
+        return profile(k,h,u,v,radius,tier);
+    }
+
+    private double radius(Kind k) {
+        return switch(k) {
+            case OCEAN -> s.get(W_OCEAN_SIZE)*.5;
+            case SEA -> s.get(W_OCEAN_SIZE)*.36;
+            case RIVER,CAVE_RIVER -> 114;
+            case POND -> s.get(W_LAKE_SIZE)*.14;
+            case SWAMP,ATOLL,GLACIER -> s.get(W_LAKE_SIZE)*.72;
+            default -> s.get(W_LAKE_SIZE)*.5;
+        };
+    }
+
+    /** Fixed viewpoint for the settings comparison. Uses the same shoreline equations as worldgen. */
+    public Site example(Kind k,double u,double v) {
+        long h=123;
+        boolean tier=k.river()?chance(h,2,W_CASCADES):k.marine() && chance(h,2,W_TIERS);
+        return profile(k,h,u,v,min(radius(k),tier?118:200),tier);
+    }
+
+    private Site profile(Kind k,long h,double u,double v,double radius,boolean tier) {
+        boolean river=k.river(), sea=k.marine();
         if(tier) u+=28;
         if(abs(v)>radius+54 || abs(u)>radius+100) return null;
         double phase=(h>>>12&255)*.02454;
@@ -106,8 +123,10 @@ public final class SkyWaters {
         double lip=radius+margin;
         if(tier || river) edge=min(edge,lip-u);
         int drop=(int)s.get(W_DROP);
+        int minimum=max(sea?48:18,(int)s.get(MIN_HEIGHT)) ;
+        if(tier) minimum=max(minimum,drop+max(-8,(int)s.get(MIN_HEIGHT)));
         int level=(int)clamp(s.get(MEAN_HEIGHT)+s.get(SPREAD)*sin(phase)+s.get(NEIGHBOR_DIFF)*.55*cos(h&255)
-                +(k==Kind.MOUNTAIN?53:0),max(38,tier?drop-8:0),194);
+                +(k==Kind.MOUNTAIN?53:0),minimum,max(minimum,min(194,(int)s.get(MAX_HEIGHT))));
         double below=tier?hypot(u-lip-12,v*1.12)+ripple*2:999;
         if(edge< -24 && below>82) return null;
         Pool lower=null;
@@ -168,7 +187,13 @@ public final class SkyWaters {
             }
         }
         int bottom=(int)max(-54,min(floorY-2,level-3)-min(19+4*ripple+10*max(0,1-r/radius),edge*1.65));
-        if(lower!=null) bottom=max(bottom,lower.surface()+6);
+        if(lower!=null) {
+            bottom=max(bottom,lower.surface()+26);
+            if(floorY<bottom+4) {
+                floorY=bottom+4;
+                if(roof==0) top=floorY;
+            }
+        }
         boolean spill=outlet && edge<4 || drain && shaft<11;
         return new Site(new Pool(k,level,floorY,bottom,roof,top,spill,ice,coral,mark,du,dv,h),lower,false,edge);
     }

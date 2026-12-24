@@ -146,6 +146,7 @@ public final class IslandTerrain {
 
     public static final class Column {
         public SkyWaters.Site water;
+        private Column[] corners;
         public Form form;
         public double radial, caveFloor, caveRoof, lake;
         public boolean debris;
@@ -189,6 +190,7 @@ public final class IslandTerrain {
         c.x = x;
         c.z = z;
         c.water=waters.sample(x,z);
+        c.corners=null;
         if(c.water!=null && (c.water.edge()>=-10 || c.water.lower()!=null)) {
             var pool=c.water.upper();
             var lower=c.water.lower();
@@ -401,6 +403,14 @@ public final class IslandTerrain {
 
     /** Density at a block position of a filled column; positive is solid. */
     public double density(Column c, double y) {
+        // The fluid planner uses block-aligned ledges. Interpolate sub-block probes
+        // across those ledges without changing any integer worldgen samples.
+        if(c.water!=null && (c.x!=Math.floor(c.x) || c.z!=Math.floor(c.z))) {
+            double x=Math.floor(c.x),z=Math.floor(c.z);
+            if(c.corners==null) c.corners=new Column[]{column(x,z),column(x+1,z),column(x,z+1),column(x+1,z+1)};
+            return Mth.lerp(c.z-z,Mth.lerp(c.x-x,density(c.corners[0],y),density(c.corners[1],y)),
+                    Mth.lerp(c.x-x,density(c.corners[2],y),density(c.corners[3],y)));
+        }
         double blocks = Math.min(c.top - y, y - c.bottom);
         if (c.presence < 0) {
             blocks += c.presence * OUTSIDE_PENALTY;
@@ -425,6 +435,7 @@ public final class IslandTerrain {
         } else if (y < WORLD_BOTTOM_MARGIN) {
             blocks -= (WORLD_BOTTOM_MARGIN - y) * 2;
         }
+        if(c.water!=null && c.water.edge()>=-10) blocks=Mth.clamp(blocks,-24,24);
         return blocks * DENSITY_PER_BLOCK;
     }
 

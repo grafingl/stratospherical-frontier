@@ -79,14 +79,18 @@ final class ComparisonScene {
 
     int[] draw() { return draw(false); }
 
-    int[] draw(boolean mixed) {
+    int[] draw(boolean mixed) { return draw(mixed,high?p.max():p.min()); }
+
+    int[] draw(boolean mixed,double value) {
         for(int y=0;y<H;y++) box(0,y,W,1,nether?0x411626+y/3*0x010000:0x649bef+y*0x010100);
         if (!nether) {
             box(9,15,37,4,0xe1eeff);
             box(16,12,17,4,0xe1eeff);
             box(108,23,26,3,0xe1eeff);
         }
-        if (p==CLEAR_SKY) {
+        if (p.category()==FrontierParam.Category.WATER) {
+            WaterComparison.draw(pixels,p,high,value);
+        } else if (p==CLEAR_SKY) {
             if (!high) box(0,47,W,H,0x020306);
             land(24,22,30,30,true);
             land(122,38,33,38,true);

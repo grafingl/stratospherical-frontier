@@ -62,7 +62,7 @@ public final class PreviewRenderer {
                 terrain.fill(column, request.worldX(i), request.worldZ(j));
                 int index = j * size + i;
                 land[index] = column.isLand();
-                tops[index] = column.top;
+                tops[index] = surfaceHeight(column);
                 if (land[index]) {
                     pixels[index] = surfaceColor(world, column);
                 }
@@ -100,7 +100,7 @@ public final class PreviewRenderer {
                 boolean solid = terrain.density(column, y) > 0;
                 if (!solid) {
                     depth = 0;
-                    pixels[row * width + i] = world.settings().enabled(com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.CAVE_LAKES) && column.cavern() && y > column.caveFloor && y <= column.lake
+                    pixels[row * width + i] = column.water!=null ? liquid(column,y) : world.settings().enabled(com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.CAVE_LAKES) && column.cavern() && y > column.caveFloor && y <= column.lake
                             && y < column.caveRoof ? 0xFF387EAD : SKY;
                     continue;
                 }
@@ -185,7 +185,7 @@ public final class PreviewRenderer {
                 int index = (WORLD_HEIGHT - 1 - y) * width + offset + i;
                 if (!solid[y]) {
                     above = 0;
-                    pixels[index] = SKY;
+                    pixels[index] = liquid(column,WORLD_BOTTOM+y);
                     continue;
                 }
                 above++;
@@ -254,11 +254,11 @@ public final class PreviewRenderer {
             for (int i = 0; i < size; i++) {
                 terrain.fill(column, request.worldX(i), request.worldZ(j));
                 int index = j * size + i;
-                lowerTops[index] = column.hasLower() ? (float) column.lowerTop : Float.NaN;
+                lowerTops[index] = column.hasLower() ? (column.water!=null ? column.water.lower().surface() : (float) column.lowerTop) : Float.NaN;
                 lowerBottoms[index] = (float) column.lowerBottom;
                 if (column.isLand()) {
                     colors[index] = surfaceColor(world, column);
-                    tops[index] = (float) column.top;
+                    tops[index] = (float) surfaceHeight(column);
                     bottoms[index] = (float) column.bottom;
                 } else {
                     tops[index] = Float.NaN;
@@ -268,7 +268,26 @@ public final class PreviewRenderer {
         return new PreviewImage(size, size, colors, request, 0, tops, bottoms, lowerTops, lowerBottoms);
     }
 
+    private static com.Apothic0n.StratosphericalExpansion.frontier.terrain.SkyWaters.Pool pool(IslandTerrain.Column c) {
+        return c.water==null?null:c.water.upper()!=null?c.water.upper():c.water.lower();
+    }
+
+    private static double surfaceHeight(IslandTerrain.Column c) {
+        var p=pool(c);
+        return p==null?c.top:p.surface();
+    }
+
+    private static int liquid(IslandTerrain.Column c,int y) {
+        if(c.water==null) return SKY;
+        var p=pool(c);
+        if(p==null) return SKY;
+        if(y<=p.floor()) p=c.water.lower();
+        if(p==null || y<=p.floor() || y>p.level()) return SKY;
+        return p.vault()?0xff3087cb:p.color();
+    }
+
     private static int surfaceColor(PreviewWorld world, IslandTerrain.Column column) {
+        if(pool(column)!=null) return pool(column).color();
         if (column.top > 160) {
             return SNOW;
         }

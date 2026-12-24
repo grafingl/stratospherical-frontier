@@ -85,6 +85,10 @@ public final class WorldReport {
         report.append("seed ").append(level.getSeed()).append(", island generation ").append(settings.isFrontier())
                 .append(", settings hash ").append(Integer.toHexString(settings.hashCode()))
                 .append(", preset ").append(FrontierPresets.matching(settings).map(FrontierPresets.Preset::id).orElse("custom")).append('\n');
+        if(Boolean.parseBoolean(System.getenv("STRATO_WATER_TEST"))) {
+            waterCheck(level,terrain,report,failures);
+            return;
+        }
         biomes(level, terrain, report, failures);
         NetherReport.run(server, settings, report, failures);
         if (terrain == null) {
@@ -361,5 +365,28 @@ public final class WorldReport {
             double[] sorted = previewErrors.stream().mapToDouble(Double::doubleValue).sorted().toArray();
             return sorted.length == 0 ? Double.NaN : sorted[(int) Math.min(sorted.length - 1, sorted.length * quantile)];
         }
+    }
+
+    private static void waterCheck(ServerLevel level, IslandTerrain terrain,StringBuilder out,List<String> failures) {
+        var seen=new java.util.HashSet<String>();
+        for(int i=2;i<26 && seen.size()<13;i++) for(int j=-4;j<=4;j++) {
+            search: for(int x=i*448-192;x<i*448+192;x+=6) for(int z=j*448-192;z<j*448+192;z+=6) {
+                var cell=terrain.waters.sample(x,z);
+                if(cell==null || cell.upper()==null) continue;
+                var pool=cell.upper();
+                String key=pool.kind().name();
+                if(seen.contains(key)) break search;
+                if(!pool.wet() || pool.spill() || pool.landmark()!=0 || pool.level()-pool.floor()<2) continue;
+                var pos=new BlockPos(x,pool.level()-1,z);
+                var state=level.getBlockState(pos);
+                var below=level.getBlockState(new BlockPos(x,pool.floor(),z));
+                if(state.getFluidState().isEmpty() && !state.is(Blocks.ICE) || below.isAir()) continue;
+                out.append("watercheck ").append(key).append(" ").append(pos).append(" ").append(state)
+                        .append(" ").append(level.getBiome(pos).unwrapKey().orElseThrow().location()).append("\n");
+                seen.add(key);
+                break search;
+            }
+        }
+        if(seen.size()!=13) failures.add("found "+seen.size()+" of 13 water types");
     }
 }
