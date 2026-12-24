@@ -25,6 +25,13 @@ import org.spongepowered.asm.mixin.injection.At;
 /** Cave density and size of the island overworld, and caves of the floating Nether. */
 @Mixin(NoiseBasedChunkGenerator.class)
 public abstract class NoiseBasedChunkGeneratorMixin {
+    @Inject(method = "applyCarvers", at = @At("RETURN"))
+    private void strato$water(CallbackInfo ci,@Local(argsOnly=true) WorldGenRegion region,
+            @Local(argsOnly=true) RandomState state,@Local(argsOnly=true) ChunkAccess chunk) {
+        var terrain=FrontierWorlds.terrainOf(state);
+        if(terrain!=null) com.Apothic0n.StratosphericalExpansion.frontier.world.WaterIslands.generate(region,state,chunk,terrain.waters);
+    }
+
     @Inject(method = "buildSurface(Lnet/minecraft/server/level/WorldGenRegion;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/chunk/ChunkAccess;)V", at = @At("HEAD"))
     private void strato$dungeonIsland(WorldGenRegion region, StructureManager manager, RandomState state,
                                       ChunkAccess chunk, CallbackInfo ci) {

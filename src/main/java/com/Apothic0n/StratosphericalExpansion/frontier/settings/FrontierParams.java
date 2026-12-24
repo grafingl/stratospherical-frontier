@@ -72,6 +72,40 @@ public final class FrontierParams {
     public static final FrontierParam ORE_GROWTH = slider("ores.growth_speed", Category.ORES, Unit.PERCENT, 25, 400, 5, 100, true, "ore_distance");
     public static final FrontierParam ORE_MAX_DISTANCE = slider("ores.max_distance", Category.ORES, Unit.BLOCKS, 500, 20000, 100, 6000, false, "ore_distance");
 
+    public static final FrontierParam W_WATERS = toggle("water.waters", Category.WATER, 1, false, null);
+    public static final FrontierParam W_FREQUENCY = slider("water.frequency", Category.WATER, Unit.PERCENT, 0, 100, 1, 39, false, null);
+    public static final FrontierParam W_OCEAN = slider("water.ocean", Category.WATER, Unit.PERCENT, 0, 100, 1, 17, false, null);
+    public static final FrontierParam W_SEA = slider("water.sea", Category.WATER, Unit.PERCENT, 0, 100, 1, 13, false, null);
+    public static final FrontierParam W_RIVER = slider("water.river", Category.WATER, Unit.PERCENT, 0, 100, 1, 17, false, null);
+    public static final FrontierParam W_LAKE = slider("water.lake", Category.WATER, Unit.PERCENT, 0, 100, 1, 12, false, null);
+    public static final FrontierParam W_MOUNTAIN = slider("water.mountain", Category.WATER, Unit.PERCENT, 0, 100, 1, 8, false, null);
+    public static final FrontierParam W_VOLCANO = slider("water.volcano", Category.WATER, Unit.PERCENT, 0, 100, 1, 4, false, null);
+    public static final FrontierParam W_LAGOON = slider("water.lagoon", Category.WATER, Unit.PERCENT, 0, 100, 1, 7, false, null);
+    public static final FrontierParam W_FROZEN = slider("water.frozen", Category.WATER, Unit.PERCENT, 0, 100, 1, 7, false, null);
+    public static final FrontierParam W_POND = slider("water.pond", Category.WATER, Unit.PERCENT, 0, 100, 1, 10, false, null);
+    public static final FrontierParam W_SWAMP = slider("water.swamp", Category.WATER, Unit.PERCENT, 0, 100, 1, 8, false, null);
+    public static final FrontierParam W_GLACIER = slider("water.glacier", Category.WATER, Unit.PERCENT, 0, 100, 1, 5, false, null);
+    public static final FrontierParam W_ATOLL = slider("water.atoll", Category.WATER, Unit.PERCENT, 0, 100, 1, 9, false, null);
+    public static final FrontierParam W_CAVE_RIVER = slider("water.cave_river", Category.WATER, Unit.PERCENT, 0, 100, 1, 6, false, null);
+    public static final FrontierParam W_OCEAN_SIZE = slider("water.ocean_size", Category.WATER, Unit.BLOCKS, 144, 328, 4, 264, false, null);
+    public static final FrontierParam W_LAKE_SIZE = slider("water.lake_size", Category.WATER, Unit.BLOCKS, 48, 176, 4, 100, false, null);
+    public static final FrontierParam W_DEPTH = slider("water.depth", Category.WATER, Unit.BLOCKS, 12, 48, 1, 32, false, null);
+    public static final FrontierParam W_LAKE_DEPTH = slider("water.lake_depth", Category.WATER, Unit.BLOCKS, 3, 24, 1, 11, false, null);
+    public static final FrontierParam W_RIVER_WIDTH = slider("water.river_width", Category.WATER, Unit.BLOCKS, 4, 36, 1, 13, false, null);
+    public static final FrontierParam W_RIVER_DEPTH = slider("water.river_depth", Category.WATER, Unit.BLOCKS, 2, 10, 1, 5, false, null);
+    public static final FrontierParam W_BENDS = slider("water.bends", Category.WATER, Unit.PERCENT, 0, 100, 1, 65, false, null);
+    public static final FrontierParam W_BREACH = slider("water.breach", Category.WATER, Unit.PERCENT, 0, 100, 1, 28, false, null);
+    public static final FrontierParam W_CASCADES = slider("water.cascades", Category.WATER, Unit.PERCENT, 0, 100, 1, 30, false, null);
+    public static final FrontierParam W_TIERS = slider("water.tiers", Category.WATER, Unit.PERCENT, 0, 100, 1, 18, false, null);
+    public static final FrontierParam W_DROP = slider("water.drop", Category.WATER, Unit.BLOCKS, 42, 88, 1, 58, false, null);
+    public static final FrontierParam W_DRAINS = slider("water.drains", Category.WATER, Unit.PERCENT, 0, 100, 1, 10, false, null);
+    public static final FrontierParam W_TRENCHES = slider("water.trenches", Category.WATER, Unit.PERCENT, 0, 100, 1, 44, false, null);
+    public static final FrontierParam W_REEFS = slider("water.reefs", Category.WATER, Unit.PERCENT, 0, 100, 1, 48, false, null);
+    public static final FrontierParam W_ISLETS = slider("water.islets", Category.WATER, Unit.PERCENT, 0, 100, 1, 42, false, null);
+    public static final FrontierParam W_CRACKS = slider("water.cracks", Category.WATER, Unit.PERCENT, 0, 100, 1, 40, false, null);
+    public static final FrontierParam W_WRECKS = slider("water.wrecks", Category.WATER, Unit.PERCENT, 0, 100, 1, 26, false, null);
+    public static final FrontierParam W_TEMPLES = slider("water.temples", Category.WATER, Unit.PERCENT, 0, 100, 1, 16, false, null);
+
     public static final FrontierParam CLEAR_SKY = toggle("extra.clear_sky", Category.EXTRA, 1, true, null);
     public static final FrontierParam PLANT_SUPPORT = toggle("extra.plant_support", Category.EXTRA, 1, true, null);
     public static final FrontierParam HIDDEN_ROOMS = toggle("extra.hidden_rooms", Category.EXTRA, 1, true, null);
@@ -152,6 +186,7 @@ public final class FrontierParams {
         if (param == MODE || param == NETHER_ENABLED) {
             return Optional.empty();
         }
+        if (param.category()==Category.WATER && param!=W_WATERS) return Optional.of(W_WATERS);
         if (param == DUNGEON_TREES) return Optional.of(DUNGEON_SOIL);
         if (param == NETHER_LAVA_LEVEL) {
             return Optional.of(NETHER_LAVA_OCEAN);

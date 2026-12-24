@@ -73,6 +73,7 @@ public final class IslandTerrain {
     private static final double HILL_HEIGHT = 12;
 
     private final TerrainNoises noises;
+    public final SkyWaters waters;
     private final double cellSize, coreRadius;
     private final long cellSeed;
     private final double rings, splits, hollows, fragments, stacks, lush;
@@ -132,6 +133,7 @@ public final class IslandTerrain {
         cellSize = Mth.clamp(farSize * 2.4, 240, 1100);
         coreRadius = Math.max(minLandRadius, Math.max(startIsland, startRadius * 0.75));
 
+        waters = new SkyWaters(settings,cellSeed,coreRadius);
         helperIslands = settings.fraction(HELPER_ISLANDS);
         islandFrequency = settings.fraction(ISLAND_FREQUENCY);
         erosion = settings.fraction(EROSION);
@@ -143,6 +145,7 @@ public final class IslandTerrain {
     public enum Form { NORMAL, RING, SPLIT, HOLLOW }
 
     public static final class Column {
+        public SkyWaters.Site water;
         public Form form;
         public double radial, caveFloor, caveRoof, lake;
         public boolean debris;
@@ -185,6 +188,30 @@ public final class IslandTerrain {
     public void fill(Column c, double x, double z) {
         c.x = x;
         c.z = z;
+        c.water=waters.sample(x,z);
+        if(c.water!=null && (c.water.edge()>=-10 || c.water.lower()!=null)) {
+            var pool=c.water.upper();
+            var lower=c.water.lower();
+            if(pool==null) { pool=lower; lower=null; }
+            c.form=pool!=null && pool.vault()?Form.HOLLOW:Form.NORMAL;
+            c.radial=c.seam=999;
+            c.debris=c.lush=false;
+            c.detailAmount=0;
+            c.baseHeight=pool==null?0:pool.level();
+            c.presence=pool==null?-1:1;
+            c.interior=pool==null?0:1;
+            c.top=pool==null?0:pool.top()+.5;
+            c.bottom=pool==null?1:pool.bottom()-.5;
+            c.lowerTop=lower==null?0:lower.top()+.5;
+            c.lowerBottom=lower==null?1:lower.bottom()-.5;
+            c.caveFloor=c.caveRoof=c.lake=0;
+            if(c.form==Form.HOLLOW) {
+                c.caveFloor=pool.floor()+.5;
+                c.caveRoof=pool.roof()-.5;
+                c.lake=pool.level();
+            }
+            return;
+        }
         double distance = Math.sqrt(x * x + z * z);
         double sizeProgress = progress(distance, shrinkLength);
         double spacingProgress = progress(distance, spacingLength);
@@ -269,6 +296,7 @@ public final class IslandTerrain {
             }
         }
         presence = Math.min(presence, (c.seam - 6) / 32);
+        if(c.water!=null) presence=minWaterEdge(presence,c.water.edge());
         c.presence = presence;
         double interior = smoothstep(0, INTERIOR_SATURATION, presence);
         c.interior = interior;
@@ -317,6 +345,10 @@ public final class IslandTerrain {
             c.lowerTop += strength * (5 + hills * 0.25);
             c.lowerBottom -= strength * Math.min(54, thick * (0.72 + hang * 0.1));
         }
+    }
+
+    private static double minWaterEdge(double presence,double edge) {
+        return Math.min(presence,(-edge-10)/14);
     }
 
     private void elevation(Column c, double x, double z) {
