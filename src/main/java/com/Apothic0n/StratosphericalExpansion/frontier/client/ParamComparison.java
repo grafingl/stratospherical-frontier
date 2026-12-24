@@ -56,6 +56,7 @@ final class ParamComparison {
         boolean clouds=p==DEPTH_FOG || p==FOG_HEIGHT || p==FOG_SPEED || p==FOG_QUALITY;
         boolean mixed=p==VOID_POOLS && s.get(p)>0 && s.get(p)<100;
         double right=(clouds && s.get(p)>p.min() || mixed)?s.get(p):p.max();
+        if (p==Y_FLOOR && s.get(p)>0) right=s.get(p);
         if (p.category()==FrontierParam.Category.WATER && p.unit()==FrontierParam.Unit.BLOCKS && s.get(p)>p.min()) right=s.get(p);
         if (p.category()==FrontierParam.Category.FORMS && (p.unit()==FrontierParam.Unit.BLOCKS || p==F_HOUSES || p==F_ABYSS_Y) && s.get(p)>p.min()) right=s.get(p);
         boolean effect=p==MIST || p==COOLING || p==RINGS || p==SPLITS || p==HOLLOWS || p==BRIDGES
