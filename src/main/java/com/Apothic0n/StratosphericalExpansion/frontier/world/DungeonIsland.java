@@ -22,12 +22,14 @@ public final class DungeonIsland {
 
     public static void generate(StructureManager manager, ChunkAccess chunk, IslandTerrain terrain, long seed) {
         var pos = chunk.getPos();
-        if (ActiveSettings.get().enabled(DUNGEON_COVER)) for (var start : manager.startsForStructure(pos, DungeonCover::underground)) {
-            var boxes = start.getPieces().stream().map(StructurePiece::getBoundingBox).toList();
+        if (ActiveSettings.get().enabled(DUNGEON_COVER)) for (var start : manager.startsForStructure(pos, s -> DungeonCover.underground(manager,s))) {
+            var style=YungTerrain.style(manager,start.getStructure());
+            var boxes = start.getPieces().stream().map(p->YungTerrain.envelope(style,p.getBoundingBox(),chunk.getMaxBuildHeight())).toList();
             if (!boxes.isEmpty() && exposed(boxes, terrain)) {
                 build(chunk, new Shape(boxes, seed), seed);
             }
         }
+        if(ActiveSettings.get().enabled(Y_SURFACE)) YungTerrain.foundations(manager,chunk);
         // Each candidate fits inside its 320-block cell, including the widest rim.
         var wild = companion(pos.getMiddleBlockX(), pos.getMiddleBlockZ(), seed);
         if (wild != null && wild.intersects(pos.getMinBlockX() - MARGIN, pos.getMinBlockZ() - MARGIN,

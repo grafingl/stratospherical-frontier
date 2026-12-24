@@ -12,6 +12,7 @@
     "TfmgWellMixin",
     "TfmgPumpMixin",
     "TfmgScannerMixin",
+    "YungCaveMixin",
     "CaveWorldCarverMixin",
     "VoidFloorMixin",
     "DungeonCoverMixin",

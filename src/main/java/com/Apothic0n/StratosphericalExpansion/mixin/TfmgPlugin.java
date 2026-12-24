@@ -9,6 +9,7 @@ import java.util.Set;
 
 public final class TfmgPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".YungCaveMixin")) return LoadingModList.get().getMods().stream().anyMatch(m -> "bettercaves".equals(m.getModId()));
         if (!mixin.contains(".mixin.Tfmg")) return true;
         return LoadingModList.get().getMods().stream().anyMatch(mod ->
                 "tfmg".equals(mod.getModId()) && "1.2.2".equals(mod.getVersion().toString())

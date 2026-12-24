@@ -19,6 +19,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.carver.CarverConfiguration;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.YungTerrain;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -48,6 +49,8 @@ public abstract class NoiseBasedChunkGeneratorMixin {
             target = "Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;isStartChunk(Lnet/minecraft/util/RandomSource;)Z"))
     private boolean strato$caveDensity(ConfiguredWorldCarver<?> carver, RandomSource random, Operation<Boolean> original,
                                        @Local(argsOnly = true) RandomState randomState) {
+        if (carver.config().getClass().getName().equals("com.yungnickyoung.minecraft.bettercaves.worldgen.BetterCavesWorldCarverConfig"))
+            return original.call(carver,random);
         NetherIslands nether = FrontierWorlds.netherIslandsOf(randomState);
         if (nether != null) {
             return original.call(carver, random) && random.nextDouble() < nether.carverShare();
@@ -65,6 +68,15 @@ public abstract class NoiseBasedChunkGeneratorMixin {
                                     net.minecraft.world.level.levelgen.Aquifer aquifer, net.minecraft.world.level.ChunkPos pos,
                                     net.minecraft.world.level.chunk.CarvingMask mask, Operation<Boolean> original,
                                     @Local(argsOnly = true) RandomState randomState) {
+        if (carver.config().getClass().getName().equals("com.yungnickyoung.minecraft.bettercaves.worldgen.BetterCavesWorldCarverConfig")) {
+            var terrain=FrontierWorlds.terrainOf(randomState);
+            if(terrain!=null) YungTerrain.begin((int)terrain.waters.settings().get(com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.Y_FLOOR));
+            try {
+                return original.call(carver,context,chunk,biomes,random,aquifer,pos,mask);
+            } finally {
+                if(terrain!=null) YungTerrain.end();
+            }
+        }
         NetherIslands nether = FrontierWorlds.netherIslandsOf(randomState);
         if (nether != null && nether.isNearStartIsland(chunk.getPos().getMiddleBlockX(), chunk.getPos().getMiddleBlockZ())) {
             return false;

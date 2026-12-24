@@ -163,6 +163,11 @@ public final class FrontierParams {
     public static final FrontierParam BRIDGES = slider("extra.bridges", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 67, false, null);
     public static final FrontierParam FRAGMENTS = slider("extra.fragments", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 50, false, null);
     public static final FrontierParam VILLAGES = slider("extra.villages", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 33, false, null);
+    public static final FrontierParam Y_MINES = toggle("extra.yung_mines", Category.EXTRA, 1, false, null);
+    public static final FrontierParam Y_DUNGEONS = toggle("extra.yung_dungeons", Category.EXTRA, 1, false, null);
+    public static final FrontierParam Y_STRONGHOLDS = toggle("extra.yung_strongholds", Category.EXTRA, 1, false, null);
+    public static final FrontierParam Y_SURFACE = toggle("extra.yung_surface", Category.EXTRA, 1, false, null);
+    public static final FrontierParam Y_FLOOR = slider("extra.yung_floor", Category.EXTRA, Unit.BLOCKS, 0, 8, 1, 3, false, null);
     public static final FrontierParam DUNGEON_COVER = toggle("extra.dungeon_cover", Category.EXTRA, 1, false, null);
     public static final FrontierParam LOW_ISLANDS = slider("extra.low_islands", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 60, false, null);
     public static final FrontierParam DUNGEON_SOIL = toggle("extra.dungeon_soil", Category.EXTRA, 1, false, null);
@@ -226,6 +231,7 @@ public final class FrontierParams {
         }
         if (param.category()==Category.FORMS && param!=F_ENABLED) return Optional.of(F_ENABLED);
         if (param.category()==Category.WATER && param!=W_WATERS) return Optional.of(W_WATERS);
+        if (param==Y_MINES || param==Y_DUNGEONS || param==Y_STRONGHOLDS) return Optional.of(DUNGEON_COVER);
         if (param == DUNGEON_TREES) return Optional.of(DUNGEON_SOIL);
         if (param == NETHER_LAVA_LEVEL) {
             return Optional.of(NETHER_LAVA_OCEAN);

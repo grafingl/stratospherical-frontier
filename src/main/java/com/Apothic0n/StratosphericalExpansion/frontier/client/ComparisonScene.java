@@ -149,6 +149,30 @@ final class ComparisonScene {
                 box(x,y,1,6,0x93603e);
                 box(x,y,1,2,(x/6+y/4)%3==0?0x71a44a:0x699947);
             }
+        } else if(p==Y_FLOOR) {
+            land(72,20,61,65,true);
+            for(int i=-24;i<=24;i++) {
+                int bottom=high?76-(int)value*3-i*i/60:92;
+                box(72+i,36+i*i/80,1,bottom-36-i*i/80,0x252336);
+                box(72+i,bottom-7,1,7,0xec661e);
+            }
+        } else if(p==Y_SURFACE) {
+            land(36,43,33,39,true);
+            if(high) land(87,43,42,37,false);
+            for(int i=0;i<5;i++) box(42+i*6,39-i*5,78-i*12,6,0xc49550+i*0x050505);
+            box(74,31,12,13,0x483633);
+        } else if(p==Y_MINES || p==Y_STRONGHOLDS || p==Y_DUNGEONS) {
+            if(high) {land(72,26,65,68,true); tree(36,29);}
+            if(p==Y_MINES) {
+                box(27,42,90,16,0x28212a);
+                box(27,58,90,3,0xb09261);
+                for(int x=30;x<115;x+=18) {box(x,42,3,16,0x995831);box(x,42,15,3,0xb38148);}
+            } else {
+                box(45,40,54,23,0x545059);box(49,44,46,15,0x282633);
+                if(p==Y_STRONGHOLDS) {
+                    box(55,53,34,6,0x318e82);box(59,53,26,3,0x16112c);
+                } else {box(56,52,10,7,0xe29d3f);box(78,49,10,10,0x445372);box(81,52,4,4,0xff8424);}
+            }
         } else if (p==DUNGEON_COVER || p==DUNGEON_TREES || p==DUNGEON_SOIL) {
             if(p!=DUNGEON_COVER || high) land(72,36,61,53,p!=DUNGEON_SOIL || high);
             if(high && p!=DUNGEON_SOIL) { tree(42,37); tree(90,36); }

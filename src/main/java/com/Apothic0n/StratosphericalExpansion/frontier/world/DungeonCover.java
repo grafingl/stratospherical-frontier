@@ -17,6 +17,10 @@ public final class DungeonCover {
     private static final int MARGIN = 10;
     private DungeonCover() {}
 
+    public static boolean underground(StructureManager manager,Structure structure) {
+        return YungTerrain.cover(YungTerrain.style(manager,structure),ActiveSettings.get(),underground(structure));
+    }
+
     public static boolean underground(Structure structure) {
         return structure.step() == GenerationStep.Decoration.UNDERGROUND_STRUCTURES
                 || structure.step() == GenerationStep.Decoration.UNDERGROUND_DECORATION
@@ -29,9 +33,9 @@ public final class DungeonCover {
         var pos = chunk.getPos();
         var column = new IslandTerrain.Column();
         column.x = Double.NaN;
-        for (var start : manager.startsForStructure(pos, DungeonCover::underground)) {
+        for (var start : manager.startsForStructure(pos, s -> DungeonCover.underground(manager,s))) {
             for (var piece : start.getPieces()) {
-                var box = piece.getBoundingBox();
+                var box = YungTerrain.envelope(YungTerrain.style(manager,start.getStructure()),piece.getBoundingBox(),chunk.getMaxBuildHeight());
                 if (!box.intersects(pos.getMinBlockX() - MARGIN, pos.getMinBlockZ() - MARGIN,
                         pos.getMaxBlockX() + MARGIN, pos.getMaxBlockZ() + MARGIN)) continue;
                 cover(box, pos.getMinBlockX(), pos.getMinBlockZ(), chunk.getMinBuildHeight(),

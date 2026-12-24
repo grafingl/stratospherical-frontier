@@ -20,6 +20,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import com.Apothic0n.StratosphericalExpansion.frontier.world.YungTerrain;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -34,7 +35,7 @@ public abstract class DungeonCoverMixin {
                                            @Local(argsOnly = true) WorldGenLevel level,
                                            @Local(argsOnly = true) StructureManager manager) {
         BoundingBox box = original.call(start);
-        if ((DungeonCover.underground(start.getStructure()) || VillageIslands.village(manager, start.getStructure()))
+        if ((DungeonCover.underground(manager,start.getStructure()) || YungTerrain.style(manager,start.getStructure())==YungTerrain.Style.SURFACE || VillageIslands.village(manager, start.getStructure()))
                 && FrontierWorlds.terrainOf(level.getLevel().getChunkSource().randomState()) != null) {
             return box.inflatedBy(DungeonIsland.MARGIN, 0, DungeonIsland.MARGIN);
         }
