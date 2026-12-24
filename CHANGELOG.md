@@ -2,7 +2,10 @@
 
 ## 2.1 — Skybound Waters
 
-- Added seven special island forms, cliff mines, suspension bridges, abandoned cableways, stilt settlements, dams, waterfall caves and frozen ruins. The Forms tab offers 37 settings with previews.
+- Added Beta-style terrain, a rare panorama island and experimental support for YUNG’s structures.
+- Updated Russian labels, hover and keyboard help, and the illustrated setup guide.
+
+- Added seven special island forms, cliff mines, suspension bridges, abandoned cableways, stilt settlements, dams, waterfall caves and frozen ruins. The Forms tab offers 44 settings with previews.
 - Resume suspended water and lava at open edges in new and saved island chunks. Loading an island now schedules normal fluid updates without requiring a block to be broken.
 - Added 13 weighted aquatic island types, local water levels, waterfalls into lower basins, spillways, trenches and ocean drains.
 - Added coral patches, sea islets, frozen fissures, custom sunken ships and prismarine shrines with loot.

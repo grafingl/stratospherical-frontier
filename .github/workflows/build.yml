@@ -230,3 +230,36 @@ jobs:
           git add -A
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "Minecraft jars for ${GITHUB_SHA}"
           git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mc-deps
+
+  release-2-1:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '515935569a3bf0bb7638b633f24a6632a1294c3a' && github.repository == 'grafingl/stratospherical-frontier'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: stratospherical-frontier
+      - name: Publish Frontier 2.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          jar=stratospherical-frontier-2.1.jar
+          unzip -tq "$jar"
+          unzip -p "$jar" META-INF/neoforge.mods.toml | grep -F 'version="2.1"'
+          unzip -Z1 "$jar" | grep '/ReadingGuide.class$'
+          gh release create v2.1 "$jar" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Stratospherical Frontier 2.1 — Небесные воды" --latest --notes-file - <<'NOTES'
+          **Minecraft Java 1.21.1 · NeoForge 21.1 · TerraBlender 4.1.0.8+**
+
+          - 13 видов водных островов, включая моря, реки и озёра. Вкладка «Вода» содержит 33 настройки.
+          - Новые формы островов, подвесные мосты, поселения на сваях, руины в бездне и пещеры за водопадами.
+          - Острова в стиле Beta 1.7.3 и очень редкий остров по мотивам панорамы старого меню.
+          - Исправлены зависшие потоки воды и лавы. Добавлена экспериментальная совместимость с модами YUNG’s.
+          - Обновлены русские названия и подсказки при наведении мышью и выборе клавиатурой. В README есть три GIF-инструкции.
+
+          Установи Frontier и TerraBlender на клиент и сервер. Убери Stratospherical Expansion. Перед обновлением сделай копию мира. Новые острова появятся в ещё не исследованных местах.
+          NOTES
+          gh release view v2.1 --repo "$GITHUB_REPOSITORY" --json assets,isDraft,isPrerelease --jq '.'

@@ -481,6 +481,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         }
 
         void renderInfo(GuiGraphics graphics, int mouseX, int mouseY) {
+            if (ReadingGuide.draw(FrontierSettingsScreen.this, list, graphics, mouseX, mouseY, panelArea, comparison, settings, base)) return;
             FrontierParam hovered = list.hoveredParam(mouseX, mouseY);
             FrontierParam param = hovered != null ? hovered : focused != null && list.contains(focused) ? focused : null;
             if (param == null) {
