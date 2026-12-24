@@ -53,7 +53,7 @@ public final class WorldReport {
 
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
-        if (!ENABLED) {
+        if (!ENABLED || System.getenv("STRATO_FLOW_TEST")!=null) {
             return;
         }
         MinecraftServer server = event.getServer();

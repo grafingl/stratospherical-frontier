@@ -32,3 +32,14 @@ jobs:
           cat run-worldtest/worldtest-report.txt
           grep -q '^RESULT: PASS' run-worldtest/worldtest-report.txt
 
+      - name: Check suspended fluids before and after a server restart
+        timeout-minutes: 10
+        run: |
+          mv run-worldtest run-water-survey
+          mkdir run-worldtest
+          cp run-water-survey/{eula.txt,server.properties} run-worldtest/
+          for phase in create reload; do
+            STRATO_TEST_PRESET=balanced STRATO_FLOW_TEST=$phase ./gradlew runWorldTest > "$phase.log" 2>&1 || { tail -100 "$phase.log"; exit 1; }
+            cat "run-worldtest/flow-$phase.txt"
+            grep -q '^RESULT: PASS' "run-worldtest/flow-$phase.txt"
+          done
