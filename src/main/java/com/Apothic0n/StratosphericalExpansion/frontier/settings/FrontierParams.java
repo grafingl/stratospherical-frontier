@@ -66,7 +66,19 @@ public final class FrontierParams {
     public static final FrontierParam BEDROCK_CLUSTER = slider("bedrock.max_cluster", Category.BEDROCK, Unit.COUNT, 1, 3, 1, 1, true, "bedrock");
 
     // Ores, shared
-    public static final FrontierParam ORE_DISTANCE = toggle("ores.distance_enabled", Category.ORES, 1, false, "ore_distance");
+    // Retain the old compatibility key. Generation can be stopped without disabling pumps.
+    public static final FrontierParam ISLAND_OIL = toggle("extra.island_oil", Category.ORES, 1, false, null);
+    public static final FrontierParam OIL_ENABLED = toggle("oil.enabled", Category.ORES, 1, false, null);
+    public static final FrontierParam OIL_DEPOSIT = slider("oil.deposit", Category.ORES, Unit.PERCENT, 0, 100, 1, 100, false, null);
+    public static final FrontierParam OIL_WELL = slider("oil.well", Category.ORES, Unit.PERCENT, 0, 100, 1, 100, false, null);
+    public static final FrontierParam OIL_EXTRA = slider("oil.extra", Category.ORES, Unit.PERCENT, 0, 100, 1, 25, false, null);
+    public static final FrontierParam OIL_WELL_SHARE = slider("oil.well_share", Category.ORES, Unit.PERCENT, 0, 100, 1, 0, false, null);
+    public static final FrontierParam OIL_MIN = slider("oil.min_y", Category.ORES, Unit.HEIGHT, -64, 319, 1, -64, false, null);
+    public static final FrontierParam OIL_MAX = slider("oil.max_y", Category.ORES, Unit.HEIGHT, -64, 319, 1, 319, false, null);
+    public static final FrontierParam OIL_RADIUS = slider("oil.radius", Category.ORES, Unit.BLOCKS, 0, 16000, 50, 0, true, null);
+    public static final FrontierParam OIL_COLUMN = slider("oil.column", Category.ORES, Unit.BLOCKS, 0, 384, 1, 384, true, null);
+    public static final FrontierParam ORE_UNIFORM = toggle("ores.uniform", Category.ORES, 0, false, null);
+    public static final FrontierParam ORE_DISTANCE = toggle("ores.distance_enabled", Category.ORES, 0, false, "ore_distance");
     public static final FrontierParam ORE_START = slider("ores.start_multiplier", Category.ORES, Unit.MULTIPLIER, 0.25, 3, 0.05, 1, false, "ore_amount");
     public static final FrontierParam ORE_MAX = slider("ores.max_multiplier", Category.ORES, Unit.MULTIPLIER, 1, 8, 0.05, 3, false, "ore_amount");
     public static final FrontierParam ORE_GROWTH = slider("ores.growth_speed", Category.ORES, Unit.PERCENT, 25, 400, 5, 100, true, "ore_distance");
@@ -144,7 +156,7 @@ public final class FrontierParams {
     public static final FrontierParam F_ABYSS_Y = slider("forms.abyss_y", Category.FORMS, Unit.HEIGHT, -40, -6, 1, -27, false, null);
     public static final FrontierParam F_ABYSS_SIZE = slider("forms.abyss_size", Category.FORMS, Unit.BLOCKS, 36, 126, 1, 68, false, null);
     public static final FrontierParam F_RUINS = slider("forms.ruins", Category.FORMS, Unit.PERCENT, 0, 100, 1, 71, false, null);
-    public static final FrontierParam F_VEINS = slider("forms.veins", Category.FORMS, Unit.PERCENT, 0, 100, 1, 28, false, null);
+    public static final FrontierParam F_VEINS = slider("forms.veins", Category.FORMS, Unit.PERCENT, 0, 100, 1, 0, false, null);
     public static final FrontierParam F_STILT = slider("forms.stilt", Category.FORMS, Unit.PERCENT, 0, 100, 1, 24, false, null);
     public static final FrontierParam F_HOUSES = slider("forms.houses", Category.FORMS, Unit.COUNT, 3, 7, 1, 5, false, null);
     public static final FrontierParam F_DAM = slider("forms.dam", Category.FORMS, Unit.PERCENT, 0, 100, 1, 26, false, null);
@@ -154,7 +166,7 @@ public final class FrontierParams {
     public static final FrontierParam CLEAR_SKY = toggle("extra.clear_sky", Category.EXTRA, 1, true, null);
     public static final FrontierParam PLANT_SUPPORT = toggle("extra.plant_support", Category.EXTRA, 1, true, null);
     public static final FrontierParam HIDDEN_ROOMS = toggle("extra.hidden_rooms", Category.EXTRA, 1, true, null);
-    public static final FrontierParam ISLAND_OIL = toggle("extra.island_oil", Category.EXTRA, 1, true, null);
+
     // Island forms and atmosphere
     public static final FrontierParam DEPTH_FOG = slider("extra.depth_fog", Category.EXTRA, Unit.PERCENT, 0, 100, 1, 100, false, null);
     public static final FrontierParam FOG_HEIGHT = slider("extra.fog_height", Category.EXTRA, Unit.HEIGHT, -48, 96, 1, 8, false, null);
@@ -236,6 +248,12 @@ public final class FrontierParams {
         if (param == MODE || param == NETHER_ENABLED) {
             return Optional.empty();
         }
+        if (param == ISLAND_OIL) return Optional.of(BEDROCK_ENABLED);
+        if (param == OIL_ENABLED) return Optional.of(ISLAND_OIL);
+        if (param.id().startsWith("oil.")) return Optional.of(OIL_ENABLED);
+        if (param.id().startsWith("ore.") && (param.id().endsWith(".min_y") || param.id().endsWith(".max_y"))) {
+            return byId(param.id().substring(0, param.id().lastIndexOf('.') + 1) + "custom_y");
+        }
         if (param.category()==Category.FORMS && param!=F_ENABLED) return Optional.of(F_ENABLED);
         if (param.category()==Category.WATER && param!=W_WATERS) return Optional.of(W_WATERS);
         if (param==Y_MINES || param==Y_DUNGEONS || param==Y_STRONGHOLDS) return Optional.of(DUNGEON_COVER);
@@ -255,7 +273,7 @@ public final class FrontierParams {
         return Optional.of(MODE);
     }
 
-    public record OreParams(String ore, FrontierParam frequency, FrontierParam size, FrontierParam minY, FrontierParam maxY) {}
+    public record OreParams(String ore, FrontierParam frequency, FrontierParam size, FrontierParam customY, FrontierParam minY, FrontierParam maxY) {}
 
     public static List<FrontierParam> all() {
         return Collections.unmodifiableList(new ArrayList<>(BY_ID.values()));
@@ -273,7 +291,8 @@ public final class FrontierParams {
         return VANILLA_ORES.stream().filter(params -> params.ore().equals(ore)).findFirst();
     }
 
-    // Ores from other mods: frequency and size per ore block, keyed as ore.mod.<namespace>.<path>.<field>.
+    // Ores from other mods: settings per ore block, keyed as ore.mod.<namespace>.<path>.<field>.
+    public static final List<String> MOD_FIELDS = List.of("custom_y", "min_y", "max_y", "frequency", "size");
     public static final String MOD_ORE_PREFIX = "ore.mod.";
 
     public static String modOreId(String oreKey, String field) {
@@ -287,14 +306,19 @@ public final class FrontierParams {
     }
 
     private static boolean isModOreParam(String id) {
-        return id.startsWith(MOD_ORE_PREFIX) && (id.endsWith(".frequency") || id.endsWith(".size"))
+        return id.startsWith(MOD_ORE_PREFIX) && MOD_FIELDS.contains(id.substring(id.lastIndexOf('.') + 1))
                 && id.substring(MOD_ORE_PREFIX.length()).chars().filter(c -> c == '.').count() >= 2;
     }
 
     public static FrontierParam modOreParam(String id) {
+        if (id.endsWith(".custom_y"))
+            return new FrontierParam(id, Category.ORES, Kind.TOGGLE, Unit.NONE, 0, 1, 1, 0, false, null);
+        if (id.endsWith(".min_y") || id.endsWith(".max_y"))
+            return new FrontierParam(id, Category.ORES, Kind.SLIDER, Unit.HEIGHT, -64, 319, 1,
+                    id.endsWith(".min_y") ? -64 : 319, false, null);
         boolean frequency = id.endsWith(".frequency");
         return new FrontierParam(id, Category.ORES, Kind.SLIDER, Unit.PERCENT,
-                frequency ? 0 : 25, frequency ? 400 : 300, 5, 100, true, frequency ? "ore_amount" : "ore_amount");
+                frequency ? 0 : 25, frequency ? 400 : 300, 5, 100, true, "ore_amount");
     }
 
     private static OreParams vanillaOre(String ore, double minY, double maxY) {
@@ -302,8 +326,9 @@ public final class FrontierParams {
         return new OreParams(ore,
                 slider(base + "frequency", Category.ORES, Unit.PERCENT, 0, 400, 5, 100, false, "ore_amount"),
                 slider(base + "size", Category.ORES, Unit.PERCENT, 25, 300, 5, 100, true, "ore_amount"),
-                slider(base + "min_y", Category.ORES, Unit.HEIGHT, -64, 255, 1, minY, true, "ore_amount"),
-                slider(base + "max_y", Category.ORES, Unit.HEIGHT, -64, 255, 1, maxY, true, "ore_amount"));
+                toggle(base + "custom_y", Category.ORES, 1, false, null),
+                slider(base + "min_y", Category.ORES, Unit.HEIGHT, -64, 319, 1, minY, false, "ore_amount"),
+                slider(base + "max_y", Category.ORES, Unit.HEIGHT, -64, 319, 1, maxY, false, "ore_amount"));
     }
 
     private static FrontierParam slider(String id, Category category, Unit unit, double min, double max, double step,

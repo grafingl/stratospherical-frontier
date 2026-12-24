@@ -49,7 +49,9 @@ public final class ParamHelp {
                 }
                 return;
             }
-            Component name = Component.translatable(needed.translationKey());
+            Component name = needed.id().startsWith(FrontierParams.MOD_ORE_PREFIX)
+                    ? Component.translatable("strato.ore.custom_y")
+                    : Component.translatable(needed.translationKey());
             text.append("\n").append(on
                     ? Component.translatable("strato.help.needs", name).withStyle(ChatFormatting.GRAY)
                     : Component.translatable("strato.help.needs_off", name).withStyle(ChatFormatting.RED));

@@ -314,7 +314,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         if (param.id().startsWith(FrontierParams.MOD_ORE_PREFIX)) {
             ResourceLocation block = ResourceLocation.parse(FrontierParams.modOreKey(param.id()));
             Component name = BuiltInRegistries.BLOCK.get(block).getName();
-            return Component.translatable(param.id().endsWith(".frequency") ? "strato.param.mod_ore.frequency" : "strato.param.mod_ore.size", name);
+            return Component.translatable(textKey(param), name);
         }
         return Component.translatable(param.translationKey());
     }
@@ -335,7 +335,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     /** Where the texts of a parameter live; ores of other mods share one set of texts per field. */
     private static String textKey(FrontierParam param) {
         if (param.id().startsWith(FrontierParams.MOD_ORE_PREFIX)) {
-            return param.id().endsWith(".frequency") ? "strato.param.mod_ore.frequency" : "strato.param.mod_ore.size";
+            return "strato.param.mod_ore" + param.id().substring(param.id().lastIndexOf('.'));
         }
         return param.translationKey();
     }
@@ -410,10 +410,14 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         void rebuild() {
             list.clear();
             if (category == FrontierParam.Category.ORES) {
-                FrontierParams.all().stream().filter(p -> p.category() == category && !p.id().startsWith("ore.")).filter(this::shown).forEach(list::addParam);
+                list.addHeader(Component.translatable("strato.ore.oil"));
+                FrontierParams.all().stream().filter(p -> p == FrontierParams.ISLAND_OIL || p.id().startsWith("oil."))
+                        .filter(this::shown).forEach(list::addParam);
+                list.addHeader(Component.translatable("strato.ore.common"));
+                FrontierParams.all().stream().filter(p -> p.id().startsWith("ores.")).filter(this::shown).forEach(list::addParam);
                 for (FrontierParams.OreParams ore : FrontierParams.VANILLA_ORES) {
                     list.addHeader(Component.translatable("strato.ore." + ore.ore()));
-                    for (FrontierParam param : List.of(ore.frequency(), ore.size(), ore.minY(), ore.maxY())) {
+                    for (FrontierParam param : List.of(ore.customY(), ore.minY(), ore.maxY(), ore.frequency(), ore.size())) {
                         if (shown(param)) list.addParam(param);
                     }
                 }
@@ -421,8 +425,10 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
                 if (!modOres.isEmpty()) {
                     list.addHeader(Component.translatable("strato.ore.mods"));
                     for (ResourceLocation block : modOres) {
-                        list.addParam(FrontierParams.modOreParam(FrontierParams.modOreId(block.toString(), "frequency")));
-                        if (advanced) list.addParam(FrontierParams.modOreParam(FrontierParams.modOreId(block.toString(), "size")));
+                        for (String field : FrontierParams.MOD_FIELDS) {
+                            var row = FrontierParams.modOreParam(FrontierParams.modOreId(block.toString(), field));
+                            if (shown(row) || field.equals("frequency")) list.addParam(row);
+                        }
                     }
                 }
             } else {

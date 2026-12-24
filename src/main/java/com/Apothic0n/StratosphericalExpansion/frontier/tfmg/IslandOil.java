@@ -22,6 +22,8 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 
 import javax.annotation.Nullable;
+import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
+import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
 
 public final class IslandOil {
     public static final Block DEPOSIT = block("oil_deposit");
@@ -39,6 +41,12 @@ public final class IslandOil {
                 && FrontierWorlds.terrainOf(level.getChunkSource().randomState()) != null;
     }
 
+    public static boolean allow(boolean well, RandomSource random) {
+        var settings = ActiveSettings.get();
+        int chance = (int) settings.get(well ? OIL_WELL : OIL_DEPOSIT);
+        return settings.enabled(OIL_ENABLED) && (chance == 100 || (chance > 0 && random.nextInt(100) < chance));
+    }
+
     public static boolean writable(WorldGenLevel level, BlockPos pos) {
         if (level instanceof WorldGenRegion region) {
             var center = region.getCenter();
@@ -50,8 +58,10 @@ public final class IslandOil {
     // Biome modifiers can miss floating terrain. Use a private random stream so
     // the fallback never changes other ore placement or writes to another chunk.
     public static void fillMissing(WorldGenLevel level, ChunkAccess chunk, ChunkGenerator generator) {
+        FrontierSettings settings = ActiveSettings.get();
+        if (!settings.enabled(OIL_ENABLED) || settings.get(OIL_EXTRA) == 0) return;
         var pos = chunk.getPos();
-        BlockPos target = BedrockSearch.target(level.getSeed(), pos.x, pos.z);
+        BlockPos target = BedrockSearch.target(level.getSeed(), pos.x, pos.z, (int) settings.get(OIL_EXTRA));
         if (target == null) return;
         boolean bedrock = false;
         for (var section : chunk.getSections()) {
@@ -63,8 +73,10 @@ public final class IslandOil {
         BlockPos base = anchor(level, target);
         if (base == null || !level.getBlockState(base).is(Blocks.BEDROCK)) return;
 
+        var random = RandomSource.create(level.getSeed() ^ pos.toLong() ^ 0x7f45aab312L);
+        boolean well = random.nextInt(100) < settings.get(OIL_WELL_SHARE);
         var feature = level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE)
-                .getOptional(ResourceLocation.fromNamespaceAndPath("tfmg", "oil_deposit"));
+                .getOptional(ResourceLocation.fromNamespaceAndPath("tfmg", well ? "oil_well" : "oil_deposit"));
         if (feature.isEmpty()) return;
         var context = new PlacementContext(level, generator, feature);
         for (var modifier : feature.get().placement()) {
@@ -72,7 +84,11 @@ public final class IslandOil {
             if (ResourceLocation.fromNamespaceAndPath("create", "config_filter").equals(id)
                     && modifier.getPositions(context, RandomSource.create(level.getSeed()), base).findAny().isEmpty()) return;
         }
-        level.setBlock(base, DEPOSIT.defaultBlockState(), 2);
+        if (well) {
+            placeWell(level, base, random);
+        } else {
+            level.setBlock(base, DEPOSIT.defaultBlockState(), 2);
+        }
     }
 
     // TFMG supplies -64 as Y. Only X and Z select a column.
@@ -80,6 +96,10 @@ public final class IslandOil {
     public static BlockPos anchor(WorldGenLevel level, BlockPos target) {
         if (!writable(level, target.atY(level.getMinBuildHeight()))) return null;
         ChunkAccess chunk = level.getChunk(target);
+        var settings = ActiveSettings.get();
+        int a = (int) settings.get(OIL_MIN), b = (int) settings.get(OIL_MAX);
+        int low = Math.min(a,b), high = Math.max(a,b);
+        double radius = settings.get(OIL_RADIUS);
         BedrockSearch search = new BedrockSearch(target);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < chunk.getSectionsCount(); i++) {
@@ -89,10 +109,12 @@ public final class IslandOil {
             int x0 = chunk.getPos().getMinBlockX();
             int z0 = chunk.getPos().getMinBlockZ();
             for (int y = 0; y < 16; y++) {
+                if (bottom + y < low || bottom + y > high) continue;
                 for (int x = 0; x < 16; x++) {
                     for (int z = 0; z < 16; z++) {
                         if (section.getBlockState(x, y, z).is(Blocks.BEDROCK)) {
-                            search.consider(pos.set(x0 + x, bottom + y, z0 + z));
+                            pos.set(x0 + x, bottom + y, z0 + z);
+                            if (BedrockSearch.outsideRadius(pos, radius)) search.consider(pos);
                         }
                     }
                 }
@@ -115,13 +137,18 @@ public final class IslandOil {
 
     public static boolean well(FeaturePlaceContext<?> context) {
         WorldGenLevel level = context.level();
-        BlockPos base = anchor(level, context.origin());
+        if (!allow(true, context.random())) return false;
+        return placeWell(level, anchor(level, context.origin()), context.random());
+    }
+
+    private static boolean placeWell(WorldGenLevel level, @Nullable BlockPos base, RandomSource random) {
         if (base == null || !level.getBlockState(base).is(Blocks.BEDROCK)
                 || !level.setBlock(base, DEPOSIT.defaultBlockState(), 2)) return false;
         // TFMG's desert well normally extends past the surface. Keep it inside this island.
-        for (BlockPos pos = base.above(); enclosed(level, pos); pos = pos.above()) {
+        int limit = base.getY() + (int) ActiveSettings.get().get(OIL_COLUMN);
+        for (BlockPos pos = base.above(); pos.getY() <= limit && enclosed(level, pos); pos = pos.above()) {
             if (!level.setBlock(pos, OIL.defaultBlockState(), 2)) break;
-            Direction side = Direction.getRandom(context.random());
+            Direction side = Direction.getRandom(random);
             if (side.getAxis().isHorizontal()) {
                 BlockPos rim = pos.relative(side);
                 if (writable(level, rim) && enclosed(level, rim)) {

@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.junit.Assert.*;
 import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.NEIGHBOR_DIFF;
+import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.ORE_DISTANCE;
 
 public class IslandTerrainTest {
     private static final long[] SEEDS = {1L, 42L, 12345L, -987654321L};
@@ -153,7 +154,9 @@ public class IslandTerrainTest {
 
     @Test
     public void oreMultiplierGrowsAndIsCapped() {
-        FrontierSettings settings = FrontierPresets.BALANCED.settings();
+        var defaults = FrontierPresets.BALANCED.settings();
+        assertEquals(1.0, OreScaling.distanceMultiplier(defaults, 30000), 0);
+        FrontierSettings settings = defaults.with(ORE_DISTANCE, 1);
         double previous = 0;
         for (int d = 0; d <= 30000; d += 500) {
             double m = OreScaling.distanceMultiplier(settings, d);

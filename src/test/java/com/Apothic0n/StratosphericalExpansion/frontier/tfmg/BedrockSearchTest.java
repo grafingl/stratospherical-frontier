@@ -50,4 +50,18 @@ public class BedrockSearchTest {
         search.consider(cursor.set(2, 20, 2));
         assertEquals(new BlockPos(1, -22, 0), search.best());
     }
+
+    @Test public void nestedChancesAndLegacySeed() {
+        for (int x = -50; x < 50; x++) for (int z = -50; z < 50; z++) {
+            var rng = net.minecraft.util.RandomSource.create(42L ^ 0x54f6a82bd93L
+                    ^ (x * 341873128712L + z * 132897987541L));
+            var expected = rng.nextInt(4) == 0 ? new BlockPos(x*16+rng.nextInt(16), 0, z*16+rng.nextInt(16)) : null;
+            assertEquals(expected, BedrockSearch.target(42, x, z, 25));
+            assertNull(BedrockSearch.target(42, x, z, 0));
+            assertNotNull(BedrockSearch.target(42, x, z, 100));
+            if (expected != null) assertEquals(expected, BedrockSearch.target(42, x, z, 75));
+        }
+        assertTrue(BedrockSearch.outsideRadius(new BlockPos(-30, 200, 40), 50));
+        assertFalse(BedrockSearch.outsideRadius(new BlockPos(29, -64, 40), 50));
+    }
 }

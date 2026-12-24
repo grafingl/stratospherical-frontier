@@ -33,6 +33,7 @@ public abstract class TfmgDepositMixin {
     private void strato$anchor(@Coerce Object feature, BlockPos origin, WorldGenLevel level,
                                RandomSource random, Operation<Void> original) {
         if (IslandOil.active(level.getLevel())) {
+            if (!IslandOil.allow(false, random)) return;
             origin = IslandOil.anchor(level, origin);
             if (origin == null) return;
         }

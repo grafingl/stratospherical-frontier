@@ -104,6 +104,27 @@ final class ComparisonScene {
                 box(35+i*14,y,4,8,0x4c8836);
                 box(36+i*14,y-3,3,3,0xffcb45);
             }
+        } else if (p.id().startsWith("oil.")) {
+            land(72,20,68,76,true);
+            int y = p.unit()==FrontierParam.Unit.HEIGHT ? (high?37:65) : 61;
+            box(32,y,80,6,0x353544);
+            for (int i=0;i<5;i++) {
+                int x=39+i*15;
+                if (p==OIL_RADIUS ? high && i>0 && i<4 :
+                        !high && p!=OIL_COLUMN && p!=OIL_WELL_SHARE && p.unit()!=FrontierParam.Unit.HEIGHT) continue;
+                box(x,y,7,5,0x13101b);
+                box(x+1,y+1,4,2,0xd79942);
+                if (p==OIL_WELL || (high && (p==OIL_WELL_SHARE || p==OIL_COLUMN))) {
+                    box(x+1,y-22,5,22,0x17121c);
+                    box(x+2,y-21,1,18,0x806389);
+                }
+            }
+        } else if (p==ORE_UNIFORM || p.id().endsWith(".custom_y")) {
+            land(72,20,68,76,true);
+            for(int i=0;i<22;i++) {
+                int y=p==ORE_UNIFORM ? (high?28+i*17%38:40+i*17%14) : (high?32:53)+i*17%13;
+                box(34+i*29%75,y,4,4,0x26dfdb);
+            }
         } else if (p==ISLAND_OIL) {
             land(72,24,61,64,true);
             box(46,60,52,7,0x353544);

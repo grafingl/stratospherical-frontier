@@ -1,7 +1,7 @@
 name: Skybound Waters
 on:
   push:
-    branches: [feature/skybound-waters-2.1]
+    branches: [feature/skybound-waters-2.1, feature/ore-controls-2.1]
 permissions:
   contents: read
 jobs:

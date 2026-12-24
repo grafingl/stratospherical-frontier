@@ -25,7 +25,7 @@ public class ComparisonTest {
         var pools = new ComparisonScene(FrontierParams.VOID_POOLS,true).draw(true);
         for (boolean high : new boolean[]{false,true})
             assertFalse(Arrays.equals(pools,new ComparisonScene(FrontierParams.VOID_POOLS,high).draw()));
-        for (String field : List.of("frequency","size")) {
+        for (String field : FrontierParams.MOD_FIELDS) {
             var p=FrontierParams.modOreParam(FrontierParams.modOreId("strato:coin_ore",field));
             assertFalse(Arrays.equals(new ComparisonScene(p,false).draw(),new ComparisonScene(p,true).draw()));
         }

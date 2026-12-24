@@ -225,11 +225,12 @@ public final class PreviewRenderer {
         double roll = hash(x, y, z);
         for (OreLook look : ORES) {
             FrontierParams.OreParams params = FrontierParams.vanillaOre(look.name()).orElseThrow();
-            double low = settings.get(params.minY());
-            double high = settings.get(params.maxY());
+            boolean custom = settings.enabled(params.customY());
+            double low = custom ? settings.get(params.minY()) : params.minY().defaultValue();
+            double high = custom ? settings.get(params.maxY()) : params.maxY().defaultValue();
             if (y < Math.min(low, high) || y > Math.max(low, high)) continue;
             double middle = (low + high) / 2;
-            double weight = 1 - Math.abs(y - middle) / Math.max(1, Math.abs(high - low) / 2);
+            double weight = custom && settings.enabled(FrontierParams.ORE_UNIFORM) ? 0.5 : 1 - Math.abs(y - middle) / Math.max(1, Math.abs(high - low) / 2);
             double chance = look.share() * 2 * weight * multiplier * settings.fraction(params.frequency()) * settings.fraction(params.size());
             if (roll < chance) {
                 return look.color();

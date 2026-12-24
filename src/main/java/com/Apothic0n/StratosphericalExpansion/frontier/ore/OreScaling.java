@@ -68,8 +68,10 @@ public final class OreScaling {
         double amount = rule.frequency() * (overworld
                 ? distanceMultiplier(settings, distance)
                 : netherMultiplier(settings, distance, ore.is(Blocks.ANCIENT_DEBRIS)));
+        // Preserve the original feature, its random stream and horizontal position.
+        if (overworld && !rule.hasHeightRange() && amount == 1 && rule.size() == 1) return null;
         int attempts = Mth.floor(amount);
-        if (random.nextDouble() < amount - attempts) {
+        if (amount != attempts && random.nextDouble() < amount - attempts) {
             attempts++;
         }
         if (attempts == 0) {
@@ -87,9 +89,12 @@ public final class OreScaling {
                     pos = new BlockPos((origin.getX() & ~15) + random.nextInt(16), origin.getY(), (origin.getZ() & ~15) + random.nextInt(16));
                 }
                 if (rule.hasHeightRange()) {
-                    pos = pos.atY(rule.sampleY(random));
+                    int sampled = rule.sampleY(random, settings.enabled(ORE_UNIFORM));
+                    pos = pos.atY(sampled);
+                    if (!settings.enabled(ORE_UNIFORM)) pos = intoRock(context.level(), pos, size);
+                    pos = pos.atY(Mth.clamp(pos.getY(), rule.minY(), rule.maxY()));
                 }
-                pos = intoRock(context.level(), pos, size);
+                if (!overworld) pos = intoRock(context.level(), pos, size);
                 placed |= feature.place(new FeaturePlaceContext<>(Optional.empty(), context.level(), context.chunkGenerator(), random, pos, scaled));
             }
         } finally {
@@ -151,11 +156,16 @@ public final class OreScaling {
         static final OreRule UNCHANGED = new OreRule(1, 1, 0, -1);
 
         static OreRule of(FrontierSettings settings, Block block) {
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+            return forId(settings, BuiltInRegistries.BLOCK.getKey(block));
+        }
+
+        static OreRule forId(FrontierSettings settings, ResourceLocation id) {
             Optional<FrontierParams.OreParams> vanilla = id.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)
                     ? FrontierParams.vanillaOre(vanillaOreName(id.getPath())) : Optional.empty();
             if (vanilla.isPresent()) {
                 FrontierParams.OreParams params = vanilla.get();
+                if (!settings.enabled(params.customY()))
+                    return new OreRule(settings.fraction(params.frequency()), settings.fraction(params.size()), 0, -1);
                 int low = (int) settings.get(params.minY());
                 int high = (int) settings.get(params.maxY());
                 return new OreRule(settings.fraction(params.frequency()), settings.fraction(params.size()), Math.min(low, high), Math.max(low, high));
@@ -163,7 +173,11 @@ public final class OreScaling {
             String key = id.toString();
             FrontierParam frequency = FrontierParams.modOreParam(FrontierParams.modOreId(key, "frequency"));
             FrontierParam size = FrontierParams.modOreParam(FrontierParams.modOreId(key, "size"));
-            return new OreRule(settings.fraction(frequency), settings.fraction(size), 0, -1);
+            if (!settings.enabled(modOreParam(modOreId(key, "custom_y"))))
+                return new OreRule(settings.fraction(frequency), settings.fraction(size), 0, -1);
+            int low = (int) settings.get(modOreParam(modOreId(key, "min_y")));
+            int high = (int) settings.get(modOreParam(modOreId(key, "max_y")));
+            return new OreRule(settings.fraction(frequency), settings.fraction(size), Math.min(low, high), Math.max(low, high));
         }
 
         boolean hasHeightRange() {
@@ -171,7 +185,8 @@ public final class OreScaling {
         }
 
         /** A height in the range, more likely towards its middle, like the vanilla trapezoid ore spreads. */
-        int sampleY(RandomSource random) {
+        int sampleY(RandomSource random, boolean uniform) {
+            if (uniform) return minY + random.nextInt(maxY - minY + 1);
             int span = maxY - minY;
             return minY + Math.round((random.nextInt(span + 1) + random.nextInt(span + 1)) / 2.0f);
         }
