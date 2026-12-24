@@ -1,11 +1,8 @@
 # Changelog
 
-## 2.1.1
-
-- Resume suspended water and lava at open edges in new and saved island chunks. Loading an island now schedules normal fluid updates without requiring a block to be broken.
-
 ## 2.1 — Skybound Waters
 
+- Resume suspended water and lava at open edges in new and saved island chunks. Loading an island now schedules normal fluid updates without requiring a block to be broken.
 - Added 13 weighted aquatic island types, local water levels, waterfalls into lower basins, spillways, trenches and ocean drains.
 - Added coral patches, sea islets, frozen fissures, custom sunken ships and prismarine shrines with loot.
 - Added a Water tab with 33 settings, comparisons, map and section previews and English and Russian labels.
