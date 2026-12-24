@@ -56,6 +56,7 @@ final class WaterComparison {
         var config=FrontierSettings.DEFAULTS;
         for(var field:new FrontierParam[]{W_CASCADES,W_TIERS,W_BREACH,W_DRAINS,W_TRENCHES,W_WRECKS,W_TEMPLES,W_ISLETS,W_REEFS})
             config=config.with(field,0);
+        if(k.river()) config=config.with(W_RIVER_WIDTH,21);
         if(k==Kind.ATOLL) config=config.with(W_REEFS,100);
         if(p==W_DROP) config=config.with(W_TIERS,100);
         config=config.with(p,value);
@@ -63,16 +64,23 @@ final class WaterComparison {
         boolean tiers=p==W_DROP || p==W_CASCADES || p==W_TIERS;
         boolean overhead=k.river() && !tiers && k!=Kind.CAVE_RIVER && p!=W_RIVER_DEPTH || p==W_CRACKS || p==W_REEFS || p==W_ISLETS || k==Kind.SWAMP;
         double scale=tiers?3.05:k.marine()?2.92:k.river()?2.25:p==W_LAKE_SIZE?1.8:k==Kind.POND?.82:1.55;
-        double height=tiers?.48:k.marine()?.68:1.05;
+        double height=overhead?.18:tiers?.48:k.marine()?.68:1.05;
         int plane=tiers?26:44;
         for(int z=-40;z<=(overhead?40:0);z++) for(int x=0;x<W;x++) {
             double u=(x-72)*scale,v=z*scale*(overhead?1.65:1.2);
+            if(p==W_DRAINS) v+=28;
+            if(p==W_RIVER_DEPTH || k==Kind.CAVE_RIVER) v+=24*Math.sin(u*.043+.02454*123)+8*Math.sin(u*.097+.02454*123);
             Site site=water.example(k,u,v);
             if(site==null) continue;
             int y=plane+(int)(z*(overhead?.81:.5));
             if(site.hole()) { bar(x,y,H,0x48ade3);continue; }
             if(site.lower()!=null) column(site.lower(),x,y+(int)(config.get(W_DROP)*height),height,z);
             if(site.upper()!=null) column(site.upper(),x,y,height,z);
+        }
+        if(high && (tiers || p==W_BREACH)) {
+            int lip=p==W_BREACH?117:p==W_CASCADES?106:101;
+            int end=tiers?plane+(int)(config.get(W_DROP)*height):H;
+            for(int i=0;i<4;i++) bar(lip+i,plane-1,end,i==0?0xabf5ff:0x3a9eed);
         }
         if(high && (p==W_TEMPLES || p==W_WRECKS)) {
             boolean temple=p==W_TEMPLES;
@@ -103,8 +111,9 @@ final class WaterComparison {
             int color=p.vault()?0x2074bc:p.color();
             bar(x,y,floor-1,color);
             bar(x,y-1,y,p.ice()?0xbcecff:color);
+            if(!p.ice() && floorMod(31*x+17*z,83)==0) bar(x,y,y,0xa0def4);
             if(p.coral()) bar(x,floor-4,floor-1,x%2==0?0xff7963:0xf39ec5);
-            if(p.spill()) bar(x,y,H,0x45b2ed);
+
         }
         if(p.vault()) {
             int roof=y+(int)((p.level()-p.top())*h);

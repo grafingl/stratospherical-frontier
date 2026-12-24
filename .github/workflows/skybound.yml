@@ -23,6 +23,7 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
       - name: Check generated water in a fresh server world
+        if: always()
         timeout-minutes: 12
         run: |
           mkdir -p run-worldtest

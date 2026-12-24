@@ -154,8 +154,15 @@ public final class SkyWaters {
         if(k==Kind.SWAMP) offset=max(offset,1.7*ripple-1);
         if(k==Kind.OCEAN && chance(h,7,W_TRENCHES))
             offset-=14*max(0,1-abs(v-9*sin(u*.05))/10)*clamp(-delta/32,0,1);
-        if(sea && delta<0 && chance(h+31*round(u/55)+137*round(v/55),8,W_ISLETS))
-            offset=max(offset,5+ripple-hypot(u-55*round(u/55),v-55*round(v/55))*.65);
+        if(sea && delta<0) {
+            long cluster=hash(h+31*round(u/65)+137*round(v/65));
+            if(chance(cluster,8,W_ISLETS)) {
+                double dx=u-65*round(u/65)-floorMod(cluster,25)+12;
+                double dz=v-65*round(v/65)-floorMod(cluster>>10,25)+12;
+                double peak=2+floorMod(cluster>>19,6)+2*ripple;
+                offset=max(offset,peak-hypot(dx,dz)*.82);
+            }
+        }
         if(drain && shaft<22) offset=min(offset,-depth-(22-shaft)*.65);
         double width=river?s.get(W_RIVER_WIDTH)*.5:5;
         boolean outlet=open && u>radius-12 && abs(v)<width;
@@ -186,7 +193,7 @@ public final class SkyWaters {
                 roof=0;
             }
         }
-        int bottom=(int)max(-54,min(floorY-2,level-3)-min(19+4*ripple+10*max(0,1-r/radius),edge*1.65));
+        int bottom=max(-54,min(floorY-2,level-3)-(int)min(19+4*ripple+10*max(0,1-r/radius),edge*1.65));
         if(lower!=null) {
             bottom=max(bottom,lower.surface()+26);
             if(floorY<bottom+4) {

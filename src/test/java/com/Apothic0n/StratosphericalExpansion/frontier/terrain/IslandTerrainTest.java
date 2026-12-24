@@ -132,7 +132,7 @@ public class IslandTerrainTest {
             for (int y = -60; y < 250; y += 7) {
                 double here = terrain.density(column, y);
                 assertTrue(Math.abs(terrain.density(column, y + 0.01) - here) < 0.01);
-                assertTrue(Math.abs(terrain.density(side, y) - here) < 0.05);
+                assertTrue("probe "+x+","+z+" y="+y+" "+here+" vs "+terrain.density(side,y)+" "+column.water+" "+side.water,Math.abs(terrain.density(side, y) - here) < 0.05);
             }
         }
     }

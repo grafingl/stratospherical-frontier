@@ -405,7 +405,7 @@ public final class IslandTerrain {
     public double density(Column c, double y) {
         // The fluid planner uses block-aligned ledges. Interpolate sub-block probes
         // across those ledges without changing any integer worldgen samples.
-        if(c.water!=null && (c.x!=Math.floor(c.x) || c.z!=Math.floor(c.z))) {
+        if(c.water!=null && c.water.edge()>-6 && (c.x!=Math.floor(c.x) || c.z!=Math.floor(c.z))) {
             double x=Math.floor(c.x),z=Math.floor(c.z);
             if(c.corners==null) c.corners=new Column[]{column(x,z),column(x+1,z),column(x,z+1),column(x+1,z+1)};
             return Mth.lerp(c.z-z,Mth.lerp(c.x-x,density(c.corners[0],y),density(c.corners[1],y)),
@@ -435,7 +435,7 @@ public final class IslandTerrain {
         } else if (y < WORLD_BOTTOM_MARGIN) {
             blocks -= (WORLD_BOTTOM_MARGIN - y) * 2;
         }
-        if(c.water!=null && c.water.edge()>=-10) blocks=Mth.clamp(blocks,-24,24);
+        if(c.water!=null) blocks=Mth.lerp(smoothstep(-24,-10,c.water.edge()),blocks,Mth.clamp(blocks,-24,24));
         return blocks * DENSITY_PER_BLOCK;
     }
 
