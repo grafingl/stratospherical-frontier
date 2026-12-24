@@ -31,6 +31,8 @@ public final class SkyWaters {
         frequency=s.enabled(W_WATERS) && sum>0?(int)s.get(W_FREQUENCY):0;
     }
 
+    public FrontierSettings settings() {return s;}
+
     private static long hash(long n) {
         n=(n^(n>>>30))*0xbf58476d1ce4e5b9L;
         n=(n^(n>>>27))*0x94d049bb133111ebL;
@@ -61,7 +63,13 @@ public final class SkyWaters {
             };
         }
     }
-    public record Site(Pool upper,Pool lower,boolean hole,double edge) {}
+    public record Site(Pool upper,Pool lower,boolean hole,double edge,int x,int z,int radius,boolean dam,boolean grotto) {
+        Site(Pool upper,Pool lower,boolean hole,double edge){ this(upper,lower,hole,edge,0,0,0,false,false); }
+    }
+
+    boolean reserved(int a,int b) {
+        return frequency>0 && floorMod(hash(seed+341873128712L*a+132897987541L*b+0x615d),100)<frequency;
+    }
 
     public Site sample(double x,double z) {
         if(frequency==0) return null;
@@ -140,8 +148,12 @@ public final class SkyWaters {
         boolean drain=sea && chance(h,5,W_DRAINS);
         double shaft=hypot(u+radius*.24,v-radius*.21)+ripple;
         if(drain && shaft<8) return new Site(null,null,true,10);
+
+        boolean dam=k==Kind.LAKE && s.enabled(F_ENABLED) && chance(h,60,F_DAM);
+        boolean grotto=tier && sea && s.enabled(F_ENABLED) && chance(h,61,F_GROTTO);
+        if(grotto && abs(v)<11 && u>lip-27) edge=lip-u;
         if(edge<=0) return new Site(null,lower,false,max(edge,61-below));
-        boolean open=tier || k!=Kind.GLACIER && k!=Kind.FROZEN && k!=Kind.VOLCANO && chance(h,6,W_BREACH);
+        boolean open=dam || tier || k!=Kind.GLACIER && k!=Kind.FROZEN && k!=Kind.VOLCANO && chance(h,6,W_BREACH);
         double delta=river?max(lateral-s.get(W_RIVER_WIDTH)*.5,-u-radius):r-radius;
         if(river && !open) delta=max(delta,u-radius);
         double depth=sea?s.get(W_DEPTH)*(k==Kind.SEA?.64:1):river?s.get(W_RIVER_DEPTH):s.get(W_LAKE_DEPTH);
@@ -167,6 +179,10 @@ public final class SkyWaters {
         double width=river?s.get(W_RIVER_WIDTH)*.5:5;
         boolean outlet=open && u>radius-12 && abs(v)<width;
         if(outlet) offset=min(offset,-2);
+        if(dam && u>radius-12 && abs(v)<5) {
+            offset=u<radius+5?-2:u<radius+6?1:-3;
+            outlet=false;
+        }
         int mark=0,du=0,dv=0;
         // Flat submerged shelves, with independent footprints and loot seeds.
         if(sea) {
@@ -201,7 +217,10 @@ public final class SkyWaters {
                 if(roof==0) top=floorY;
             }
         }
+        if(grotto && u>=lip-19 && abs(v)<=8) bottom=min(bottom,level-22);
         boolean spill=outlet && edge<4 || drain && shaft<11;
-        return new Site(new Pool(k,level,floorY,bottom,roof,top,spill,ice,coral,mark,du,dv,h),lower,false,edge);
+        if(dam && u>=radius+6 && abs(v)<5) level=floorY;
+        return new Site(new Pool(k,level,floorY,bottom,roof,top,spill,ice,coral,mark,du,dv,h),lower,false,edge,
+                (int)round(u),(int)round(v),(int)round(radius),dam,grotto);
     }
 }

@@ -9,7 +9,7 @@ import net.minecraft.util.Mth;
 public record FrontierParam(String id, Category category, Kind kind, Unit unit, double min, double max, double step,
                             double defaultValue, boolean advanced, String illustration) {
 
-    public enum Category { ISLANDS, HEIGHT, START, BEDROCK, ORES, WATER, EXTRA, NETHER }
+    public enum Category { ISLANDS, HEIGHT, START, BEDROCK, ORES, WATER, FORMS, EXTRA, NETHER }
 
     public enum Kind { SLIDER, TOGGLE }
 

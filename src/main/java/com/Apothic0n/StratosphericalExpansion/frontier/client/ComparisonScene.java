@@ -88,7 +88,9 @@ final class ComparisonScene {
             box(16,12,17,4,0xe1eeff);
             box(108,23,26,3,0xe1eeff);
         }
-        if (p.category()==FrontierParam.Category.WATER) {
+        if (p.category()==FrontierParam.Category.FORMS) {
+            new FormComparison(pixels).draw(p,high,value);
+        } else if (p.category()==FrontierParam.Category.WATER) {
             WaterComparison.draw(pixels,p,high,value);
         } else if (p==CLEAR_SKY) {
             if (!high) box(0,47,W,H,0x020306);

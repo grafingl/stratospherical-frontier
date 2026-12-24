@@ -78,7 +78,7 @@ final class IslandLife {
         for (int x=pos.getMinBlockX(); x<=pos.getMaxBlockX(); x++) {
             for (int z=pos.getMinBlockZ(); z<=pos.getMaxBlockZ(); z++) {
                 terrain.fill(col,x,z);
-                if (col.water!=null || !col.cavern()) continue;
+                if (col.water!=null || col.shape!=null || !col.cavern()) continue;
                 int water = (int)Math.floor(col.lake);
                 int ceiling = (int)Math.floor(col.caveRoof);
                 int floor = (int)Math.floor(col.caveFloor);

@@ -30,6 +30,7 @@ public abstract class NoiseBasedChunkGeneratorMixin {
             @Local(argsOnly=true) RandomState state,@Local(argsOnly=true) ChunkAccess chunk) {
         var terrain=FrontierWorlds.terrainOf(state);
         if(terrain!=null) com.Apothic0n.StratosphericalExpansion.frontier.world.WaterIslands.generate(region,state,chunk,terrain.waters);
+        if(terrain!=null) com.Apothic0n.StratosphericalExpansion.frontier.world.IslandLandmarks.generate(chunk,terrain.forms,terrain.waters.settings());
     }
 
     @Inject(method = "buildSurface(Lnet/minecraft/server/level/WorldGenRegion;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/chunk/ChunkAccess;)V", at = @At("HEAD"))

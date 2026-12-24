@@ -100,7 +100,7 @@ public final class PreviewRenderer {
                 boolean solid = terrain.density(column, y) > 0;
                 if (!solid) {
                     depth = 0;
-                    pixels[row * width + i] = column.water!=null ? liquid(column,y) : world.settings().enabled(com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.CAVE_LAKES) && column.cavern() && y > column.caveFloor && y <= column.lake
+                    pixels[row * width + i] = column.water!=null || column.shape!=null ? liquid(column,y) : world.settings().enabled(com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.CAVE_LAKES) && column.cavern() && y > column.caveFloor && y <= column.lake
                             && y < column.caveRoof ? 0xFF387EAD : SKY;
                     continue;
                 }
@@ -273,11 +273,13 @@ public final class PreviewRenderer {
     }
 
     private static double surfaceHeight(IslandTerrain.Column c) {
+        if(c.shape!=null && c.shape.lava()) return c.shape.level();
         var p=pool(c);
         return p==null?c.top:p.surface();
     }
 
     private static int liquid(IslandTerrain.Column c,int y) {
+        if(c.shape!=null && c.shape.lava() && y<=c.shape.level() && y>c.shape.top()) return c.shape.color();
         if(c.water==null) return SKY;
         var p=pool(c);
         if(p==null) return SKY;
@@ -287,6 +289,7 @@ public final class PreviewRenderer {
     }
 
     private static int surfaceColor(PreviewWorld world, IslandTerrain.Column column) {
+        if(column.shape!=null && column.shape.land()) return column.shape.color();
         if(pool(column)!=null) return pool(column).color();
         if (column.top > 160) {
             return SNOW;

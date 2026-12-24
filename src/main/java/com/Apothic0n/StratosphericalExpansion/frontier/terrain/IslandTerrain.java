@@ -74,6 +74,7 @@ public final class IslandTerrain {
 
     private final TerrainNoises noises;
     public final SkyWaters waters;
+    public final Landforms forms;
     private final double cellSize, coreRadius;
     private final long cellSeed;
     private final double rings, splits, hollows, fragments, stacks, lush;
@@ -134,6 +135,7 @@ public final class IslandTerrain {
         coreRadius = Math.max(minLandRadius, Math.max(startIsland, startRadius * 0.75));
 
         waters = new SkyWaters(settings,cellSeed,coreRadius);
+        forms=new Landforms(settings,cellSeed,coreRadius,waters);
         helperIslands = settings.fraction(HELPER_ISLANDS);
         islandFrequency = settings.fraction(ISLAND_FREQUENCY);
         erosion = settings.fraction(EROSION);
@@ -146,6 +148,7 @@ public final class IslandTerrain {
 
     public static final class Column {
         public SkyWaters.Site water;
+        public Landforms.Shape shape;
         private Column[] corners;
         public Form form;
         public double radial, caveFloor, caveRoof, lake;
@@ -191,6 +194,24 @@ public final class IslandTerrain {
         c.z = z;
         c.water=waters.sample(x,z);
         c.corners=null;
+        c.shape=c.water==null?forms.sample(x,z):null;
+        if(c.shape!=null && c.shape.edge()>=-10) {
+            var a=c.shape;
+            c.radial=c.seam=999;
+            c.form=a.tunnel()?Form.HOLLOW:Form.NORMAL;
+            c.debris=c.lush=false;
+            c.detailAmount=0;
+            c.baseHeight=a.level();
+            c.presence=a.land()?1:-1;
+            c.interior=a.land()?1:0;
+            c.top=a.top()+.5;
+            c.bottom=a.bottom()-.5;
+            c.lowerTop=0; c.lowerBottom=1;
+            c.caveFloor=a.tunnel()?a.floor()+.5:0;
+            c.caveRoof=a.tunnel()?a.roof()-.5:0;
+            c.lake=-64;
+            return;
+        }
         if(c.water!=null && (c.water.edge()>=-10 || c.water.lower()!=null)) {
             var pool=c.water.upper();
             var lower=c.water.lower();
@@ -299,6 +320,7 @@ public final class IslandTerrain {
         }
         presence = Math.min(presence, (c.seam - 6) / 32);
         if(c.water!=null) presence=minWaterEdge(presence,c.water.edge());
+        if(c.shape!=null) presence=minWaterEdge(presence,c.shape.edge());
         c.presence = presence;
         double interior = smoothstep(0, INTERIOR_SATURATION, presence);
         c.interior = interior;
@@ -405,7 +427,7 @@ public final class IslandTerrain {
     public double density(Column c, double y) {
         // The fluid planner uses block-aligned ledges. Interpolate sub-block probes
         // across those ledges without changing any integer worldgen samples.
-        if(c.water!=null && c.water.edge()>-6 && (c.x!=Math.floor(c.x) || c.z!=Math.floor(c.z))) {
+        if((c.water!=null && c.water.edge()>-6 || c.shape!=null && c.shape.edge()>-6) && (c.x!=Math.floor(c.x) || c.z!=Math.floor(c.z))) {
             double x=Math.floor(c.x),z=Math.floor(c.z);
             if(c.corners==null) c.corners=new Column[]{column(x,z),column(x+1,z),column(x,z+1),column(x+1,z+1)};
             return Mth.lerp(c.z-z,Mth.lerp(c.x-x,density(c.corners[0],y),density(c.corners[1],y)),
@@ -436,6 +458,10 @@ public final class IslandTerrain {
             blocks -= (WORLD_BOTTOM_MARGIN - y) * 2;
         }
         if(c.water!=null) blocks=Mth.lerp(smoothstep(-24,-10,c.water.edge()),blocks,Mth.clamp(blocks,-24,24));
+        if(c.shape!=null) {
+            if(c.shape.edge()>=-10 && !c.shape.land()) blocks=-24;
+            blocks=Mth.lerp(smoothstep(-26,-10,c.shape.edge()),blocks,Mth.clamp(blocks,-24,24));
+        }
         return blocks * DENSITY_PER_BLOCK;
     }
 

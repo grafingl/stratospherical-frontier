@@ -106,6 +106,44 @@ public final class FrontierParams {
     public static final FrontierParam W_WRECKS = slider("water.wrecks", Category.WATER, Unit.PERCENT, 0, 100, 1, 26, false, null);
     public static final FrontierParam W_TEMPLES = slider("water.temples", Category.WATER, Unit.PERCENT, 0, 100, 1, 16, false, null);
 
+    public static final FrontierParam F_ENABLED = toggle("forms.enabled", Category.FORMS, 1, false, null);
+    public static final FrontierParam F_FREQUENCY = slider("forms.frequency", Category.FORMS, Unit.PERCENT, 0, 100, 1, 46, false, null);
+    public static final FrontierParam F_SIZE = slider("forms.size", Category.FORMS, Unit.BLOCKS, 48, 146, 1, 86, false, null);
+    public static final FrontierParam F_INVERTED = slider("forms.inverted", Category.FORMS, Unit.COUNT, 0, 100, 1, 16, false, null);
+    public static final FrontierParam F_TREES = slider("forms.trees", Category.FORMS, Unit.PERCENT, 0, 100, 1, 63, false, null);
+    public static final FrontierParam F_FUNGI = slider("forms.fungi", Category.FORMS, Unit.PERCENT, 0, 100, 1, 38, false, null);
+    public static final FrontierParam F_VINES = slider("forms.vines", Category.FORMS, Unit.PERCENT, 0, 100, 1, 45, false, null);
+    public static final FrontierParam F_MAZE = slider("forms.maze", Category.FORMS, Unit.COUNT, 0, 100, 1, 18, false, null);
+    public static final FrontierParam F_PASSAGE = slider("forms.passage", Category.FORMS, Unit.BLOCKS, 3, 11, 1, 5, false, null);
+    public static final FrontierParam F_SPACING = slider("forms.spacing", Category.FORMS, Unit.BLOCKS, 16, 38, 1, 23, false, null);
+    public static final FrontierParam F_VOLCANO = slider("forms.volcano", Category.FORMS, Unit.COUNT, 0, 100, 1, 12, false, null);
+    public static final FrontierParam F_CONE = slider("forms.cone", Category.FORMS, Unit.BLOCKS, 24, 77, 1, 47, false, null);
+    public static final FrontierParam F_CRATER = slider("forms.crater", Category.FORMS, Unit.BLOCKS, 6, 24, 1, 14, false, null);
+    public static final FrontierParam F_STREAMS = slider("forms.streams", Category.FORMS, Unit.PERCENT, 0, 100, 1, 52, false, null);
+    public static final FrontierParam F_SMOKE = slider("forms.smoke", Category.FORMS, Unit.PERCENT, 0, 100, 1, 65, false, null);
+    public static final FrontierParam F_CRYSTAL = slider("forms.crystal", Category.FORMS, Unit.COUNT, 0, 100, 1, 16, false, null);
+    public static final FrontierParam F_SHARDS = slider("forms.shards", Category.FORMS, Unit.PERCENT, 0, 100, 1, 62, false, null);
+    public static final FrontierParam F_SHARD_HEIGHT = slider("forms.shard_height", Category.FORMS, Unit.BLOCKS, 6, 44, 1, 23, false, null);
+    public static final FrontierParam F_TWINS = slider("forms.twins", Category.FORMS, Unit.COUNT, 0, 100, 1, 24, false, null);
+    public static final FrontierParam F_GAP = slider("forms.gap", Category.FORMS, Unit.BLOCKS, 16, 64, 1, 36, false, null);
+    public static final FrontierParam F_ROPE = slider("forms.rope", Category.FORMS, Unit.PERCENT, 0, 100, 1, 64, false, null);
+    public static final FrontierParam F_BROKEN = slider("forms.broken", Category.FORMS, Unit.PERCENT, 0, 100, 1, 17, false, null);
+    public static final FrontierParam F_CABLE = slider("forms.cable", Category.FORMS, Unit.PERCENT, 0, 100, 1, 42, false, null);
+    public static final FrontierParam F_SPIRE = slider("forms.spire", Category.FORMS, Unit.COUNT, 0, 100, 1, 14, false, null);
+    public static final FrontierParam F_SPIRE_HEIGHT = slider("forms.spire_height", Category.FORMS, Unit.BLOCKS, 68, 200, 1, 158, false, null);
+    public static final FrontierParam F_SPIRE_WIDTH = slider("forms.spire_width", Category.FORMS, Unit.BLOCKS, 15, 52, 1, 29, false, null);
+    public static final FrontierParam F_MINES = slider("forms.mines", Category.FORMS, Unit.PERCENT, 0, 100, 1, 34, false, null);
+    public static final FrontierParam F_ABYSS = slider("forms.abyss", Category.FORMS, Unit.PERCENT, 0, 100, 1, 6, false, null);
+    public static final FrontierParam F_ABYSS_Y = slider("forms.abyss_y", Category.FORMS, Unit.HEIGHT, -40, -6, 1, -27, false, null);
+    public static final FrontierParam F_ABYSS_SIZE = slider("forms.abyss_size", Category.FORMS, Unit.BLOCKS, 36, 126, 1, 68, false, null);
+    public static final FrontierParam F_RUINS = slider("forms.ruins", Category.FORMS, Unit.PERCENT, 0, 100, 1, 71, false, null);
+    public static final FrontierParam F_VEINS = slider("forms.veins", Category.FORMS, Unit.PERCENT, 0, 100, 1, 28, false, null);
+    public static final FrontierParam F_STILT = slider("forms.stilt", Category.FORMS, Unit.PERCENT, 0, 100, 1, 24, false, null);
+    public static final FrontierParam F_HOUSES = slider("forms.houses", Category.FORMS, Unit.COUNT, 3, 7, 1, 5, false, null);
+    public static final FrontierParam F_DAM = slider("forms.dam", Category.FORMS, Unit.PERCENT, 0, 100, 1, 26, false, null);
+    public static final FrontierParam F_GROTTO = slider("forms.grotto", Category.FORMS, Unit.PERCENT, 0, 100, 1, 47, false, null);
+    public static final FrontierParam F_ICE = slider("forms.ice", Category.FORMS, Unit.PERCENT, 0, 100, 1, 44, false, null);
+
     public static final FrontierParam CLEAR_SKY = toggle("extra.clear_sky", Category.EXTRA, 1, true, null);
     public static final FrontierParam PLANT_SUPPORT = toggle("extra.plant_support", Category.EXTRA, 1, true, null);
     public static final FrontierParam HIDDEN_ROOMS = toggle("extra.hidden_rooms", Category.EXTRA, 1, true, null);
@@ -186,6 +224,7 @@ public final class FrontierParams {
         if (param == MODE || param == NETHER_ENABLED) {
             return Optional.empty();
         }
+        if (param.category()==Category.FORMS && param!=F_ENABLED) return Optional.of(F_ENABLED);
         if (param.category()==Category.WATER && param!=W_WATERS) return Optional.of(W_WATERS);
         if (param == DUNGEON_TREES) return Optional.of(DUNGEON_SOIL);
         if (param == NETHER_LAVA_LEVEL) {

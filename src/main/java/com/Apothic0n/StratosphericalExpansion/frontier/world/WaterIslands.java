@@ -43,6 +43,8 @@ public final class WaterIslands {
             if(site.upper()!=null) {
                 Pool p=site.upper();
                 paint(chunk,pos,x,z,p,p.surface()+10);
+                if(waters.settings().enabled(com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.F_ENABLED))
+                    ShoreSites.place(region,chunk,x,z,site,waters.settings());
                 low=min(low,p.floor()); high=max(high,p.surface());
             }
         }
