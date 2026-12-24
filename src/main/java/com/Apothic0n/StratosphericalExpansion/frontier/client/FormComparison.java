@@ -86,10 +86,11 @@ final class FormComparison {
         } else if(p==F_CRYSTAL || p==F_SHARDS || p==F_SHARD_HEIGHT || p==F_ENABLED) {
             rock(72,57,58,27,0xe6dcec);
             if(high || p!=F_SHARDS)for(int x=24;x<125;x+=13) {
-                int h=(p==F_SHARD_HEIGHT?n:33)-(x%9)/2;
+                int h=max(5,(p==F_SHARD_HEIGHT?n:40)*(7+x*13%9)/15);
                 for(int j=0;j<h;j++){
                     int r=min(6,h-j);
-                    box(x-j/6-r,56-j,r*2,1,0x8752cd);box(x-j/6,56-j,r,1,0xd6acff);
+                    int drift=(x%3-1)*j/6;
+                    box(x+drift-r,56-j,r*2,1,0x8752cd);box(x+drift,56-j,r,1,0xd6acff);
                 }
             }
         } else if(p==F_TWINS || p==F_GAP || p==F_ROPE || p==F_CABLE || p==F_BROKEN) {

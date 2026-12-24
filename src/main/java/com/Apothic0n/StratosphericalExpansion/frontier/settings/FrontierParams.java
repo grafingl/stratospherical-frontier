@@ -107,7 +107,7 @@ public final class FrontierParams {
     public static final FrontierParam W_TEMPLES = slider("water.temples", Category.WATER, Unit.PERCENT, 0, 100, 1, 16, false, null);
 
     public static final FrontierParam F_ENABLED = toggle("forms.enabled", Category.FORMS, 1, false, null);
-    public static final FrontierParam F_FREQUENCY = slider("forms.frequency", Category.FORMS, Unit.PERCENT, 0, 100, 1, 46, false, null);
+    public static final FrontierParam F_FREQUENCY = slider("forms.frequency", Category.FORMS, Unit.PERCENT, 0, 100, 1, 22, false, null);
     public static final FrontierParam F_SIZE = slider("forms.size", Category.FORMS, Unit.BLOCKS, 48, 146, 1, 86, false, null);
     public static final FrontierParam F_INVERTED = slider("forms.inverted", Category.FORMS, Unit.COUNT, 0, 100, 1, 16, false, null);
     public static final FrontierParam F_TREES = slider("forms.trees", Category.FORMS, Unit.PERCENT, 0, 100, 1, 63, false, null);
