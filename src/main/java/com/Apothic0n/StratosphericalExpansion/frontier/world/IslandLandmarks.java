@@ -117,7 +117,14 @@ public final class IslandLandmarks {
                 if(r<=(i==height?1:i==height-1?2:3) && dx*dx+dz*dz<14)
                     put(base-i,OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true));
             if(r==0) span(base-height+2,base-1,OAK_LOG);
-        } else if(r<=2 && hypot(u-dx,v-dz)<a.radius()-10 && chance(s,F_FUNGI,key)) {
+            return;
+        }
+        // Offset mushrooms into the clearings between trees so both sliders are independent.
+        dx=floorMod(u,12)-6;
+        dz=floorMod(v,12)-6;
+        r=max(abs(dx),abs(dz));
+        key=a.key()+1543L*(u-dx)+997L*(v-dz);
+        if(r<=2 && hypot(u-dx,v-dz)<a.radius()-10 && chance(s,F_FUNGI,key)) {
             if(r==0) span(base-5,base-1,MUSHROOM_STEM);
             if(abs(dx)+abs(dz)<4) put(base-(r==2?5:6),RED_MUSHROOM_BLOCK);
         } else if(floorMod(h,5)==0 && chance(s,F_VINES,h)){
@@ -154,7 +161,8 @@ public final class IslandLandmarks {
             if(abs(v+9)==2) {
                 if(abs(u)==end) span(y-2,y+5,STRIPPED_OAK_LOG);
                 else if(u%4==0) span(deck+1,deck+2,OAK_FENCE);
-                put(deck+3,CHAIN);
+                put(deck+3,CHAIN.defaultBlockState().setValue(BlockStateProperties.AXIS,
+                        (a.key()&1)==0?Direction.Axis.Z:Direction.Axis.X));
             }
         }
         if(abs(v-9)<=4 && chance(s,F_CABLE,a.key())) {

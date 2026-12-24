@@ -39,7 +39,7 @@ public class IslandDecorationTest {
                 assertEquals(c.lush, terrain.column(x, z).lush);
             }
             System.out.printf("Seed %d: lush %d of %d land samples%n", seed, lush, land);
-            assertTrue(lush > land * 0.07 && lush < land * 0.13);
+            assertTrue("seed " + seed + " lush " + lush + " of " + land, lush > land * 0.07 && lush < land * 0.13);
         }
     }
 }

@@ -199,7 +199,8 @@ public final class IslandTerrain {
             var a=c.shape;
             c.radial=c.seam=999;
             c.form=a.tunnel()?Form.HOLLOW:Form.NORMAL;
-            c.debris=c.lush=false;
+            c.debris=false;
+            c.lush=Math.floorMod(Landforms.mix(a.key()+0x68c994L),100)<lush;
             c.detailAmount=0;
             c.baseHeight=a.level();
             c.presence=a.land()?1:-1;
