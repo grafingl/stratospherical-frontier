@@ -87,6 +87,13 @@ public final class FeatureScaling {
             placeOnce.getAsBoolean();
             return;
         }
+        if (param==TREES || param==VEGETATION) {
+            var t=FrontierWorlds.terrainOf(level.getLevel().getChunkSource().randomState());
+            if(t!=null){
+                var shape=t.forms.sample(origin.getX()+8,origin.getZ()+8);
+                if(shape!=null && shape.classic() && shape.land()) return;
+            }
+        }
         if (lushFeature(level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE).getKey(feature))) {
             var terrain = FrontierWorlds.terrainOf(level.getLevel().getChunkSource().randomState());
             if (terrain != null && !terrain.column(origin.getX() + 8, origin.getZ() + 8).lush) return;

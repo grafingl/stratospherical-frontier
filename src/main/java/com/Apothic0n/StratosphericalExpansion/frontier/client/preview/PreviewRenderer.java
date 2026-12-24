@@ -273,13 +273,13 @@ public final class PreviewRenderer {
     }
 
     private static double surfaceHeight(IslandTerrain.Column c) {
-        if(c.shape!=null && c.shape.lava()) return c.shape.level();
+        if(c.shape!=null && (c.shape.lava() || c.shape.lake())) return c.shape.level();
         var p=pool(c);
         return p==null?c.top:p.surface();
     }
 
     private static int liquid(IslandTerrain.Column c,int y) {
-        if(c.shape!=null && c.shape.lava() && y<=c.shape.level() && y>c.shape.top()) return c.shape.color();
+        if(c.shape!=null && (c.shape.lava() || c.shape.lake()) && y<=c.shape.level() && y>c.shape.top()) return c.shape.color();
         if(c.water==null) return SKY;
         var p=pool(c);
         if(p==null) return SKY;

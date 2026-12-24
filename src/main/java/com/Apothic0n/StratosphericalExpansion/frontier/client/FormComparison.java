@@ -40,6 +40,30 @@ final class FormComparison {
     }
     void draw(FrontierParam p,boolean high,double value) {
         int n=(int)value;
+        if(p==F_PANORAMA || p==F_BETA || p==F_BETA_RADIUS || p==F_BETA_RELIEF || p==F_BETA_ARCH || p==F_BETA_LAKE || p==F_BETA_TREES){
+            if(!high && (p==F_PANORAMA || p==F_BETA)){rock(72,40,52,36,GRASS);return;}
+            int width=p==F_BETA_RADIUS?22+n/4:60;
+            int rise=p==F_BETA_RELIEF?n/2:24;
+            boolean lake=p!=F_BETA_LAKE || high;
+            for(int i=-width;i<=width;i++){
+                double v=i/(double)width;
+                int top=48-(int)(rise*(.5+.45*cos(8*v))*(.9+.1*sin(i*.31)));
+                if(abs(v)<.39)top=lake?54:44;
+                int bottom=53+(int)(32*(1-v*v));
+                box(72+i,top,1,bottom-top,0x64636a+(i&3)*0x040404);
+                box(72+i,top,1,6,SOIL);
+                box(72+i,top,1,2,abs(v)>.38 && abs(v)<.44?0xeed999:GRASS);
+                if(top==54)box(72+i,44,1,10,0x305bc4);
+                if(p==F_BETA_ARCH && high && i>18 && i<41)box(72+i,37,1,2+n/12,0x30303a);
+            }
+            if(p==F_PANORAMA){box(64,43,11,4,GRASS);box(84,42,6,3,GRASS);box(68,35,3,9,WOOD);box(63,29,13,9,0x40752a);}
+            if(p!=F_BETA_TREES || high)for(int i:new int[]{-52,-44,-34,41,49}){
+                if(abs(i)>=width)continue;
+                int y=48-(int)(rise*(.5+.45*cos(8*i/(double)width))*(.9+.1*sin(i*.31)));
+                box(71+i,y-9,3,9,WOOD);box(66+i,y-15,12,10,0x39712c);
+            }
+            return;
+        }
         boolean type=p==F_INVERTED || p==F_MAZE || p==F_VOLCANO || p==F_CRYSTAL || p==F_TWINS || p==F_SPIRE || p==F_ENABLED;
         if(!high && type){rock(72,40,52,36,GRASS);return;}
         if(p==F_FREQUENCY) {

@@ -11,7 +11,7 @@ final class LandformReport {
     private final ServerLevel level;
     private final StringBuilder output;
     private final Set<String> missing=new LinkedHashSet<>(List.of("forest","maze","volcano","crystal","bridge",
-            "gondola","mine","spire","abyss","stilt","dam","ice","grotto"));
+            "gondola","mine","spire","abyss","stilt","dam","ice","grotto","panorama","islet","oak","beta"));
     LandformReport(ServerLevel level,StringBuilder out){this.level=level;this.output=out;}
 
     void verify(IslandTerrain terrain,List<String> failures) {
@@ -31,6 +31,15 @@ final class LandformReport {
                 long key=a.key();
                 int ox=x-((key&1)==0?a.v():a.u()),oz=z-((key&1)==0?a.u():a.v());
                 switch(a.kind()){
+                    case PANORAMA -> {
+                        test("panorama",ox,oz,key,0,74,0,AIR,SHORT_GRASS);
+                        test("islet",ox,oz,key,18,63,11,GRASS_BLOCK);
+                        test("oak",ox,oz,key,28,64,14,OAK_LOG);
+                    }
+                    case BETA -> {
+                        var center=t.forms.sample(ox,oz);
+                        test("beta",ox,oz,key,0,center.top(),0,GRASS_BLOCK,SAND,GRAVEL,DIRT);
+                    }
                     case INVERTED -> test("forest",ox,oz,key,0,y-16,0,OAK_LOG);
                     case MAZE -> test("maze",ox,oz,key,0,y-13,0,AIR);
                     case VOLCANO -> test("volcano",ox,oz,key,0,y,0,LAVA);

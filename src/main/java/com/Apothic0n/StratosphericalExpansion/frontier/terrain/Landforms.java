@@ -6,7 +6,7 @@ import static java.lang.Math.*;
 
 /** All offsets are local to a seeded cell. Half-open regions share no block columns. */
 public final class Landforms {
-    public enum Kind { INVERTED, MAZE, VOLCANO, CRYSTAL, TWINS, SPIRE, ABYSS }
+    public enum Kind { INVERTED, MAZE, VOLCANO, CRYSTAL, TWINS, SPIRE, ABYSS, BETA, PANORAMA }
     private static final Kind[] kinds=Kind.values();
     private final int[] weights=new int[6];
     private final FrontierSettings s;
@@ -36,8 +36,11 @@ public final class Landforms {
                         int top,int bottom,int floor,int roof,boolean mine,boolean vent,int crater) {
         public boolean land() { return edge>0; }
         public boolean tunnel(){return roof>floor;}
+        public boolean classic(){return kind==Kind.BETA || kind==Kind.PANORAMA;}
+        public boolean lake(){return classic() && land() && top<level;}
         public boolean lava(){return kind==Kind.VOLCANO && (vent || hypot(u,v)<crater);}
         public int color(){return switch(kind){
+            case BETA, PANORAMA -> lake()?0xff327ddb:top<=level+1?0xffead591:top>level+29?0xff888888:0xff7ac349;
             case ABYSS -> 0xff344450;
             case CRYSTAL -> 0xffaa8ade;
             case VOLCANO -> lava()?0xffff7026:0xff513e40;
@@ -52,7 +55,11 @@ public final class Landforms {
         long h=mix(seed+0x529e1L+a*318692353L+b*17465177L);
         if(floorMod(h,100)>=frequency || waters.reserved(a,b)) return null;
         Kind k=Kind.ABYSS;
-        if(!chance(s,F_ABYSS,h)) {
+        int oneIn=(int)s.get(F_PANORAMA);
+        if(oneIn>0 && floorMod(mix(h+501),oneIn)==0) k=Kind.PANORAMA;
+        else if(chance(s,F_ABYSS,h)) k=Kind.ABYSS;
+        else if(chance(s,F_BETA,h)) k=Kind.BETA;
+        else {
             if(weights[5]==0) return null;
             int roll=floorMod(mix(h+1),weights[5]),i=0;
             while(roll>=weights[i]) i++;
@@ -60,17 +67,24 @@ public final class Landforms {
         }
         int radius=(int)s.get(k==Kind.SPIRE?F_SPIRE_WIDTH:k==Kind.ABYSS?F_ABYSS_SIZE:F_SIZE);
         if(k==Kind.TWINS) radius=max(radius,(int)s.get(F_GAP)/2+38);
+        if(k==Kind.BETA) radius=(int)s.get(F_BETA_RADIUS);
+        if(k==Kind.PANORAMA) radius=114;
         int jitter=178-radius;
         int cx=a*448+floorMod(mix(h+2),2*jitter+1)-jitter;
         int cz=b*448+floorMod(mix(h+3),2*jitter+1)-jitter;
         if(cx*(double)cx+cz*(double)cz<(protect+radius+46)*(protect+radius+46)) return null;
         double u=x-cx,v=z-cz;
         if(abs(u)>radius+40 || abs(v)>radius+40) return null;
-        if((h&1)==0){double t=u;u=v;v=t;}
+        if(k!=Kind.PANORAMA && (h&1)==0){double t=u;u=v;v=t;}
         return profile(k,h,u,v,radius);
     }
     private Shape profile(Kind k,long h,double x,double z,int r) {
         int u=(int)round(x),v=(int)round(z);
+        if(k==Kind.PANORAMA) return ClassicTerrain.profile(k,h,u,v,r,63,46,100,true);
+        if(k==Kind.BETA) {
+            int base=(int)clamp(s.get(MEAN_HEIGHT)+s.get(NEIGHBOR_DIFF)*.55*sin((h>>>24&255)*.02454)+s.get(SPREAD)*cos(h&255),14,166);
+            return ClassicTerrain.profile(k,h,u,v,r,base,(int)s.get(F_BETA_RELIEF),(int)s.get(F_BETA_ARCH),chance(s,F_BETA_LAKE,h));
+        }
         double phase=(h>>>24&255)*.02454;
         double rough=sin(x*.132+phase)*cos(z*.091)+.5*sin(z*.216-x*.123)+.24*sin(x*.53+z*.37);
         double dist=hypot(x,z);

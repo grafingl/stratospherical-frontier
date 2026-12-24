@@ -22,7 +22,7 @@ public class LandformsTest {
     }
 
     @Test public void allProfilesRespectBuildLimitsAndReload() {
-        var types=List.of(F_INVERTED,F_MAZE,F_VOLCANO,F_CRYSTAL,F_TWINS,F_SPIRE,F_ABYSS);
+        var types=List.of(F_INVERTED,F_MAZE,F_VOLCANO,F_CRYSTAL,F_TWINS,F_SPIRE,F_ABYSS,F_BETA,F_PANORAMA);
         for(boolean max:new boolean[]{false,true}){
             var s=FrontierSettings.DEFAULTS;
             for(var p:FrontierParams.all()) if(p.category()==FrontierParam.Category.FORMS)
@@ -31,7 +31,7 @@ public class LandformsTest {
             s=s.with(F_ENABLED,1).with(F_FREQUENCY,100).with(W_FREQUENCY,0);
             for(var k:types) s=s.with(k,0);
             for(var k:types) {
-                var target=s.with(k,100);
+                var target=s.with(k,k==F_PANORAMA?1:100);
                 var a=planner(target);
                 var b=planner(FrontierSettings.fromJson(target.toJson()).orElseThrow());
                 int land=0;

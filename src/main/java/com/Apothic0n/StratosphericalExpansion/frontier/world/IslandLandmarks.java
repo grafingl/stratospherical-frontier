@@ -45,6 +45,7 @@ public final class IslandLandmarks {
         int u=a.u(),v=a.v(),y=a.level(),top=a.top(),bottom=a.bottom();
         long h=mix(a.key()+u*341873128712L+v*132897987541L);
         if(a.land()) {
+            if(a.classic()){classic(a,h);return;}
             Block skin=switch(a.kind()){
                 case VOLCANO -> floorMod(h,6)==0?BLACKSTONE:BASALT;
                 case ABYSS -> floorMod(h,7)==0?TUFF:DEEPSLATE;
@@ -104,6 +105,61 @@ public final class IslandLandmarks {
             }
         }
         if(a.kind()==Kind.TWINS) twins(a);
+    }
+
+    // Tree roots are evaluated in local coordinates so crowns meet across chunk edges.
+    private static final int[][] MENU_TREES={
+            {28,14,5},{8,1,5},{21,-4,5},{25,-3,4},{30,-1,5},{33,-4,5},
+            {49,8,8},{48,11,4},{52,16,5},{40,-19,5},{54,-23,6},{61,-12,7},
+            {16,-21,6},{20,-25,7},{32,-27,6},{46,-32,7},{-8,-10,5}};
+    private void classic(Shape a,long hash) {
+        boolean menu=a.kind()==Kind.PANORAMA;
+        int top=a.top(),u=a.u(),v=a.v(),y=a.level();
+        boolean dune=menu && u>25 && v>19 && abs(v-32+.32*(u-40))<5;
+        boolean beach=dune || (a.lake() || top<=y+1 && !menu) && a.edge()>6;
+        Block skin=beach?(dune || floorMod(hash,9)!=0?SAND:GRAVEL):GRASS_BLOCK;
+        // Seal narrow lakes after carvers. Keep the rest of the island available for ores.
+        span(top+1,max(top+10,y+1),AIR);
+        if(menu)span(max(a.bottom(),y-20),min(top-3,y-1),STONE);
+        span(top-2,top-1,beach?SANDSTONE:DIRT);
+        put(top,skin);
+        span(a.bottom(),a.bottom()+1,STONE);
+        if(a.tunnel()){
+            span(a.floor()+1,a.roof()-1,AIR);
+            put(a.floor(),GRASS_BLOCK);put(a.roof(),STONE);
+        }
+        if(a.lake()) span(top+1,y,WATER);
+        if(!beach && !a.lake() && floorMod(hash,11)==0) put(top+1,SHORT_GRASS);
+        if(menu && hypot(u,v)<64){
+            for(var tree:MENU_TREES) if(abs(u-tree[0])<=2 && abs(v-tree[1])<=2)
+                oak(a,tree[0],tree[1],tree[2],false);
+        } else {
+            int dx=floorMod(u+4,9)-4,dz=floorMod(v+4,9)-4;
+            int cx=u-dx,cz=v-dz;
+            long h=mix(a.key()+cx*131L+cz*7349L);
+            cx+=floorMod(h,5)-2;cz+=floorMod(h>>>8,5)-2;
+            if(abs(u-cx)<=2 && abs(v-cz)<=2 && (menu?floorMod(h,100)<45:chance(s,F_BETA_TREES,h)))
+                oak(a,cx,cz,4+floorMod(h>>5,3),!menu && floorMod(h,6)==0);
+        }
+    }
+
+    private void oak(Shape a,int cx,int cz,int height,boolean birch) {
+        boolean menu=a.kind()==Kind.PANORAMA;
+        Shape root=com.Apothic0n.StratosphericalExpansion.frontier.terrain.ClassicTerrain.profile(
+                a.kind(),a.key(),cx,cz,a.radius(),a.level(),menu?46:(int)s.get(F_BETA_RELIEF),0,
+                menu || chance(s,F_BETA_LAKE,a.key()));
+        if(root==null || root.edge()<6 || root.top()<root.level()+(menu?0:2))return;
+        int dx=abs(a.u()-cx),dz=abs(a.v()-cz),crown=root.top()+height;
+        var leaves=(birch?BIRCH_LEAVES:OAK_LEAVES).defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
+        for(int i=-2;i<=1;i++){
+            int r=i<0?2:1;
+            if(dx<=r && dz<=r && !(dx==r && dz==r && (i==1 || ((a.u()+a.v()+i)&1)==0)) && crown+i>max(a.top(),a.level()))
+                put(crown+i,leaves);
+        }
+        if(dx+dz==0) {
+            put(root.top(),DIRT);
+            span(root.top()+1,crown,birch?BIRCH_LOG:OAK_LOG);
+        }
     }
 
     private void hanging(Shape a,long h) {

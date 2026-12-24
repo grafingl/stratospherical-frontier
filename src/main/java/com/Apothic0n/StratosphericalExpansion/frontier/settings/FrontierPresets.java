@@ -30,7 +30,7 @@ public final class FrontierPresets {
             Map.entry(START_ISLAND, 900.0), Map.entry(START_RADIUS, 1600.0)));
 
     public static final Preset FLAT = preset("flat", Map.ofEntries(
-            Map.entry(F_ABYSS, 0.0), Map.entry(F_SPIRE_HEIGHT, 108.0), Map.entry(F_CONE, 24.0),
+            Map.entry(F_PANORAMA, 0.0), Map.entry(F_BETA_RELIEF, 12.0), Map.entry(F_ABYSS, 0.0), Map.entry(F_SPIRE_HEIGHT, 108.0), Map.entry(F_CONE, 24.0),
             Map.entry(SPREAD, 4.0), Map.entry(NEIGHBOR_DIFF, 4.0), Map.entry(HIGH_LOW, 0.0),
             Map.entry(MOUNTAINS, 8.0), Map.entry(ROUGHNESS, 15.0), Map.entry(SMOOTHING, 90.0),
             Map.entry(STEEPNESS, 15.0), Map.entry(MIN_HEIGHT, 64.0), Map.entry(MAX_HEIGHT, 104.0),

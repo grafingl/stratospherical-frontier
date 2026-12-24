@@ -109,6 +109,13 @@ public final class FrontierParams {
     public static final FrontierParam F_ENABLED = toggle("forms.enabled", Category.FORMS, 1, false, null);
     public static final FrontierParam F_FREQUENCY = slider("forms.frequency", Category.FORMS, Unit.PERCENT, 0, 100, 1, 22, false, null);
     public static final FrontierParam F_SIZE = slider("forms.size", Category.FORMS, Unit.BLOCKS, 48, 146, 1, 86, false, null);
+    public static final FrontierParam F_BETA = slider("forms.beta", Category.FORMS, Unit.PERCENT, 0, 100, 1, 16, false, null);
+    public static final FrontierParam F_BETA_RADIUS = slider("forms.beta_radius", Category.FORMS, Unit.BLOCKS, 48, 148, 1, 100, false, null);
+    public static final FrontierParam F_BETA_RELIEF = slider("forms.beta_relief", Category.FORMS, Unit.BLOCKS, 8, 62, 1, 46, false, null);
+    public static final FrontierParam F_BETA_ARCH = slider("forms.beta_arch", Category.FORMS, Unit.PERCENT, 0, 100, 1, 100, false, null);
+    public static final FrontierParam F_BETA_LAKE = slider("forms.beta_lake", Category.FORMS, Unit.PERCENT, 0, 100, 1, 68, false, null);
+    public static final FrontierParam F_BETA_TREES = slider("forms.beta_trees", Category.FORMS, Unit.PERCENT, 0, 100, 1, 32, false, null);
+    public static final FrontierParam F_PANORAMA = slider("forms.panorama", Category.FORMS, Unit.COUNT, 0, 20000, 1, 2048, false, null);
     public static final FrontierParam F_INVERTED = slider("forms.inverted", Category.FORMS, Unit.COUNT, 0, 100, 1, 16, false, null);
     public static final FrontierParam F_TREES = slider("forms.trees", Category.FORMS, Unit.PERCENT, 0, 100, 1, 63, false, null);
     public static final FrontierParam F_FUNGI = slider("forms.fungi", Category.FORMS, Unit.PERCENT, 0, 100, 1, 38, false, null);
