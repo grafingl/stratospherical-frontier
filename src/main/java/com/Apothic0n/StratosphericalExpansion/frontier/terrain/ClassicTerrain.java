@@ -33,7 +33,7 @@ public final class ClassicTerrain {
         if(col.roof()>col.floor() && inner==1 && arches>0){
             int ceiling=y+(int)round((col.roof()-63)*scale);
             int depth=(int)round((col.roof()-col.floor())*scale*arches/100);
-            if(depth>1 && ceiling<=top && ceiling-depth>bottom+3 && ceiling>y){
+            if(depth>1 && ceiling<top && ceiling-depth>bottom+3 && ceiling>y){
                 floor=ceiling-depth;roof=ceiling;
             }
         }
