@@ -22,6 +22,17 @@ jobs:
           name: skybound-waters
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Verify structures in generated chunks
+        timeout-minutes: 12
+        run: |
+          mkdir -p run-worldtest
+          echo "eula=true" > run-worldtest/eula.txt
+          printf 'level-seed=42\nonline-mode=false\nspawn-protection=0\n' > run-worldtest/server.properties
+          STRATO_TEST_PRESET='balanced/water.frequency=43/water.tiers=100/forms.frequency=100/forms.abyss=15/forms.ruins=100/forms.mines=100/forms.spire_height=200/forms.trees=100/forms.rope=100/forms.broken=0/forms.cable=100/forms.shards=100/forms.stilt=100/forms.dam=100/forms.ice=100/forms.grotto=100' STRATO_LAND_TEST=true ./gradlew runWorldTest > server.log 2>&1 || { tail -100 server.log; exit 1; }
+          cat run-worldtest/worldtest-report.txt
+          grep -q '^RESULT: PASS' run-worldtest/worldtest-report.txt
+          mv run-worldtest run-land-survey
+
       - name: Check generated water in a fresh server world
         timeout-minutes: 12
         run: |

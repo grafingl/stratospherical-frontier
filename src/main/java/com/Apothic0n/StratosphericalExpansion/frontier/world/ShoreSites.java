@@ -10,7 +10,8 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams.*;
-import static com.Apothic0n.StratosphericalExpansion.frontier.terrain.Landforms.*;
+import static com.Apothic0n.StratosphericalExpansion.frontier.terrain.Landforms.chance;
+import static com.Apothic0n.StratosphericalExpansion.frontier.terrain.Landforms.mix;
 import static net.minecraft.world.level.block.Blocks.*;
 import static java.lang.Math.*;
 

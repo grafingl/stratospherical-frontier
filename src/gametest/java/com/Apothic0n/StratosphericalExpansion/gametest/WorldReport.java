@@ -85,6 +85,10 @@ public final class WorldReport {
         report.append("seed ").append(level.getSeed()).append(", island generation ").append(settings.isFrontier())
                 .append(", settings hash ").append(Integer.toHexString(settings.hashCode()))
                 .append(", preset ").append(FrontierPresets.matching(settings).map(FrontierPresets.Preset::id).orElse("custom")).append('\n');
+        if(Boolean.parseBoolean(System.getenv("STRATO_LAND_TEST"))) {
+            new LandformReport(level,report).verify(terrain,failures);
+            return;
+        }
         if(Boolean.parseBoolean(System.getenv("STRATO_WATER_TEST"))) {
             waterCheck(level,terrain,report,failures);
             return;
