@@ -10,6 +10,20 @@ import static org.junit.Assert.*;
 public class LocalEffectsTest {
     @Rule public TemporaryFolder folder = new TemporaryFolder();
 
+    @Test public void qualityRoundTrip() throws Exception {
+        var file=folder.newFile().toPath();
+        var hidden=EnumSet.of(LocalEffects.SPRAY);
+        for(var q:LocalEffects.Quality.values()) {
+            LocalEffects.write(file,hidden,q);
+            var result=new java.util.concurrent.atomic.AtomicReference<LocalEffects.Quality>();
+            assertEquals(hidden,LocalEffects.read(file,result::set));
+            assertEquals(q,result.get());
+            assertEquals(8,q.fogSteps(8));
+            assertTrue(q.particles>=4 && q.range>0);
+        }
+        assertEquals(LocalEffects.Quality.HIGH,LocalEffects.Quality.parse("bad"));
+    }
+
     @Test public void choicesPersistIndependently() throws Exception {
         var file=folder.getRoot().toPath().resolve("nested/effects.properties");
         assertTrue(LocalEffects.read(file).isEmpty());

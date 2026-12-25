@@ -49,7 +49,15 @@ public final class Landforms {
             default -> 0xff669744;
         };}
     }
+    // A 448-block cell boundary always falls on a chunk boundary.
+    // Reuse the immutable plan across all 256 columns of a surface pass.
+    public record Cell(Kind kind,long key,int cx,int cz,int radius) {}
+
     public Shape sample(double x,double z) {
+        return sample(cellAt(x,z),x,z);
+    }
+
+    public Cell cellAt(double x,double z) {
         if(frequency==0) return null;
         int a=(int)floor(x/448+.5),b=(int)floor(z/448+.5);
         long h=mix(seed+0x529e1L+a*318692353L+b*17465177L);
@@ -73,7 +81,15 @@ public final class Landforms {
         int cx=a*448+floorMod(mix(h+2),2*jitter+1)-jitter;
         int cz=b*448+floorMod(mix(h+3),2*jitter+1)-jitter;
         if(cx*(double)cx+cz*(double)cz<(protect+radius+46)*(protect+radius+46)) return null;
-        double u=x-cx,v=z-cz;
+        return new Cell(k,h,cx,cz,radius);
+    }
+
+    public Shape sample(Cell cell,double x,double z) {
+        if(cell==null) return null;
+        Kind k=cell.kind;
+        long h=cell.key;
+        var radius=cell.radius;
+        double u=x-cell.cx,v=z-cell.cz;
         if(abs(u)>radius+40 || abs(v)>radius+40) return null;
         if(k!=Kind.PANORAMA && (h&1)==0){double t=u;u=v;v=t;}
         return profile(k,h,u,v,radius);

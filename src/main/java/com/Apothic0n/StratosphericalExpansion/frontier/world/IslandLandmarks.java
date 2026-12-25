@@ -24,11 +24,13 @@ public final class IslandLandmarks {
 
     public static void generate(ChunkAccess chunk,Landforms forms,FrontierSettings settings) {
         if(!settings.enabled(F_ENABLED)) return;
-        var painter=new IslandLandmarks(chunk,settings);
         var cp=chunk.getPos();
+        var cell=forms.cellAt(cp.getMinBlockX(),cp.getMinBlockZ());
+        if(cell==null) return;
+        var painter=new IslandLandmarks(chunk,settings);
         for(int x=cp.getMinBlockX();x<=cp.getMaxBlockX();x++)
             for(int z=cp.getMinBlockZ();z<=cp.getMaxBlockZ();z++) {
-                Shape a=forms.sample(x,z);
+                Shape a=forms.sample(cell,x,z);
                 if(a==null || a.edge()<=-10 && a.kind()!=Kind.TWINS) continue;
                 painter.x=x;painter.z=z;
                 painter.paint(a);

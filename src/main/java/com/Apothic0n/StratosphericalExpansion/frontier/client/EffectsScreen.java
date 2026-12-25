@@ -20,6 +20,7 @@ public final class EffectsScreen extends Screen {
     private final Screen parent;
     private final ParamComparison comparison = new ParamComparison();
     private final EnumMap<LocalEffects, CycleButton<Boolean>> controls = new EnumMap<>(LocalEffects.class);
+    private CycleButton<LocalEffects.Quality> qualityButton;
     private LocalEffects selected = LocalEffects.FOG;
     private FrontierSettings example;
     private int left, top, buttonWidth, panelX, panelWidth;
@@ -54,13 +55,13 @@ public final class EffectsScreen extends Screen {
         super.renderBackground(g,mx,my,partial);
         int right=panelX+panelWidth;
         ControlArt.block((x,y,w,h,color)->g.fill(x,y,x+w,y+h,color),
-                left-6,top-41,right-left+12,201,0xff76604a);
-        g.fill(left-4,top-39,right+4,top+156,0xff241e18);
+                left-6,top-41,right-left+12,225,0xff76604a);
+        g.fill(left-4,top-39,right+4,top+180,0xff241e18);
         g.fillGradient(left-3,top-38,right+3,top-7,0xff875c34,0xff53351e);
         g.fill(left-3,top-38,right+3,top-36,0xff87b852);
         g.fill(left-3,top-7,right+3,top-6,0xff100c09);
-        g.fill(panelX-3,top-1,right+3,top+122,0xff0f0f0e);
-        g.renderOutline(panelX-4,top-2,panelWidth+8,125,0xff6c6051);
+        g.fill(panelX-3,top-1,right+3,top+146,0xff0f0f0e);
+        g.renderOutline(panelX-4,top-2,panelWidth+8,149,0xff6c6051);
     }
 
     static void addButton(ScreenEvent.Init.Post event) {
@@ -89,7 +90,7 @@ public final class EffectsScreen extends Screen {
     @Override protected void init() {
         int total=Math.min(540,width-16);
         left=(width-total)/2;
-        top=(height-118)/2;
+        top=(height-142)/2;
         buttonWidth=Math.min(190,total/2);
         panelX=left+buttonWidth+10;
         panelWidth=total-buttonWidth-10;
@@ -103,7 +104,7 @@ public final class EffectsScreen extends Screen {
             boolean preference=effect==LocalEffects.SOUNDS || effect==LocalEffects.SPRINGS;
             int slot=(total-8)/3;
             int x=preference?left+(effect==LocalEffects.SOUNDS?0:slot+4):left;
-            int y=preference?top+132:top+24*effect.ordinal();
+            int y=preference?top+156:top+24*effect.ordinal();
             var control=CycleButton.onOffBuilder(effect.visible()).create(x,y,preference?slot:buttonWidth,20,
                     text(effect.key()),(button,value)-> {
                         selected=effect;
@@ -111,8 +112,12 @@ public final class EffectsScreen extends Screen {
                     });
             controls.put(effect,addRenderableWidget(control));
         }
+        qualityButton=addRenderableWidget(CycleButton.<LocalEffects.Quality>builder(q -> text(q.key()))
+                .withValues(LocalEffects.Quality.values()).withInitialValue(LocalEffects.quality())
+                .create(left,top+120,buttonWidth,20,text("quality"),
+                        (button,value)->failed=!LocalEffects.setQuality(value)));
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE,b -> onClose())
-                .bounds(left+2*((total-8)/3+4),top+132,total-2*((total-8)/3+4),20).build());
+                .bounds(left+2*((total-8)/3+4),top+156,total-2*((total-8)/3+4),20).build());
     }
 
     @Override public void onClose() { MenuFeedback.play(MenuFeedback.Cue.CLOSE,0); minecraft.setScreen(parent); }
@@ -133,6 +138,12 @@ public final class EffectsScreen extends Screen {
         for (var entry : controls.entrySet()) if (entry.getValue().isHovered()) selected=entry.getKey();
         g.drawCenteredString(font,title.copy().withStyle(net.minecraft.ChatFormatting.BOLD),width/2,top-33,0xffffeeaa);
         g.drawCenteredString(font,text(failed?"failed":"local"),width/2,top-19,failed?0xffff7777:0xfff0e5cf);
+        boolean hovering=controls.values().stream().anyMatch(AbstractWidget::isHovered);
+        if(qualityButton.isHovered() || qualityButton.isFocused() && !hovering) {
+            g.renderOutline(left-1,top+119,buttonWidth+2,22,0xffe6c46c);
+            qualityPreview(g);
+            return;
+        }
         var choice=controls.get(selected);
         g.renderOutline(choice.getX()-1,choice.getY()-1,choice.getWidth()+2,22,0xffe6c46c);
         int h=Math.min(68,panelWidth/3), y=top+3;
@@ -145,7 +156,7 @@ public final class EffectsScreen extends Screen {
                 int x=panelX+i*(w+4);
                 if(selected==LocalEffects.SOUNDS || selected==LocalEffects.SPRINGS)
                     sample(g,x,y,w,h,i==1);
-                else particles(g,x,y,w,h,i==1);
+                else particles(g,x,y,w,h,i==1,selected,LocalEffects.quality().particles);
                 g.drawCenteredString(font,FrontierText.pixel(Component.translatable(i==0?"strato.compare.off":"strato.compare.on")),
                         x+w/2,y+h+3,i==0?0xffeadfc9:0xffb6ef74);
             }
@@ -159,6 +170,25 @@ public final class EffectsScreen extends Screen {
         for (var line:font.split(text(info),panelWidth)) {
             g.drawString(font,line,panelX,descY,0xffefe6ce);
             descY+=font.lineHeight;
+        }
+    }
+
+    private void qualityPreview(GuiGraphics g) {
+        int w=(panelWidth-4)/2, y=top+4;
+        var q=LocalEffects.quality();
+        int cap=ScannerMode.enabled()?ScannerMode.current().motion()>>10:24;
+        int steps=q.fogSteps(cap);
+        g.fillGradient(panelX,y,panelX+w,y+66,0xff557fb4,0xffaccbee);
+        g.flush();
+        DepthFog.example(panelX,y,w,66,100,8,100,steps);
+        particles(g,panelX+w+4,y,w,66,true,LocalEffects.SPLASH,q.particles);
+        g.drawCenteredString(font,text("fog"),panelX+w/2,y+70,0xffeadfc9);
+        g.drawCenteredString(font,text("splash"),panelX+w+4+w/2,y+70,0xffeadfc9);
+        int row=y+85;
+        var label=Component.translatable("strato.effects.quality.desc",steps,q.range,q.particles);
+        for(var line:font.split(FrontierText.pixel(label),panelWidth)) {
+            g.drawString(font,line,panelX,row,0xffefe6ce);
+            row+=font.lineHeight;
         }
     }
 
@@ -185,7 +215,7 @@ public final class EffectsScreen extends Screen {
     }
 
     // The fall and rock are identical in both panels. Only the local particle layer changes.
-    private void particles(GuiGraphics g,int x,int y,int w,int h,boolean enabled) {
+    private void particles(GuiGraphics g,int x,int y,int w,int h,boolean enabled,LocalEffects selected,int count) {
         boolean lava=selected==LocalEffects.SMOKE;
         int mid=x+w/2, end=y+(lava?h*3/5:h*4/5);
         g.fillGradient(x,y,x+w,y+h,0xff466897,0xff9fc2e8);
@@ -200,9 +230,9 @@ public final class EffectsScreen extends Screen {
             g.fill(x,end,x+w,end+2,0xff73cbff);
         }
         if (!enabled) return;
-        double time=(Util.getMillis()%60000)/1000.0;
+        double time=LocalEffects.still()?.42:(Util.getMillis()%60000)/1000.0;
         g.enableScissor(x,y,x+w,y+h);
-        for (int i=0;i<22;i++) {
+        for (int i=0;i<count;i++) {
             double t=(time*(selected==LocalEffects.SPLASH?1.5:.75)+i*.618)%1;
             double drift=Math.sin(i*42.1)*t*w*.32;
             int px=mid+(int)drift;

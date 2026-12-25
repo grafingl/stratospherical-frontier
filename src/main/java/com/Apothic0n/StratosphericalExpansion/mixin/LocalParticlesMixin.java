@@ -21,9 +21,14 @@ public abstract class LocalParticlesMixin {
         var mc = Minecraft.getInstance();
         if (!mc.isSameThread() || mc.level==null || mc.level.dimension()!=Level.OVERWORLD || !ScannerMode.enabled()) return;
         var type = packet.getParticle().getType();
-        if (type==ParticleTypes.SPLASH && FallBurst.SPLASH.matches(packet) && !LocalEffects.SPLASH.visible()
-                || type==ParticleTypes.CLOUD && FallBurst.SPRAY.matches(packet) && !LocalEffects.SPRAY.visible()
-                || type==ParticleTypes.LARGE_SMOKE && FallBurst.COOLING.matches(packet) && !LocalEffects.SMOKE.visible()
-                || type==ParticleTypes.SMOKE && FallBurst.TIP.matches(packet) && !LocalEffects.SMOKE.visible()) ci.cancel();
+        LocalEffects effect;
+        if (type==ParticleTypes.SPLASH && FallBurst.SPLASH.matches(packet)) effect=LocalEffects.SPLASH;
+        else if (type==ParticleTypes.CLOUD && FallBurst.SPRAY.matches(packet)) effect=LocalEffects.SPRAY;
+        else if (type==ParticleTypes.LARGE_SMOKE && FallBurst.COOLING.matches(packet)
+                || type==ParticleTypes.SMOKE && FallBurst.TIP.matches(packet)) effect=LocalEffects.SMOKE;
+        else return;
+        var eye=mc.gameRenderer.getMainCamera().getPosition();
+        int range=LocalEffects.quality().range;
+        if (!effect.visible() || eye.distanceToSqr(packet.getX(),packet.getY(),packet.getZ())>range*range) ci.cancel();
     }
 }

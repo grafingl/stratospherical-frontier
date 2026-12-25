@@ -38,6 +38,8 @@ public final class WaterfallEffects {
     private static final Random random=new Random();
     private static final ArrayList<Map.Entry<BlockPos,Integer>> active=new ArrayList<>(384);
     private static int cursor,tick;
+    private static LocalEffects.Quality quality;
+    private static final ArrayList<Offset> nearby=new ArrayList<>(729);
     private static BlockPos origin;
 
     static {
@@ -99,15 +101,27 @@ public final class WaterfallEffects {
     }
 
     private static void discover(ClientLevel level,Vec3 eye) {
+        if(quality!=LocalEffects.quality()) {
+            clear();
+            quality=LocalEffects.quality();
+            nearby.clear();
+            // Minimum distance between the camera section and the candidate box.
+            for(var d:SECTIONS) {
+                int dx=Math.max(0,Math.abs(d.x)-1)*16;
+                int dy=Math.max(0,Math.abs(d.y)-1)*16;
+                int dz=Math.max(0,Math.abs(d.z)-1)*16;
+                if(dx*dx+dy*dy+dz*dz<quality.range*quality.range) nearby.add(d);
+            }
+        }
         var center=BlockPos.containing(eye);
         if (origin==null || origin.distSqr(center)>32*32) {
             cursor=0;
             origin=center;
         }
         // Bounded work per tick. No chunk loads or whole-world queries.
-        for(int n=0,wet=0;n<40 && wet<5;n++) {
-            Offset d=SECTIONS.get(cursor);
-            cursor=(cursor+1)%SECTIONS.size();
+        for(int n=0,wet=0;n<quality.sections && wet<quality.wet;n++) {
+            Offset d=nearby.get(cursor);
+            cursor=(cursor+1)%nearby.size();
             int x=((center.getX()>>4)+d.x)<<4, y=((center.getY()>>4)+d.y)<<4, z=((center.getZ()>>4)+d.z)<<4;
             if (y<level.getMinBuildHeight() || y>=level.getMaxBuildHeight()) continue;
             var chunk=loaded(level,x,z);
@@ -133,8 +147,8 @@ public final class WaterfallEffects {
     }
 
     private static void remember(ClientLevel level,Vec3 eye,BlockPos p) {
-        if (p.distToCenterSqr(eye)>64*64 || part(level,p)==null || exposed(level,p,0)==null) return;
-        if (sites.size()<384 || sites.containsKey(p)) sites.put(p,tick);
+        if (p.distToCenterSqr(eye)>quality.range*quality.range || part(level,p)==null || exposed(level,p,0)==null) return;
+        if (sites.size()<quality.sites || sites.containsKey(p)) sites.put(p,tick);
     }
 
     @SubscribeEvent public static void update(ClientTickEvent.Post event) {
@@ -154,14 +168,14 @@ public final class WaterfallEffects {
             case DECREASED -> 2;
             case MINIMAL -> 4;
         };
-        int budget=32/rate;
+        int budget=Math.max(4,quality.particles/rate);
         // Rotate the starting point so wide curtains cannot starve the next waterfall.
         active.clear();
         var it=sites.entrySet().iterator();
         while (it.hasNext()) {
             var entry=it.next();
             var p=entry.getKey();
-            if (tick-entry.getValue()>180 || p.distToCenterSqr(eye)>64*64 || loaded(level,p.getX(),p.getZ())==null) {
+            if (tick-entry.getValue()>180 || p.distToCenterSqr(eye)>quality.range*quality.range || loaded(level,p.getX(),p.getZ())==null) {
                 it.remove();
                 continue;
             }
@@ -170,6 +184,8 @@ public final class WaterfallEffects {
         int size=active.size();
         for (int i=0;i<size && budget>=4;i++) {
             var p=active.get(Math.floorMod(tick/rate+i,size)).getKey();
+            // Most remembered points are mid-stream. Bound revalidation on wide curtains.
+            if(i>=quality.sites/2) break;
             Part part=part(level,p);
             if (part==null) { sites.remove(p); continue; }
             boolean end=part==Part.IMPACT || part==Part.MIST;

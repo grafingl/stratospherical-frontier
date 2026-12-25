@@ -80,7 +80,7 @@ public final class DepthFog {
         shader.safeGetUniform("Light").set((float)sky.x,(float)sky.y,(float)sky.z,day);
         shader.safeGetUniform("Rect").set(0f,0f,1f,1f);
         float time = (event.getRenderTick()+partial)*.05f;
-        draw(false,time*(mode.motion()&1023)*.016f,mode.fog(),mode.height(),mode.motion()>>10);
+        draw(false,time*(mode.motion()&1023)*.016f,mode.fog(),mode.height(),LocalEffects.quality().fogSteps(mode.motion()>>10));
     }
 
     static boolean available() { return shader != null; }

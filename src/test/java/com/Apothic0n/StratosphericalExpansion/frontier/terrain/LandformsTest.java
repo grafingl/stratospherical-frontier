@@ -11,6 +11,25 @@ public class LandformsTest {
         return new Landforms(s,155,600,new SkyWaters(s,155,600));
     }
 
+    @Test public void chunkPlansMatchIndividualColumns() {
+        var s=FrontierSettings.DEFAULTS.with(F_FREQUENCY,100).with(W_FREQUENCY,50);
+        var forms=planner(s);
+        var waters=new SkyWaters(s,155,600);
+        int wet=0,land=0;
+        for(int i=-24;i<=24;i++) for(int offset:new int[]{-240,-224,-16,0,208,224}) {
+            int x=i*448+offset,z=-i*448;
+            var a=forms.cellAt(x,z);
+            var b=waters.cellAt(x,z);
+            for(int u=x;u<x+16;u++) for(int v=z;v<z+16;v++) {
+                assertEquals(forms.sample(u,v),forms.sample(a,u,v));
+                assertEquals(waters.sample(u,v),waters.sample(b,u,v));
+                if(a!=null) land++;
+                if(b!=null) wet++;
+            }
+        }
+        assertTrue(wet>0 && land>0);
+    }
+
     @Test public void respectsWaterPrioritySpawnAndMasterSwitch() {
         var config=FrontierSettings.DEFAULTS.with(F_FREQUENCY,100);
         for(var s:List.of(config.with(F_ENABLED,0),config.with(F_FREQUENCY,0),config.with(W_FREQUENCY,100))){

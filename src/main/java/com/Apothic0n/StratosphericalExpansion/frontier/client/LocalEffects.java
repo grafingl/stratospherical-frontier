@@ -17,9 +17,25 @@ public enum LocalEffects {
         return !SPRINGS.visible() || net.minecraft.client.Minecraft.getInstance().options.screenEffectScale().get()==0;
     }
 
+    public enum Quality {
+        LOW(8,24,12,1,8,64), MEDIUM(16,44,24,3,16,192), HIGH(48,64,40,5,32,384);
+        final int steps, range, sections, wet, particles, sites;
+        Quality(int steps,int range,int sections,int wet,int particles,int sites) {
+            this.steps=steps; this.range=range; this.sections=sections;
+            this.wet=wet; this.particles=particles; this.sites=sites;
+        }
+        String key() { return "quality."+name().toLowerCase(Locale.ROOT); }
+        int fogSteps(int world) { return Math.min(world,steps); }
+        static Quality parse(String value) {
+            try { return valueOf(value.trim().toUpperCase(Locale.ROOT)); }
+            catch (IllegalArgumentException ex) { return HIGH; }
+        }
+    }
+
     private static final class Preferences {
+        static Quality quality = Quality.HIGH;
         static final Path FILE = SettingsFiles.configDirectory().resolve("effects.properties");
-        static final EnumSet<LocalEffects> hidden = read(FILE);
+        static final EnumSet<LocalEffects> hidden = read(FILE,q -> quality=q);
     }
 
     String key() { return name().toLowerCase(Locale.ROOT); }
@@ -29,8 +45,16 @@ public enum LocalEffects {
     boolean setVisible(boolean value) {
         if (value) Preferences.hidden.remove(this);
         else Preferences.hidden.add(this);
+        return save();
+    }
+    public static Quality quality() { return Preferences.quality; }
+    static boolean setQuality(Quality value) {
+        Preferences.quality=value;
+        return save();
+    }
+    private static boolean save() {
         try {
-            write(Preferences.FILE, Preferences.hidden);
+            write(Preferences.FILE, Preferences.hidden,quality());
             return true;
         } catch (IOException e) {
             LogUtils.getLogger().warn("Could not save local effects", e);
@@ -39,11 +63,15 @@ public enum LocalEffects {
     }
 
     static EnumSet<LocalEffects> read(Path file) {
+        return read(file,q -> {});
+    }
+    static EnumSet<LocalEffects> read(Path file,java.util.function.Consumer<Quality> quality) {
         var hidden = EnumSet.noneOf(LocalEffects.class);
         if (!Files.isRegularFile(file)) return hidden;
         var props = new Properties();
         try (var input = Files.newInputStream(file)) {
             props.load(input);
+            quality.accept(Quality.parse(props.getProperty("quality","high")));
             for (var effect : values())
                 if ("false".equalsIgnoreCase(props.getProperty(effect.key()))) hidden.add(effect);
         } catch (IOException | IllegalArgumentException e) {
@@ -53,7 +81,11 @@ public enum LocalEffects {
     }
 
     static void write(Path file, EnumSet<LocalEffects> hidden) throws IOException {
+        write(file,hidden,Quality.HIGH);
+    }
+    static void write(Path file, EnumSet<LocalEffects> hidden,Quality quality) throws IOException {
         var props = new Properties();
+        props.setProperty("quality",quality.name());
         for (var effect : values()) props.setProperty(effect.key(), String.valueOf(!hidden.contains(effect)));
         Files.createDirectories(file.getParent());
         try (var output = Files.newOutputStream(file)) {

@@ -71,7 +71,15 @@ public final class SkyWaters {
         return frequency>0 && floorMod(hash(seed+341873128712L*a+132897987541L*b+0x615d),100)<frequency;
     }
 
+    // A 448-block cell boundary always falls on a chunk boundary.
+    // Reuse the immutable plan across all 256 columns of a surface pass.
+    public record Cell(Kind kind,long key,int cx,int cz,double radius,boolean tier) {}
+
     public Site sample(double x,double z) {
+        return sample(cellAt(x,z),x,z);
+    }
+
+    public Cell cellAt(double x,double z) {
         if(frequency==0) return null;
         int a=(int)floor(x/GRID+.5),b=(int)floor(z/GRID+.5);
         long h=hash(seed+341873128712L*a+132897987541L*b+0x615d);
@@ -88,10 +96,18 @@ public final class SkyWaters {
         int cx=a*GRID+floorMod(hash(h+3),2*jitter+1)-jitter;
         int cz=b*GRID+floorMod(hash(h+4),2*jitter+1)-jitter;
         if(cx*(double)cx+cz*(double)cz<pow(protection+radius+65,2)) return null;
-        double u=x-cx,v=z-cz;
+        return new Cell(k,h,cx,cz,radius,tier);
+    }
+
+    public Site sample(Cell cell,double x,double z) {
+        if(cell==null) return null;
+        Kind k=cell.kind;
+        long h=cell.key;
+        var radius=cell.radius;
+        double u=x-cell.cx,v=z-cell.cz;
         if((h&1)==0){double t=u;u=v;v=t;}
         if((h&2)==0) u=-u;
-        return profile(k,h,u,v,radius,tier);
+        return profile(k,h,u,v,radius,cell.tier);
     }
 
     private double radius(Kind k) {

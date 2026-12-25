@@ -21,15 +21,21 @@ public final class WaterIslands {
 
     public static void generate(WorldGenRegion region,RandomState random,ChunkAccess chunk,SkyWaters waters) {
         int x0=chunk.getPos().getMinBlockX(),z0=chunk.getPos().getMinBlockZ();
+        var cell=waters.cellAt(x0,z0);
+        if(cell==null) return;
         Site[] sites=null;
         BlockPos.MutableBlockPos pos=new BlockPos.MutableBlockPos();
         int low=256,high=-64;
         for(int x=x0;x<x0+16;x++) for(int z=z0;z<z0+16;z++) {
-            Site site=waters.sample(x,z);
+            Site site=waters.sample(cell,x,z);
             if(site==null) continue;
             if(site.hole()) {
-                for(int y=chunk.getMinBuildHeight();y<chunk.getMaxBuildHeight();y++)
-                    if(!chunk.getBlockState(pos.set(x,y,z)).isAir()) chunk.setBlockState(pos,AIR.defaultBlockState(),false);
+                for(int i=0;i<chunk.getSectionsCount();i++) {
+                    if(chunk.getSection(i).hasOnlyAir()) continue;
+                    int start=chunk.getSectionYFromSectionIndex(i)<<4;
+                    for(int y=start;y<start+16;y++)
+                        if(!chunk.getBlockState(pos.set(x,y,z)).isAir()) chunk.setBlockState(pos,AIR.defaultBlockState(),false);
+                }
                 continue;
             }
             if(site.upper()==null && site.lower()==null) continue;

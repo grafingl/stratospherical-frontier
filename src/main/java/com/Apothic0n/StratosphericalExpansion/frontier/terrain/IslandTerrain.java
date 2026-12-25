@@ -25,6 +25,8 @@ public final class IslandTerrain {
     private static final Key[] LAYER_KEYS = {Key.LARGE, Key.MEDIUM, Key.SMALL, Key.TINY};
     /** An island is roughly this fraction of a layer scale across. */
     private static final double ISLAND_PER_SCALE = 0.55;
+    private static final double[] LOG_SCALES = java.util.Arrays.stream(LAYER_SCALES)
+            .map(scale -> log2(scale * ISLAND_PER_SCALE)).toArray();
     private static final double LAYER_BANDWIDTH = 1.4;
 
     private static final double[] ACKLAM_A = {-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00};
@@ -472,14 +474,14 @@ public final class IslandTerrain {
         double sum = 0;
         double weights = 0;
         for (int i = 0; i < LAYER_SCALES.length; i++) {
-            double weight = Math.max(0, 1 - Math.abs(logSize - log2(LAYER_SCALES[i] * ISLAND_PER_SCALE)) / LAYER_BANDWIDTH);
+            double weight = Math.max(0, 1 - Math.abs(logSize - LOG_SCALES[i]) / LAYER_BANDWIDTH);
             if (weight > 0) {
                 sum += weight * noises.sample2d(LAYER_KEYS[i], x / LAYER_SCALES[i], z / LAYER_SCALES[i]);
                 weights += weight * weight;
             }
         }
         if (weights == 0) {
-            int nearest = logSize > log2(LAYER_SCALES[0] * ISLAND_PER_SCALE) ? 0 : LAYER_SCALES.length - 1;
+            int nearest = logSize > LOG_SCALES[0] ? 0 : LAYER_SCALES.length - 1;
             return noises.sample2d(LAYER_KEYS[nearest], x / LAYER_SCALES[nearest], z / LAYER_SCALES[nearest]);
         }
         return sum / Math.sqrt(weights);
