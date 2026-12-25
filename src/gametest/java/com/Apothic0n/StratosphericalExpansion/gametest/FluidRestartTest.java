@@ -22,12 +22,25 @@ public final class FluidRestartTest {
     private static final BlockPos water=new BlockPos(4,Y,4), lava=new BlockPos(10,Y,11), edge=new BlockPos(15,Y+6,6);
     private static final BlockPos saved=new BlockPos(5,Y+13,5);
 
+    private static final BlockPos high=new BlockPos(12,310,13);
+
     @SubscribeEvent
     public static void fixture(ChunkEvent.Load event) {
         if(!"create".equals(mode) || !event.isNewChunk() || !(event.getLevel() instanceof ServerLevel level)
                 || level.dimension()!=net.minecraft.world.level.Level.OVERWORLD || !(event.getChunk() instanceof LevelChunk chunk)
                 || chunk.getPos().x!=0 || chunk.getPos().z!=0) return;
         // Direct palette writes deliberately skip LiquidBlock.onPlace and all neighbour updates.
+        if (System.getenv("STRATO_MIST_TEST")!=null) {
+            // A waterfall hanging over uninterrupted air, beyond every mist threshold.
+            for(int y=level.getMinBuildHeight();y<high.getY();y++)
+                place(chunk,new BlockPos(high.getX(),y,high.getZ()),Blocks.AIR);
+            place(chunk,high,Blocks.WATER);
+            var falling=Fluids.FLOWING_WATER.getFlowing(8,true).createLegacyBlock();
+            for(int i=1;i<=96;i++) {
+                var p=high.below(i);
+                chunk.getSection(chunk.getSectionIndex(p.getY())).setBlockState(12,p.getY()&15,13,falling);
+            }
+        }
         place(chunk,water,Blocks.WATER);
         place(chunk,lava,Blocks.LAVA);
         place(chunk,edge.below(),Blocks.STONE);
@@ -61,8 +74,11 @@ public final class FluidRestartTest {
         boolean restart="reload".equals(mode);
         boolean old=level.getFluidState(saved.below(2)).is(Fluids.FLOWING_LAVA);
         String report="flowcheck "+mode+" water="+down+" lava="+hot+" border="+cross+" savedLava="+old;
+        boolean continued=System.getenv("STRATO_MIST_TEST")==null ||
+                level.getFluidState(high.below(restart?125:105)).is(Fluids.FLOWING_WATER);
+        report+=" continued="+continued;
         if(!restart) place(level.getChunk(0,0),saved,Blocks.LAVA);
-        boolean ok=down && hot && cross && old==restart;
+        boolean ok=continued && down && hot && cross && old==restart;
         Files.writeString(level.getServer().getServerDirectory().resolve("flow-"+mode+".txt"),report+"\nRESULT: "+(ok?"PASS":"FAIL")+"\n");
         level.getServer().halt(false);
     }

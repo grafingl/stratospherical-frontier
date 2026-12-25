@@ -1,7 +1,7 @@
 name: Skybound Waters
 on:
   push:
-    branches: [feature/skybound-waters-2.1, feature/ore-controls-2.1]
+    branches: [feature/skybound-waters-2.1, feature/ore-controls-2.1, fix/waterfall-mist-flow]
 permissions:
   contents: read
 jobs:
@@ -50,7 +50,7 @@ jobs:
           mkdir run-worldtest
           cp run-water-survey/{eula.txt,server.properties} run-worldtest/
           for phase in create reload; do
-            STRATO_TEST_PRESET=balanced STRATO_FLOW_TEST=$phase ./gradlew runWorldTest > "$phase.log" 2>&1 || { tail -100 "$phase.log"; exit 1; }
+            STRATO_TEST_PRESET='balanced/extra.mist=100/extra.void_pools=0' STRATO_MIST_TEST=true STRATO_FLOW_TEST=$phase ./gradlew runWorldTest > "$phase.log" 2>&1 || { tail -100 "$phase.log"; exit 1; }
             cat "run-worldtest/flow-$phase.txt"
             grep -q '^RESULT: PASS' "run-worldtest/flow-$phase.txt"
           done

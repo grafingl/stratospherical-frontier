@@ -684,7 +684,7 @@
   "strato.param.extra.fog_quality.less": "Better performance.",
   "strato.param.extra.fog_quality.more": "Smoother density transitions.",
   "strato.param.extra.mist": "Waterfall mist",
-  "strato.param.extra.mist.desc": "Share of long waterfalls over open void that dissolve into spray.",
+  "strato.param.extra.mist.desc": "Share of long waterfalls over open void that produce spray while continuing to fall.",
   "strato.param.extra.mist.less": "Zero disables the effect.",
   "strato.param.extra.mist.more": "Stronger or more frequent effect.",
   "strato.param.extra.cooling": "Lava cooling",

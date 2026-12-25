@@ -51,6 +51,10 @@ public final class LongFalls {
         if (cooled) return level.getBlockState(cursor.move(Direction.UP)).getFluidState().isSource()
                 || !level.getFluidState(cursor).is(Fluids.FLOWING_LAVA)
                 || !level.getFluidState(cursor).getValue(FlowingFluid.FALLING);
+        // Emit mist only as the leading edge crosses the threshold. Older saves
+        // may already have a longer suspended column; let it resume as well.
+        if (!lava && level.getFluidState(cursor.move(Direction.UP)).is(Fluids.FLOWING_WATER)
+                && level.getFluidState(cursor).getValue(FlowingFluid.FALLING)) return false;
         // Keep streams that would feed a lower island or an existing build.
         cursor.set(pos);
         while (cursor.getY() > level.getMinBuildHeight()) {
@@ -62,7 +66,7 @@ public final class LongFalls {
                 FallBurst.SPRAY.send(level,pos,ParticleTypes.CLOUD);
                 FallBurst.SPLASH.send(level,pos,ParticleTypes.SPLASH);
             }
-            level.scheduleTick(pos, fluid.getType(), nearby ? 10 : 80);
+            return false; // Spray must never cancel vanilla spread.
         } else {
             if (!level.getBlockState(pos).is(Blocks.LAVA)) return false;
             level.setBlock(pos,Blocks.BASALT.defaultBlockState(),3);
