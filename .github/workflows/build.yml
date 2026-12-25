@@ -264,3 +264,39 @@ jobs:
           [Настройка скважин и руд](https://github.com/grafingl/stratospherical-frontier/blob/v2.1.1/docs/tfmg.md)
           NOTES
           gh release view v2.1.1 --repo "$GITHUB_REPOSITORY" --json assets,isDraft,isPrerelease --jq '.'
+
+  hotfix-2-1-1-1:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '0db97b2eb0d25ded4ebe8c5f0dfbaad251a7d493' && github.repository == 'grafingl/stratospherical-frontier'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: stratospherical-frontier
+      - name: Publish 2.1.1 Hotfix 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          jar=stratospherical-frontier-2.1.1-hotfix.1.jar
+          mv stratospherical-frontier-2.1.1.jar "$jar"
+          unzip -tq "$jar"
+          unzip -p "$jar" META-INF/neoforge.mods.toml | grep -F 'version="2.1.1"'
+          unzip -p "$jar" assets/strato/shaders/core/abyss.fsh | grep -F 'uniform float ClearRadius'
+          unzip -p "$jar" assets/strato/lang/ru_ru.json | grep -F '"strato.effects.quality.low"'
+          sha256sum "$jar"
+          gh release create v2.1.1-hotfix.1 "$jar" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Stratospherical Frontier 2.1.1 Hotfix 1 — Водопады, туман и оптимизация" --latest --notes-file - <<'NOTES'
+          **Minecraft Java 1.21.1 · NeoForge 21.1 · TerraBlender 4.1.0.8+**
+
+          ## Что изменилось в 2.1.1 Hotfix 1
+          
+          - Водопады продолжают падать после появления брызг. Потокам над бездной больше не требуется обновление соседнего блока.
+          - В меню «Эффекты островов» можно выбрать низкое, среднее или высокое качество. Настройка меняет детализацию тумана, дальность частиц и нагрузку при поиске водопадов.
+          - «Просвет» плавно рассеивает туман только перед твоей камерой от первого лица. Радиус можно выбрать в меню с предпросмотром — 6, 12 или 20 блоков. По умолчанию выбрано 12. Эффект можно отключить. Вокруг других игроков просвет не появляется.
+          - Генератор повторно использует расчёты для островов и водоёмов в пределах чанка и пропускает пустые секции при расчистке водосбросов.
+          
+          Версия внутри мода осталась 2.1.1. Замени старый JAR на клиенте и сервере. Настройки эффектов сохраняются локально. Новый мир создавать не нужно.
+          NOTES
