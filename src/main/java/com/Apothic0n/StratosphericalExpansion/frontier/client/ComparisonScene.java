@@ -56,11 +56,11 @@ final class ComparisonScene {
         for (int i=0;i<5;i++) box(x-13+i*2,y-14-i*2,26-4*i,3,0x973e29+i*0x070402);
     }
 
-    private void stream(int x,boolean lava,boolean evaporate) {
-        int bottom=evaporate?64:96;
+    private void stream(int x,boolean lava,boolean effect) {
+        int bottom=lava && effect?64:96;
         box(x,33,9,bottom-33,lava?0xe64b19:0x3379cf);
         box(x+2,33,3,bottom-33,lava?0xffba24:0x74cffa);
-        if (!evaporate) return;
+        if (!effect) return;
         if (lava) {
             for(int i=0;i<6;i++) box(x-3+i,58+i*4,15-i*2,5,0x474351-i*0x030304);
         } else {
