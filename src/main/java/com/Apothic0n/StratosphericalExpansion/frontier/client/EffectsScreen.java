@@ -99,7 +99,7 @@ public final class EffectsScreen extends Screen {
         example=FrontierSettings.of(java.util.Map.of(
                 DEPTH_FOG.id(),mode.fog()>0?(double)mode.fog():100.0,
                 FOG_HEIGHT.id(),(double)mode.height(),FOG_SPEED.id(),(double)(mode.motion()&1023),
-                FOG_QUALITY.id(),(double)(mode.motion()>>10)));
+                FOG_QUALITY.id(),(double)LocalEffects.quality().fogSteps(mode.motion()>>10)));
         for (var effect : LocalEffects.values()) {
             boolean preference=effect==LocalEffects.SOUNDS || effect==LocalEffects.SPRINGS;
             int slot=(total-8)/3;
@@ -115,7 +115,10 @@ public final class EffectsScreen extends Screen {
         qualityButton=addRenderableWidget(CycleButton.<LocalEffects.Quality>builder(q -> text(q.key()))
                 .withValues(LocalEffects.Quality.values()).withInitialValue(LocalEffects.quality())
                 .create(left,top+120,buttonWidth,20,text("quality"),
-                        (button,value)->failed=!LocalEffects.setQuality(value)));
+                        (button,value)->{
+                            failed=!LocalEffects.setQuality(value);
+                            example=example.with(FOG_QUALITY,value.fogSteps(mode.motion()>>10));
+                        }));
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE,b -> onClose())
                 .bounds(left+2*((total-8)/3+4),top+156,total-2*((total-8)/3+4),20).build());
     }
@@ -138,7 +141,8 @@ public final class EffectsScreen extends Screen {
         for (var entry : controls.entrySet()) if (entry.getValue().isHovered()) selected=entry.getKey();
         g.drawCenteredString(font,title.copy().withStyle(net.minecraft.ChatFormatting.BOLD),width/2,top-33,0xffffeeaa);
         g.drawCenteredString(font,text(failed?"failed":"local"),width/2,top-19,failed?0xffff7777:0xfff0e5cf);
-        boolean hovering=controls.values().stream().anyMatch(AbstractWidget::isHovered);
+        boolean hovering=false;
+        for(var control:controls.values()) if(control.isHovered()) hovering=true;
         if(qualityButton.isHovered() || qualityButton.isFocused() && !hovering) {
             g.renderOutline(left-1,top+119,buttonWidth+2,22,0xffe6c46c);
             qualityPreview(g);

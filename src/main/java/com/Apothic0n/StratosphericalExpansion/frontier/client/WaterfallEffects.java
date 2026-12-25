@@ -78,10 +78,15 @@ public final class WaterfallEffects {
     private static Part part(ClientLevel level,BlockPos p) {
         if (!falling(level.getFluidState(p))) return null;
         boolean floor=p.getY()==level.getMinBuildHeight();
+        boolean up=falling(level.getFluidState(p.above()));
+        var below=p.below();
+        boolean down=falling(level.getFluidState(below));
+        // Mid-column particles are only sampled every eight blocks.
+        if(up && down && (p.getY()&7)!=0) return null;
         var mode=ScannerMode.current();
-        return classify(falling(level.getFluidState(p.above())),falling(level.getFluidState(p.above(2))),
-                falling(level.getFluidState(p.below())),falling(level.getFluidState(p.below(2))),
-                level.isEmptyBlock(p.below()),floor,
+        return classify(up,up && falling(level.getFluidState(p.above(2))),
+                down,down && falling(level.getFluidState(p.below(2))),
+                !down && level.isEmptyBlock(below),floor,
                 floor && VoidFloor.pools(mode.salt(),p.getX(),p.getZ(),mode.percent()),p.getY());
     }
 
@@ -124,6 +129,10 @@ public final class WaterfallEffects {
             cursor=(cursor+1)%nearby.size();
             int x=((center.getX()>>4)+d.x)<<4, y=((center.getY()>>4)+d.y)<<4, z=((center.getZ()>>4)+d.z)<<4;
             if (y<level.getMinBuildHeight() || y>=level.getMaxBuildHeight()) continue;
+            double dx=Math.max(0,Math.abs(eye.x-(x+8))-8);
+            double dy=Math.max(0,Math.abs(eye.y-(y+8))-8);
+            double dz=Math.max(0,Math.abs(eye.z-(z+8))-8);
+            if(dx*dx+dy*dy+dz*dz>quality.range*quality.range) continue;
             var chunk=loaded(level,x,z);
             if (chunk==null) continue;
             var section=chunk.getSection(level.getSectionIndex(y));
@@ -131,6 +140,8 @@ public final class WaterfallEffects {
             wet++;
             // One sample per vertical run plus its endpoints within this section.
             for(int i=0;i<16;i++) for(int k=0;k<16;k++) {
+                double cx=x+i+.5-eye.x,cz=z+k+.5-eye.z;
+                if(cx*cx+cz*cz+dy*dy>quality.range*quality.range) continue;
                 int first=-1;
                 for(int j=0;j<=16;j++) {
                     if (j<16 && falling(section.getFluidState(i,j,k))) {
