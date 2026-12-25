@@ -10,6 +10,7 @@
     }
   ],
   "uniforms": [
+    {"name":"ClearRadius","type":"float","count":1,"values":[0.0]},
     {
       "name": "InverseView",
       "type": "matrix4x4",

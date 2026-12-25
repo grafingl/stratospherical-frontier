@@ -80,27 +80,37 @@ public final class DepthFog {
         shader.safeGetUniform("Light").set((float)sky.x,(float)sky.y,(float)sky.z,day);
         shader.safeGetUniform("Rect").set(0f,0f,1f,1f);
         float time = (event.getRenderTick()+partial)*.05f;
-        draw(false,time*(mode.motion()&1023)*.016f,mode.fog(),mode.height(),LocalEffects.quality().fogSteps(mode.motion()>>10));
+        var camera=event.getCamera();
+        boolean ownView=mc.player!=null && camera.getEntity()==mc.player;
+        int radius=LocalEffects.viewRadius(ownView,mc.options.getCameraType().isFirstPerson(),
+                camera.isDetached(),LocalEffects.radius());
+        shader.safeGetUniform("ClearRadius").set((float)radius);
+        draw(0,time*(mode.motion()&1023)*.016f,mode.fog(),mode.height(),LocalEffects.quality().fogSteps(mode.motion()>>10));
     }
 
     static boolean available() { return shader != null; }
 
     static boolean example(int x,int y,int w,int h,double power,double altitude,double speed,double quality) {
+        return preview(x,y,w,h,power,altitude,speed,quality,-1);
+    }
+
+    static boolean preview(int x,int y,int w,int h,double power,double altitude,double speed,double quality,int radius) {
         if (shader==null) return false;
         var window = Minecraft.getInstance().getWindow();
         float sw=window.getGuiScaledWidth(), sh=window.getGuiScaledHeight();
         shader.setSampler("SceneDepth",noiseTexture());
         shader.safeGetUniform("InverseView").set(new Matrix4f());
-        shader.safeGetUniform("Eye").set(56f,85f,18f);
+        shader.safeGetUniform("Eye").set(56f,radius<0?85f:(float)altitude-39f,18f);
+        shader.safeGetUniform("ClearRadius").set((float)Math.max(0,radius));
         shader.safeGetUniform("Light").set(.56f,.76f,.99f,1f);
         shader.safeGetUniform("Rect").set(x/sw,1-(y+h)/sh,w/sw,h/sh);
-        draw(true,(float)((net.minecraft.Util.getMillis()%3600000)*.000016*speed),power,altitude,quality);
+        draw(radius<0?1:2,(float)((net.minecraft.Util.getMillis()%3600000)*.000016*speed),power,altitude,quality);
         return true;
     }
 
-    private static void draw(boolean demo,float drift,double power,double altitude,double steps) {
+    private static void draw(int demo,float drift,double power,double altitude,double steps) {
         var old = RenderSystem.getShader();
-        shader.safeGetUniform("Demo").set(demo ? 1f : 0f);
+        shader.safeGetUniform("Demo").set((float)demo);
         shader.safeGetUniform("Flow").set(drift,(float)power/100,(float)altitude,(float)steps);
         shader.setSampler("NoiseMap",noiseTexture());
         RenderSystem.enableBlend();

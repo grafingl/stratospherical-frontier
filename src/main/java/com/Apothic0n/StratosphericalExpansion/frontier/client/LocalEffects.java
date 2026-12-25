@@ -33,10 +33,20 @@ public enum LocalEffects {
         }
     }
 
+    static final java.util.List<Integer> RADII=java.util.List.of(0,6,12,20);
+    static int viewRadius(boolean ownView,boolean firstPerson,boolean detached,int radius) {
+        return ownView && firstPerson && !detached ? radius : 0;
+    }
+    static int radius() { return Preferences.radius; }
+    static boolean setRadius(int value) {
+        Preferences.radius=value;
+        return save();
+    }
     private static final class Preferences {
+        static int radius=12;
         static Quality quality = Quality.HIGH;
         static final Path FILE = SettingsFiles.configDirectory().resolve("effects.properties");
-        static final EnumSet<LocalEffects> hidden = read(FILE,q -> quality=q);
+        static final EnumSet<LocalEffects> hidden = read(FILE,q -> quality=q,r -> radius=r);
     }
 
     String key() { return name().toLowerCase(Locale.ROOT); }
@@ -55,7 +65,7 @@ public enum LocalEffects {
     }
     private static boolean save() {
         try {
-            write(Preferences.FILE, Preferences.hidden,quality());
+            write(Preferences.FILE, Preferences.hidden,quality(),radius());
             return true;
         } catch (IOException e) {
             LogUtils.getLogger().warn("Could not save local effects", e);
@@ -67,11 +77,17 @@ public enum LocalEffects {
         return read(file,q -> {});
     }
     static EnumSet<LocalEffects> read(Path file,java.util.function.Consumer<Quality> quality) {
+        return read(file,quality,r -> {});
+    }
+    static EnumSet<LocalEffects> read(Path file,java.util.function.Consumer<Quality> quality,
+                                      java.util.function.IntConsumer radius) {
         var hidden = EnumSet.noneOf(LocalEffects.class);
         if (!Files.isRegularFile(file)) return hidden;
         var props = new Properties();
         try (var input = Files.newInputStream(file)) {
             props.load(input);
+            String saved=props.getProperty("clearRadius","12");
+            radius.accept(RADII.stream().filter(r -> r.toString().equals(saved)).findFirst().orElse(12));
             quality.accept(Quality.parse(props.getProperty("quality","high")));
             for (var effect : values())
                 if ("false".equalsIgnoreCase(props.getProperty(effect.key()))) hidden.add(effect);
@@ -85,7 +101,11 @@ public enum LocalEffects {
         write(file,hidden,Quality.HIGH);
     }
     static void write(Path file, EnumSet<LocalEffects> hidden,Quality quality) throws IOException {
+        write(file,hidden,quality,12);
+    }
+    static void write(Path file,EnumSet<LocalEffects> hidden,Quality quality,int radius) throws IOException {
         var props = new Properties();
+        props.setProperty("clearRadius",Integer.toString(radius));
         props.setProperty("quality",quality.name());
         for (var effect : values()) props.setProperty(effect.key(), String.valueOf(!hidden.contains(effect)));
         Files.createDirectories(file.getParent());

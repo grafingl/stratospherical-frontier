@@ -6,6 +6,7 @@ uniform vec3 Eye;
 uniform vec4 Flow; // drift, density, upper elevation, ray steps
 uniform vec4 Light; // sky colour and daylight
 uniform float Demo;
+uniform float ClearRadius; // Local first-person view only, in blocks.
 in vec2 uv;
 out vec4 fragColor;
 
@@ -45,7 +46,7 @@ void main() {
             float u = floor(abs(d.x)*95.)/95./r;
             float v = floor(d.y*95.)/95.;
             if (u<1. && v < .055*(1.-u*u) && v > -.22*(1.-u)+.009*sin(d.x*137.)) {
-                stop = 82.+a*28.;
+                stop = Demo>1.5 ? 5.+a*3. : 82.+a*28.;
                 sky = v>-.01 ? vec3(.32,.54,.28) : vec3(.22,.25,.31)+.032*sin(floor(d.x*85.));
                 sky = mix(sky,vec3(.68,.81,.94),.065*a);
             }
@@ -60,6 +61,8 @@ void main() {
     float dy = abs(dir.y)<.00001 ? .00001 : dir.y;
     vec2 hit = (vec2(-102.,49.)+Flow.z-Eye.y)/dy;
     float nearD = max(0.,min(hit.x,hit.y));
+    // Skip the clear part of the ray. Geometry inside it receives no fog.
+    nearD = max(nearD,ClearRadius);
     float farD = min(min(950.,stop),max(hit.x,hit.y));
     float trans = 1.;
     vec3 sum = vec3(0.);
@@ -73,6 +76,7 @@ void main() {
             float travel = nearD+(float(i)+jitter)*stepSize;
             vec3 p = Eye+dir*travel;
             float rho = field(p);
+            if (ClearRadius>0.) rho *= smoothstep(ClearRadius,ClearRadius+8.,travel);
             if (rho<.001) continue;
             float sun = field(p+vec3(6.,10.,-3.));
             float lighting = clamp(.35+.57*(rho-sun)+.28*(p.y-Flow.z)/50.,.05,1.);

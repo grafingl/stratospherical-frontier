@@ -21,6 +21,7 @@ public final class EffectsScreen extends Screen {
     private final ParamComparison comparison = new ParamComparison();
     private final EnumMap<LocalEffects, CycleButton<Boolean>> controls = new EnumMap<>(LocalEffects.class);
     private CycleButton<LocalEffects.Quality> qualityButton;
+    private CycleButton<Integer> radiusButton;
     private LocalEffects selected = LocalEffects.FOG;
     private FrontierSettings example;
     private int left, top, buttonWidth, panelX, panelWidth;
@@ -104,7 +105,7 @@ public final class EffectsScreen extends Screen {
             boolean preference=effect==LocalEffects.SOUNDS || effect==LocalEffects.SPRINGS;
             int slot=(total-8)/3;
             int x=preference?left+(effect==LocalEffects.SOUNDS?0:slot+4):left;
-            int y=preference?top+156:top+24*effect.ordinal();
+            int y=preference?top+156:top+21*effect.ordinal();
             var control=CycleButton.onOffBuilder(effect.visible()).create(x,y,preference?slot:buttonWidth,20,
                     text(effect.key()),(button,value)-> {
                         selected=effect;
@@ -114,11 +115,16 @@ public final class EffectsScreen extends Screen {
         }
         qualityButton=addRenderableWidget(CycleButton.<LocalEffects.Quality>builder(q -> text(q.key()))
                 .withValues(LocalEffects.Quality.values()).withInitialValue(LocalEffects.quality())
-                .create(left,top+120,buttonWidth,20,text("quality"),
+                .create(left,top+105,buttonWidth,20,text("quality"),
                         (button,value)->{
                             failed=!LocalEffects.setQuality(value);
                             example=example.with(FOG_QUALITY,value.fogSteps(mode.motion()>>10));
                         }));
+        radiusButton=addRenderableWidget(CycleButton.<Integer>builder(r -> r==0
+                ? text("radius.off") : Component.literal(r.toString()))
+                .withValues(LocalEffects.RADII).withInitialValue(LocalEffects.radius())
+                .create(left,top+126,buttonWidth,20,text("radius"),
+                        (button,value)->failed=!LocalEffects.setRadius(value)));
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE,b -> onClose())
                 .bounds(left+2*((total-8)/3+4),top+156,total-2*((total-8)/3+4),20).build());
     }
@@ -143,8 +149,13 @@ public final class EffectsScreen extends Screen {
         g.drawCenteredString(font,text(failed?"failed":"local"),width/2,top-19,failed?0xffff7777:0xfff0e5cf);
         boolean hovering=false;
         for(var control:controls.values()) if(control.isHovered()) hovering=true;
+        if(radiusButton.isHovered() || radiusButton.isFocused() && !hovering && !qualityButton.isHovered()) {
+            g.renderOutline(left-1,top+125,buttonWidth+2,22,0xffe6c46c);
+            radiusPreview(g);
+            return;
+        }
         if(qualityButton.isHovered() || qualityButton.isFocused() && !hovering) {
-            g.renderOutline(left-1,top+119,buttonWidth+2,22,0xffe6c46c);
+            g.renderOutline(left-1,top+104,buttonWidth+2,22,0xffe6c46c);
             qualityPreview(g);
             return;
         }
@@ -174,6 +185,25 @@ public final class EffectsScreen extends Screen {
         for (var line:font.split(text(info),panelWidth)) {
             g.drawString(font,line,panelX,descY,0xffefe6ce);
             descY+=font.lineHeight;
+        }
+    }
+
+    private void radiusPreview(GuiGraphics g) {
+        int w=(panelWidth-4)/2,y=top+4;
+        int radius=LocalEffects.radius()==0?12:LocalEffects.radius();
+        g.flush();
+        for(int i=0;i<2;i++) {
+            int x=panelX+i*(w+4);
+            DepthFog.preview(x,y,w,62,100,8,LocalEffects.still()?0:100,
+                    LocalEffects.quality().fogSteps(24),i==0?0:radius);
+        }
+        g.drawCenteredString(font,text("radius.off"),panelX+w/2,y+65,0xffeadfc9);
+        g.drawCenteredString(font,Component.translatable("strato.effects.radius.blocks",radius),
+                panelX+w+4+w/2,y+65,0xffb6ef74);
+        int row=y+80;
+        for(var line:font.split(text(DepthFog.available()?"radius.desc":"unavailable"),panelWidth)) {
+            g.drawString(font,line,panelX,row,0xffefe6ce);
+            row+=font.lineHeight;
         }
     }
 
