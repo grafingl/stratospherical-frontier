@@ -19,7 +19,8 @@ public enum LocalEffects {
 
     public enum Quality {
         LOW(8,24,12,1,8,64), MEDIUM(16,44,24,3,16,192), HIGH(48,64,40,5,32,384);
-        final int steps, range, sections, wet, particles, sites;
+        public final int range;
+        final int steps, sections, wet, particles, sites;
         Quality(int steps,int range,int sections,int wet,int particles,int sites) {
             this.steps=steps; this.range=range; this.sections=sections;
             this.wet=wet; this.particles=particles; this.sites=sites;
