@@ -28,6 +28,9 @@ public class StratosphericalExpansion {
         StratoBlocks.ITEMS.register(eventBus);
         FrontierRegistry.register(eventBus);
         ScannerMode.register(eventBus);
+        if (net.neoforged.fml.ModList.get().getModContainerById("tfmg")
+                .map(mod -> mod.getModInfo().getVersion().toString().equals("1.3.3a-community")).orElse(false))
+            NeoForge.EVENT_BUS.addListener(com.Apothic0n.StratosphericalExpansion.frontier.tfmg.CommunityOil::load);
         NeoForge.EVENT_BUS.addListener(VoidFloor::onLoad);
         NeoForge.EVENT_BUS.addListener(ExposedFluids::onLoad);
         NeoForge.EVENT_BUS.addListener(ExposedFluids::tick);

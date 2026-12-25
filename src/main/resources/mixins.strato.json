@@ -7,6 +7,14 @@
     "defaultRequire": 1
   },
   "mixins": [
+    "TfmgCeChunkMixin",
+    "TfmgCeConfigMixin",
+    "TfmgCeDepositMixin",
+    "TfmgCeEntityMixin",
+    "TfmgCeHammerMixin",
+    "TfmgCePumpMixin",
+    "TfmgCeReservoirMixin",
+    "TfmgCeScannerMixin",
     "TfmgDepositMixin",
     "TfmgBedrockMixin",
     "TfmgWellMixin",

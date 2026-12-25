@@ -673,7 +673,7 @@
   "strato.param.extra.hidden_rooms.on": "Комнаты только внутри островов.",
   "strato.param.extra.hidden_rooms.off": "Обычный выбор места.",
   "strato.param.extra.island_oil": "Привязка нефти к бедроку",
-  "strato.param.extra.island_oil.desc": "Для островов с TFMG 1.2.2. Чтобы убрать нефть, отключи «Генерация нефти».",
+  "strato.param.extra.island_oil.desc": "Для островов с TFMG 1.2.2 / CE 1.3.3a. Чтобы убрать нефть, отключи «Генерация нефти».",
   "strato.param.extra.island_oil.on": "Скважины и сканер учитывают бедрок острова.",
   "strato.param.extra.island_oil.off": "Работают исходные правила TFMG.",
   "strato.param.extra.depth_fog": "Густота тумана внизу",

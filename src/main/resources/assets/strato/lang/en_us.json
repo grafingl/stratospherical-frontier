@@ -673,7 +673,7 @@
   "strato.param.extra.hidden_rooms.on": "Only allow monster rooms inside islands.",
   "strato.param.extra.hidden_rooms.off": "Use vanilla or original mod behaviour.",
   "strato.param.extra.island_oil": "Oil on island bedrock",
-  "strato.param.extra.island_oil.desc": "Needs TFMG 1.2.2. Use Generate oil to stop new deposits.",
+  "strato.param.extra.island_oil.desc": "Needs TFMG 1.2.2 / CE 1.3.3a. Use Generate oil to stop new deposits.",
   "strato.param.extra.island_oil.on": "Match wells and scanners to island bedrock.",
   "strato.param.extra.island_oil.off": "Use original TFMG rules.",
   "strato.param.extra.depth_fog": "Void fog",

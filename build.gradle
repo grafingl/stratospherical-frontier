@@ -85,6 +85,7 @@ neoForge {
 }
 
 dependencies {
+    compileOnly "curse.maven:tfmg-community-edition-1653026:9482161"
     implementation "curse.maven:terrablender-neoforge-940057:${terrablender_file_id}"
     testImplementation 'junit:junit:4.13.2'
 }
@@ -129,4 +130,9 @@ tasks.register('renderIllustrations', JavaExec) {
 tasks.register('exportCompileClasspath', Copy) {
     from configurations.compileClasspath
     into layout.buildDirectory.dir('deps')
+}
+
+// In a dedicated test directory only, let the GameTest server generate real islands.
+if (System.getenv('STRATO_OIL_PHASE') == 'islands') {
+    sourceSets.gametest.resources.srcDir 'src/gametest/islands'
 }

@@ -11,9 +11,15 @@ public final class TfmgPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
         if (mixin.endsWith(".YungCaveMixin")) return LoadingModList.get().getMods().stream().anyMatch(m -> "bettercaves".equals(m.getModId()));
         if (!mixin.contains(".mixin.Tfmg")) return true;
-        return LoadingModList.get().getMods().stream().anyMatch(mod ->
-                "tfmg".equals(mod.getModId()) && "1.2.2".equals(mod.getVersion().toString())
-                        && "Create: The Factory Must Grow".equals(mod.getDisplayName()));
+        return LoadingModList.get().getMods().stream().anyMatch(mod -> {
+            if (!"tfmg".equals(mod.getModId())) return false;
+            String version = mod.getVersion().toString();
+            boolean community = "1.3.3a-community".equals(version);
+            if (mixin.contains(".mixin.TfmgCe")) return community;
+            if (community) return mixin.endsWith(".TfmgBedrockMixin") || mixin.endsWith(".TfmgWellMixin")
+                    || mixin.endsWith(".TfmgPumpMixin");
+            return "1.2.2".equals(version) && "Create: The Factory Must Grow".equals(mod.getDisplayName());
+        });
     }
 
     @Override public void onLoad(String name) {}
