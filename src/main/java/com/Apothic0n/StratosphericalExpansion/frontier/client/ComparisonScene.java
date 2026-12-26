@@ -104,6 +104,26 @@ final class ComparisonScene {
                 box(35+i*14,y,4,8,0x4c8836);
                 box(36+i*14,y-3,3,3,0xffcb45);
             }
+        } else if (p.id().startsWith("sphere.")) {
+            land(72,14,71,86,true);
+            String key = p.id();
+            int count = key.endsWith("spacing") ? (high?1:3)
+                    : key.endsWith("chance") || key.endsWith("_weight") ? (high?3:0)
+                    : key.endsWith("enabled") && !high ? 0 : 1;
+            int y = key.endsWith("_depth") ? (high?66:34) : 50;
+            int radius = key.endsWith("_diameter") ? (high?27:9) : 17;
+            int shell = key.endsWith("_layers") && high ? 9 : 4;
+            for (int n=0;n<count;n++) {
+                int center = count==1 ? 72 : 32+40*n;
+                for (int x=-radius;x<=radius;x++) for (int dy=-radius;dy<=radius;dy++) {
+                    int d=x*x+dy*dy;
+                    if (d>radius*radius) continue;
+                    boolean liquid = d<(radius-shell)*(radius-shell) && (!key.endsWith("fill") || high || dy>5);
+                    box(center+x,y+dy,1,1,liquid?0x120f22:0x373645);
+                }
+                box(center-3,y-3,7,7,0xb9975a);
+                if (key.endsWith("reserves") || key.endsWith("file")) box(center-10,y+6,high?20:5,3,0xffc257);
+            }
         } else if (p.id().startsWith("oil.")) {
             land(72,20,68,76,true);
             int y = p.unit()==FrontierParam.Unit.HEIGHT ? (high?37:65) : 61;

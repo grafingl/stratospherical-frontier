@@ -20,6 +20,7 @@ public record FrontierParam(String id, Category category, Kind kind, Unit unit, 
             return defaultValue;
         }
         double clamped = Mth.clamp(value, min, max);
+        if (id.startsWith("sphere.") && step == 2) return min + Math.round((clamped - min) / step) * step;
         return step > 0 ? Math.round(clamped / step) * step : clamped;
     }
 

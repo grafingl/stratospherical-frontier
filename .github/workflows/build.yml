@@ -301,8 +301,8 @@ jobs:
           Версия внутри мода осталась 2.1.1. Замени старый JAR на клиенте и сервере. Настройки эффектов сохраняются локально. Новый мир создавать не нужно.
           NOTES
 
-  release-2-1-1-oil-1:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '4f96580bd91f79ca44648857a5dafb0de5470828' && github.repository == 'grafingl/stratospherical-frontier'
+  release-2-1-2:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '671918c9516380cab5df1b515379fa5c14fa6cee' && github.repository == 'grafingl/stratospherical-frontier'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -311,24 +311,27 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: stratospherical-frontier
-      - name: Publish 2.1.1 Oil 1
+      - name: Publish 2.1.2
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          jar=stratospherical-frontier-2.1.1-oil.1.jar
+          jar=stratospherical-frontier-2.1.2.jar
           unzip -tq "$jar"
-          unzip -p "$jar" META-INF/neoforge.mods.toml | grep -F 'version="2.1.1-oil.1"'
-          unzip -p "$jar" mixins.strato.json | grep -F '"TfmgCeReservoirMixin"'
+          unzip -p "$jar" META-INF/neoforge.mods.toml | grep -F 'version="2.1.2"'
+          unzip -p "$jar" mixins.strato.json | grep -F '"TfmgCeSpheresMixin"'
           sha256sum "$jar"
-          gh release create v2.1.1-oil.1 "$jar" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Stratospherical Frontier 2.1.1 Oil 1 — Нефть TFMG Community Edition" --latest --notes-file - <<'NOTES'
+          gh release create v2.1.2 "$jar" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Stratospherical Frontier 2.1.2 — Нефтяные сферы" --latest --notes-file - <<'NOTES'
           **Minecraft Java 1.21.1 · NeoForge 21.1 · TerraBlender 4.1.0.8+**
 
-          - Поддержка нефти TFMG Community Edition 1.3.3a на островах. TFMG 1.2.2 по-прежнему поддерживается.
-          - У каждого чанка один общий запас нефти, от 1 до 100. Максимум задаёт `depositMaxReserves` в `tfmg-common.toml`.
-          - Запас пропадает, когда в чанке удалён последний блок залежи.
-          - Молоток показывает запас нефти в чанке, сканер ищет залежи в загруженных чанках 7 × 7.
+          - С TFMG Community Edition 1.3.3a нефть теперь залегает в камне Верхнего мира сферами диаметром от 5 до 21 блока. Бедрок для них не нужен.
+          - Сфера состоит из оболочки, жидкой нефти внутри и ядра с запасом для насоса. Чем больше сфера, тем больше запас.
+          - Новый блок «Сжатая нефть» образует оболочку. Для добычи нужна алмазная кирка или лучше.
+          - На вкладке «Руда» 17 настроек сфер: шанс, расстояние, глубина, размеры, заполнение, запас и толщина оболочки. Общие значения для всех миров хранятся в `config/strato-oil.toml`.
+          - Обычные залежи и скважины TFMG CE в Верхнем мире заменены сферами. Для TFMG 1.2.2 всё остаётся по-прежнему.
 
-          Проверка в игре с TFMG CE ещё не проводилась. Перед установкой сделай копию мира. Замени прежний JAR на клиенте и сервере.
+          Сферы появляются только в новых чанках, старые залежи и их запас сохраняются. Перед обновлением сделай копию мира. Замени прежний JAR на клиенте и сервере.
+
+          [Настройка нефтяных сфер](https://github.com/grafingl/stratospherical-frontier/blob/v2.1.2/docs/tfmg.md)
           NOTES

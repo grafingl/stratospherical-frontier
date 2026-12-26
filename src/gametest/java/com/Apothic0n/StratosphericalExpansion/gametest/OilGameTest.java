@@ -2,6 +2,9 @@ package com.Apothic0n.StratosphericalExpansion.gametest;
 
 import com.Apothic0n.StratosphericalExpansion.frontier.tfmg.CommunityOil;
 import com.Apothic0n.StratosphericalExpansion.frontier.tfmg.IslandOil;
+import com.Apothic0n.StratosphericalExpansion.frontier.tfmg.SphereMath;
+import com.Apothic0n.StratosphericalExpansion.frontier.tfmg.SphereConfig;
+import com.Apothic0n.StratosphericalExpansion.core.objects.StratoBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -27,8 +30,49 @@ public final class OilGameTest {
     @GameTest(template = "oil_lab")
     public static void oilLifecycle(GameTestHelper helper) {
         var level = helper.getLevel();
+        if ("rock".equals(System.getenv("STRATO_OIL_PHASE"))) {
+            int[] counts = new int[3];
+            int crossed = 0;
+            var shell = StratoBlocks.COMPRESSED_CRUDE.get();
+            var oil = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("tfmg:crude_oil")).orElseThrow();
+            for (int x=-9; x<=9; x++) for (int z=-9; z<=9; z++) {
+                var chunk = level.getChunk(x,z);
+                int amount = CommunityOil.reserves(chunk);
+                if (amount == 0) continue;
+                var center = chunk.getPos().getBlockAt(8,level.getMinBuildHeight(),8);
+                while (center.getY() < level.getMaxBuildHeight() && !level.getBlockState(center).is(IslandOil.DEPOSIT))
+                    center = center.above();
+                if (center.getY() >= level.getMaxBuildHeight()) throw new AssertionError("Missing core");
+                int r=0;
+                for (int i=1;i<=10;i++) {
+                    var state=level.getBlockState(center.above(i));
+                    if (!state.is(shell) && !state.is(oil)) break;
+                    r=i;
+                }
+                if (r<2) throw new AssertionError("Missing shell at "+center);
+                int tier=SphereMath.tier(r);
+                int inner=SphereMath.inside(r, SphereConfig.LAYERS[tier].get());
+                int fluid=0;
+                for (int a=-r;a<=r;a++) for (int b=-r;b<=r;b++) for (int c=-r;c<=r;c++) {
+                    int d=a*a+b*b+c*c;
+                    if (d==0 || d>r*(r+1)) continue;
+                    var state=level.getBlockState(center.offset(a,b,c));
+                    if (SphereMath.liquid(inner,SphereConfig.FILL.get(),d,b)) {
+                        if (!state.is(oil) || !state.getFluidState().isSource()) throw new AssertionError("Missing source "+center.offset(a,b,c)+" "+state);
+                        fluid++;
+                    } else if (!state.is(shell)) throw new AssertionError("Hole in shell "+center.offset(a,b,c));
+                }
+                if (fluid==0 || amount<1 || amount>100) throw new AssertionError("Empty or invalid sphere");
+                if (counts[tier]++ == 0) checkHammer(level,center,amount);
+                if (r>=8) crossed++;
+            }
+            System.out.println("Sphere verification "+java.util.Arrays.toString(counts)+" crossing borders "+crossed);
+            if (counts[0]*counts[1]*counts[2]==0 || crossed==0) throw new AssertionError("Missing sphere type");
+            helper.succeed();
+            return;
+        }
         if ("islands".equals(System.getenv("STRATO_OIL_PHASE"))) {
-            if (!IslandOil.active(level)) throw new AssertionError("Island generator inactive");
+            if (com.Apothic0n.StratosphericalExpansion.frontier.world.FrontierWorlds.terrainOf(level.getChunkSource().randomState()) == null) throw new AssertionError("Island generator inactive");
             int found = 0, eligible = 0;
             for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) {
                 var candidate = level.getChunk(x, z);
@@ -76,6 +120,27 @@ public final class OilGameTest {
         checkGrid(entity, true);
         level.setBlockAndUpdate(base, Blocks.BEDROCK.defaultBlockState());
         checkGrid(entity, false);
+        level.removeBlock(base.above(2),false);
+        level.setBlockAndUpdate(base, IslandOil.DEPOSIT.defaultBlockState());
+        var pipe=BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("tfmg:industrial_pipe")).orElseThrow();
+        var pump=BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("tfmg:pumpjack_base")).orElseThrow();
+        level.setBlockAndUpdate(base.above(),pipe.defaultBlockState());
+        level.setBlockAndUpdate(base.above(2),pump.defaultBlockState());
+        try {
+            var be=level.getBlockEntity(base.above(2));
+            var type=be.getClass();
+            type.getMethod("findDeposit").invoke(be);
+            if (!base.equals(type.getField("deposit").get(be))) throw new AssertionError("Pump missed deposit");
+            type.getField("miningRate").setInt(be, 16);
+            type.getMethod("process").invoke(be);
+            var tank=type.getField("tank").get(be);
+            if ((int)tank.getClass().getMethod("getFluidAmount").invoke(tank)!=16) throw new AssertionError("Tank did not fill");
+            level.removeBlock(base,false);
+            type.getMethod("process").invoke(be);
+            if ((int)tank.getClass().getMethod("getFluidAmount").invoke(tank)!=16) throw new AssertionError("Phantom pumping");
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
         // Two separate launches in the same flat GameTest world. Keep the fixture
         // outside the structure that the framework clears between test runs.
         String phase = System.getenv("STRATO_OIL_PHASE");

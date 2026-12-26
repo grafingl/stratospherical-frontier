@@ -1,5 +1,6 @@
 {
   "values": [
+    "strato:compressed_crude",
     "strato:coin_ore",
     "strato:deepslate_coin_ore"
   ]

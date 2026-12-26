@@ -129,6 +129,10 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
         setScrollAmount(0);
     }
 
+    void syncFileToggle() {
+        for (Row row : children()) if (row instanceof ParamRow control && control.param.id().equals("sphere.file")) row.sync();
+    }
+
     /** Brings every row back in line with the settings, after a preset or reset changed many values at once. */
     public void syncAll() {
         children().forEach(Row::sync);
@@ -384,10 +388,14 @@ public final class ParamList extends ContainerObjectSelectionList<ParamList.Row>
 
             void show(double value) {
                 this.value = Mth.clamp((value - param.min()) / (param.max() - param.min()), 0, 1);
+                if (param.id().startsWith("sphere.") && param.id().endsWith("_weight"))
+                    this.value = value <= 100 ? value * .008 : .8 + (value-100)/49500;
                 updateMessage();
             }
 
             private double current() {
+                if (param.id().startsWith("sphere.") && param.id().endsWith("_weight"))
+                    return param.clamp(value <= .8 ? value * 125 : 100 + (value-.8)*49500);
                 return param.clamp(param.min() + value * (param.max() - param.min()));
             }
 

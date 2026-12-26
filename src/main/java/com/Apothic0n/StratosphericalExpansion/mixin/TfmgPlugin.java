@@ -1,5 +1,6 @@
 package com.Apothic0n.StratosphericalExpansion.mixin;
 
+import com.Apothic0n.StratosphericalExpansion.frontier.tfmg.SphereConfig;
 import net.neoforged.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -14,10 +15,9 @@ public final class TfmgPlugin implements IMixinConfigPlugin {
         return LoadingModList.get().getMods().stream().anyMatch(mod -> {
             if (!"tfmg".equals(mod.getModId())) return false;
             String version = mod.getVersion().toString();
-            boolean community = "1.3.3a-community".equals(version);
+            boolean community = SphereConfig.COMMUNITY_VERSION.equals(version);
             if (mixin.contains(".mixin.TfmgCe")) return community;
-            if (community) return mixin.endsWith(".TfmgBedrockMixin") || mixin.endsWith(".TfmgWellMixin")
-                    || mixin.endsWith(".TfmgPumpMixin");
+            if (community) return mixin.endsWith(".TfmgPumpMixin");
             return "1.2.2".equals(version) && "Create: The Factory Must Grow".equals(mod.getDisplayName());
         });
     }

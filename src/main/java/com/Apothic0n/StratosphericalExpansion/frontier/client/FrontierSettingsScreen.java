@@ -7,6 +7,7 @@ import com.Apothic0n.StratosphericalExpansion.frontier.settings.ActiveSettings;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParam;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierParams;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierPresets;
+import com.Apothic0n.StratosphericalExpansion.frontier.tfmg.SphereConfig;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierSettings;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.IslandGenerationFile;
 import com.Apothic0n.StratosphericalExpansion.frontier.settings.SettingsFiles;
@@ -102,7 +103,7 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         this.parent = parent;
         this.context = context;
         FrontierSettings pending = ActiveSettings.pendingNewWorld();
-        this.settings = pending != null ? pending : SettingsFiles.configuredNewWorldSettings();
+        this.settings = SphereConfig.forEditor(pending != null ? pending : SettingsFiles.configuredNewWorldSettings());
         this.base = settings;
         this.presetName = FrontierPresets.matching(settings).map(FrontierPresets.Preset::id).orElse("custom");
         this.baseName = presetName;
@@ -268,8 +269,8 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
     }
 
     private void applySettings(FrontierSettings next, String name) {
-        settings = next;
-        base = next;
+        settings = SphereConfig.forEditor(next);
+        base = settings;
         baseName = name;
         presetName = name;
         paramTabs.forEach(tab -> tab.list.syncAll());
@@ -300,6 +301,13 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
             return;
         }
         settings = settings.with(param, value);
+        if (param == FrontierParams.SPHERE_FILE) {
+            settings = SphereConfig.forEditor(settings);
+            paramTabs.forEach(tab -> tab.list.syncAll());
+        } else if (param.id().startsWith("sphere.") && settings.enabled(FrontierParams.SPHERE_FILE)) {
+            settings = settings.with(FrontierParams.SPHERE_FILE, 0);
+            paramTabs.forEach(tab -> tab.list.syncFileToggle());
+        }
         presetName = FrontierPresets.matching(settings).map(FrontierPresets.Preset::id).orElse("custom");
         settingsChanged();
     }
@@ -410,9 +418,14 @@ public final class FrontierSettingsScreen extends Screen implements ParamList.Ho
         void rebuild() {
             list.clear();
             if (category == FrontierParam.Category.ORES) {
-                list.addHeader(Component.translatable("strato.ore.oil"));
-                FrontierParams.all().stream().filter(p -> p == FrontierParams.ISLAND_OIL || p.id().startsWith("oil."))
-                        .filter(this::shown).forEach(list::addParam);
+                if (SphereConfig.supported()) {
+                    list.addHeader(Component.translatable("strato.oil.spheres"));
+                    FrontierParams.all().stream().filter(p -> p.id().startsWith("sphere.")).forEach(list::addParam);
+                } else {
+                    list.addHeader(Component.translatable("strato.ore.oil"));
+                    FrontierParams.all().stream().filter(p -> p == FrontierParams.ISLAND_OIL || p.id().startsWith("oil."))
+                            .filter(this::shown).forEach(list::addParam);
+                }
                 list.addHeader(Component.translatable("strato.ore.common"));
                 FrontierParams.all().stream().filter(p -> p.id().startsWith("ores.")).filter(this::shown).forEach(list::addParam);
                 for (FrontierParams.OreParams ore : FrontierParams.VANILLA_ORES) {

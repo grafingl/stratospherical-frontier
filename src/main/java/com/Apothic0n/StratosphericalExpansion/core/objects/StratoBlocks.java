@@ -24,7 +24,11 @@ public final class StratoBlocks {
     public static final DeferredBlock<Block> DEEPSLATE_COIN_ORE = BLOCKS.registerSimpleBlock("deepslate_coin_ore",
             BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE_IRON_ORE));
 
+    public static final DeferredBlock<Block> COMPRESSED_CRUDE = BLOCKS.registerSimpleBlock("compressed_crude",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OBSIDIAN).sound(SoundType.DEEPSLATE).requiresCorrectToolForDrops());
+
     static {
+        ITEMS.registerSimpleBlockItem(COMPRESSED_CRUDE);
         ITEMS.registerSimpleBlockItem(COIN_ORE);
         ITEMS.registerSimpleBlockItem(DEEPSLATE_COIN_ORE);
     }

@@ -136,3 +136,6 @@ tasks.register('exportCompileClasspath', Copy) {
 if (System.getenv('STRATO_OIL_PHASE') == 'islands') {
     sourceSets.gametest.resources.srcDir 'src/gametest/islands'
 }
+if (System.getenv('STRATO_OIL_PHASE') == 'rock') {
+    sourceSets.gametest.resources.srcDir 'src/gametest/rock'
+}

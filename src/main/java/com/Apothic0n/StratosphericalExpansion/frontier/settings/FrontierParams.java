@@ -65,6 +65,24 @@ public final class FrontierParams {
     public static final FrontierParam BEDROCK_UNDERSIDE = toggle("bedrock.underside", Category.BEDROCK, 0, false, "bedrock");
     public static final FrontierParam BEDROCK_CLUSTER = slider("bedrock.max_cluster", Category.BEDROCK, Unit.COUNT, 1, 3, 1, 1, true, "bedrock");
 
+    public static final FrontierParam SPHERE_FILE = toggle("sphere.file", Category.ORES, 1, false, null);
+    public static final FrontierParam SPHERE_ENABLED = toggle("sphere.enabled", Category.ORES, 1, false, null);
+    public static final FrontierParam SPHERE_CHANCE = slider("sphere.chance", Category.ORES, Unit.PERCENT, 0, 100, 1, 35, false, null);
+    public static final FrontierParam SPHERE_SPACING = slider("sphere.spacing", Category.ORES, Unit.BLOCKS, 0, 256, 1, 32, false, null);
+    public static final FrontierParam SPHERE_MIN_DEPTH = slider("sphere.min_depth", Category.ORES, Unit.BLOCKS, 1, 2048, 1, 6, false, null);
+    public static final FrontierParam SPHERE_MAX_DEPTH = slider("sphere.max_depth", Category.ORES, Unit.BLOCKS, 1, 2048, 1, 96, false, null);
+    public static final FrontierParam SPHERE_MIN_DIAMETER = slider("sphere.min_diameter", Category.ORES, Unit.BLOCKS, 5, 21, 2, 5, false, null);
+    public static final FrontierParam SPHERE_MAX_DIAMETER = slider("sphere.max_diameter", Category.ORES, Unit.BLOCKS, 5, 21, 2, 21, false, null);
+    public static final FrontierParam SPHERE_FILL = slider("sphere.fill", Category.ORES, Unit.PERCENT, 1, 100, 1, 100, false, null);
+    public static final FrontierParam SPHERE_MIN_RESERVES = slider("sphere.min_reserves", Category.ORES, Unit.COUNT, 1, 100, 1, 1, false, null);
+    public static final FrontierParam SPHERE_MAX_RESERVES = slider("sphere.max_reserves", Category.ORES, Unit.COUNT, 1, 100, 1, 100, false, null);
+    public static final FrontierParam SPHERE_SMALL_WEIGHT = slider("sphere.small_weight", Category.ORES, Unit.COUNT, 0, 10000, 1, 75, false, null);
+    public static final FrontierParam SPHERE_SMALL_LAYERS = slider("sphere.small_layers", Category.ORES, Unit.COUNT, 1, 2, 1, 1, false, null);
+    public static final FrontierParam SPHERE_MEDIUM_WEIGHT = slider("sphere.medium_weight", Category.ORES, Unit.COUNT, 0, 10000, 1, 20, false, null);
+    public static final FrontierParam SPHERE_MEDIUM_LAYERS = slider("sphere.medium_layers", Category.ORES, Unit.COUNT, 2, 3, 1, 2, false, null);
+    public static final FrontierParam SPHERE_LARGE_WEIGHT = slider("sphere.large_weight", Category.ORES, Unit.COUNT, 0, 10000, 1, 5, false, null);
+    public static final FrontierParam SPHERE_LARGE_LAYERS = slider("sphere.large_layers", Category.ORES, Unit.COUNT, 3, 4, 1, 3, false, null);
+
     // Ores, shared
     // Retain the old compatibility key. Generation can be stopped without disabling pumps.
     public static final FrontierParam ISLAND_OIL = toggle("extra.island_oil", Category.ORES, 1, false, null);
@@ -248,6 +266,8 @@ public final class FrontierParams {
         if (param == MODE || param == NETHER_ENABLED) {
             return Optional.empty();
         }
+        if (param == SPHERE_FILE || param == SPHERE_ENABLED) return Optional.empty();
+        if (param.id().startsWith("sphere.")) return Optional.of(SPHERE_ENABLED);
         if (param == ISLAND_OIL) return Optional.of(BEDROCK_ENABLED);
         if (param == OIL_ENABLED) return Optional.of(ISLAND_OIL);
         if (param.id().startsWith("oil.")) return Optional.of(OIL_ENABLED);

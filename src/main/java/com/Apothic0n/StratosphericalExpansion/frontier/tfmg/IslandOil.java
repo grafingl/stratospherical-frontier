@@ -27,25 +27,10 @@ import static com.Apothic0n.StratosphericalExpansion.frontier.settings.FrontierP
 
 public final class IslandOil {
     public static final Block DEPOSIT = block("oil_deposit");
-    private static final Block OIL = block("crude_oil");
+    static final Block OIL = block("crude_oil");
     private static final Block FOSSIL = block("fossilstone");
 
-    private static final boolean COMMUNITY = net.neoforged.fml.ModList.get().getModContainerById("tfmg")
-            .map(mod -> mod.getModInfo().getVersion().toString().equals("1.3.3a-community")).orElse(false);
-
     private IslandOil() {}
-
-    private static boolean placeBase(WorldGenLevel level, BlockPos base) {
-        if (!level.setBlock(base, DEPOSIT.defaultBlockState(), 2)) return false;
-        if (COMMUNITY) {
-            var chunk = level.getChunk(base);
-            // Use a separate seed for the shared chunk reserve. A LevelChunk was
-            // already handled by the block-change hook (including /place).
-            if (!(chunk instanceof net.minecraft.world.level.chunk.LevelChunk))
-                CommunityOil.reconcile(chunk, RandomSource.create(level.getSeed() ^ chunk.getPos().toLong() ^ 0x31b7e165L));
-        }
-        return true;
-    }
 
     private static Block block(String id) {
         return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("tfmg", id)).orElseThrow();
@@ -106,7 +91,7 @@ public final class IslandOil {
         if (well) {
             placeWell(level, base, random);
         } else {
-            placeBase(level, base);
+            level.setBlock(base, DEPOSIT.defaultBlockState(), 2);
         }
     }
 
@@ -154,14 +139,6 @@ public final class IslandOil {
         return true;
     }
 
-    public static boolean deposit(FeaturePlaceContext<?> context) {
-        var level = context.level();
-        if (!allow(false, context.random())) return false;
-        var base = anchor(level, context.origin());
-        return base != null && level.getBlockState(base).is(Blocks.BEDROCK)
-                && placeBase(level, base);
-    }
-
     public static boolean well(FeaturePlaceContext<?> context) {
         WorldGenLevel level = context.level();
         if (!allow(true, context.random())) return false;
@@ -170,7 +147,7 @@ public final class IslandOil {
 
     private static boolean placeWell(WorldGenLevel level, @Nullable BlockPos base, RandomSource random) {
         if (base == null || !level.getBlockState(base).is(Blocks.BEDROCK)
-                || !placeBase(level, base)) return false;
+                || !level.setBlock(base, DEPOSIT.defaultBlockState(), 2)) return false;
         // TFMG's desert well normally extends past the surface. Keep it inside this island.
         int limit = base.getY() + (int) ActiveSettings.get().get(OIL_COLUMN);
         for (BlockPos pos = base.above(); pos.getY() <= limit && enclosed(level, pos); pos = pos.above()) {
